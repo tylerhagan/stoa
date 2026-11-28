@@ -797,7 +797,7 @@ function builders.slots(row, entry)
 			colour(well.text, (chosen or well.over) and "text" or "muted")
 		end
 		local r, g, b = Stoa:Color("accent")
-		self.guide:SetText(("Slot %d holds |cff%02x%02x%02x%s|r. Click a page below to change it, or another slot above."):format(place(self.sel), r * 255, g * 255, b * 255, labels[slots[self.sel]] or "Empty"))
+		self.guide:SetText(("Slot %d holds |cff%02x%02x%02x%s|r. Click a page below to change it, or another slot above."):format(place(self.sel), r * 255, g * 255, b * 255, labels[slots[self.sel]] or "Empty") .. (self.sel == 4 and console and console.fourthLeftOut and " It doesn't fit beside your action bars on this screen, so it's left out for now." or ""))
 		for _, tile in ipairs(self.tiles) do
 			local at
 			for n, held in ipairs(slots) do

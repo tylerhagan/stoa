@@ -3267,6 +3267,10 @@ local SLATE_PAGE_GAPS = { COLUMN_GAP + 16, COLUMN_GAP + 4, 30 }
 -- The page cards pad their words a little more than the rest, for
 -- breathing room, where the gap between columns allows it.
 local SLATE_PAGE_PAD = 16
+-- With a fourth card the gaps may close further, down to a thin seam
+-- between the cards (Slate's cards pad less as the gap shrinks).
+local FOUR_SLATE_GAPS = { COLUMN_GAP + 16, COLUMN_GAP + 4, 30, 26, 22 }
+local FOUR_GAPS = { COLUMN_GAP, 24, 16 }
 
 function Console:FitPages()
 	local frame, page, cols = self.frame, self.rightPage, self.pageColumns
@@ -3318,7 +3322,10 @@ function Console:FitPages()
 		return total
 	end
 	for _, order in ipairs(orders) do
-		for _, g in ipairs(self:Slate() and not self.slimCard and SLATE_PAGE_GAPS or PAGE_GAPS) do
+		-- Four cards may stand closer than three; Leather's columns too.
+		local gaps = self:Slate() and not self.slimCard and SLATE_PAGE_GAPS or PAGE_GAPS
+		if #order == 4 then gaps = self:Slate() and FOUR_SLATE_GAPS or FOUR_GAPS end
+		for _, g in ipairs(gaps) do
 			if span(order, g) <= room then
 				chosen, gap = order, g
 				break
@@ -3328,6 +3335,7 @@ function Console:FitPages()
 	end
 	local total = span(chosen, gap)
 	local lead = fourth ~= "empty" and chosen[1] == fourth and #chosen > 1
+	self.fourthLeftOut = fourth ~= "empty" and not lead and not free and not self.slimCard
 	local function slotAt(i)
 		if lead then return i == 1 and 4 or i - 1 end
 		return i
