@@ -264,15 +264,24 @@ local function build()
 	group = "Style"
 	choice(db, "material", "Style", "The whole design, and the biggest change on this page. It switches the console, windows, target and party frames, nameplates and minimap together. Leather is tooled leather and brass on the console, with warm rounded panels. Matte black is moulded black hardware: sharp corners, flat plates and a fine grain, and it loads far less art. Slate is flat and modern: rounded panels, one sans for every word, and the full console split into separate cards. Theme below then picks the colours; the Matte theme suits Matte black, Ice and Ember suit Slate, and any theme's accent works as its light.", "leather", { { "leather", "Leather" }, { "matte", "Matte black" }, { "slate", "Slate" } }, {
 		reload = true, words = "material look design matte black hardware plastic texture grain leather slate modern flat v2",
-		-- Picking Slate brings its colours with it, unless a theme of your
-		-- own is already chosen.
+		-- Picking Slate brings its colours and its Halo shape with it, unless
+		-- a theme or shape of your own is already chosen.
 		change = function(_, v)
 			local theme = Stoa.db.theme or "Bone"
 			local stock = theme == "Bone" or theme == "Tide" or theme == "Graphite" or theme == "Matte"
+			local halo = Stoa.modules.Halo and Stoa.modules.Halo.db
 			if v == "slate" then
 				if stock then Stoa:SetTheme("Ice") end
-			elseif v == "leather" and (theme == "Ice" or theme == "Ember") then
-				Stoa:SetTheme("Bone")
+				-- Slate's Halo is the ground line, unless you picked another
+				-- shape than the arcs yourself.
+				if halo and (halo.shape or "arcs") == "arcs" then
+					halo.shape, halo.shapeBySlate = "line", true
+				end
+			else
+				-- Leaving Slate takes back the line it brought, if it's still on.
+				if halo and halo.shapeBySlate and halo.shape == "line" then halo.shape = "arcs" end
+				if halo then halo.shapeBySlate = nil end
+				if v == "leather" and (theme == "Ice" or theme == "Ember") then Stoa:SetTheme("Bone") end
 			end
 		end,
 	})

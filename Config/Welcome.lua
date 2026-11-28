@@ -579,13 +579,21 @@ materialCards = function(self, step, top, picked)
 		local button = card(step, half, PREVIEW_H + 70, entry[2], function()
 			Stoa.db.material = entry[1]
 			-- Matte black hides the painted frames, and its own theme suits
-			-- it; Slate takes Ice and the Halo's thin arcs.
+			-- it; Slate takes Ice and the Halo's ground line.
 			local stock = WELCOME_THEME_SET[Stoa.db.theme] and Stoa.db.theme ~= "Class"
 			if entry[1] == "matte" and stock then Stoa:SetTheme("Matte") end
 			if entry[1] == "slate" and stock and Stoa.db.theme ~= "Ember" then Stoa:SetTheme("Ice") end
 			if entry[1] == "slate" then
 				local halo = Stoa.modules.Halo and Stoa.modules.Halo.db
-				if halo then halo.arcStyle = "line" end
+				if halo then
+					halo.arcStyle = "line"
+					if (halo.shape or "arcs") == "arcs" then halo.shape, halo.shapeBySlate = "line", true end
+				end
+			else
+				-- Another card after Slate takes back the line it brought.
+				local halo = Stoa.modules.Halo and Stoa.modules.Halo.db
+				if halo and halo.shapeBySlate and halo.shape == "line" then halo.shape = "arcs" end
+				if halo then halo.shapeBySlate = nil end
 			end
 			if entry[1] == "leather" and (Stoa.db.theme == "Matte" or Stoa.db.theme == "Ice" or Stoa.db.theme == "Ember") then Stoa:SetTheme("Bone") end
 			if picked then picked(entry[1]) end
