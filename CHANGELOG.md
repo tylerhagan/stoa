@@ -6,7 +6,7 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
 
 ## 2.2.0
 
-- **Slate, a third style**: Settings > Look > Style now offers Slate next to Leather and Matte black. It's flat and modern, with rounded panels, one sans font for every word, and the full console split into separate cards. Two themes are made for it: Ice, with a pale frost accent, and Ember, with a warm orange one. Any other theme's accent works as its light too. It needs a reload.
+- **Slate, a third style**: Settings > Look > Style now offers Slate next to Leather and Matte black. It's flat and modern, with rounded panels, one sans font for every word, and the full console split into separate cards. Two themes are made for it: Ice, with a pale frost accent, and Ember, with a warm orange one. Any other theme's accent works as its light too. It needs a reload. If you already use STOA, a card shows all three looks once after you update, with yours marked, and the 2.2 note has a See the three looks button.
   - Your card on the console has the portrait in the middle, with health and mana on its wings. The resting target sits beside it as a twin, with its target as a line inside.
   - Party cards get a thin mana line and a role chip, and the target outline is quieter. Low health shows red, and the accent marks your target.
   - The chat rides in a card of its own on a mount or a flight, with its tabs kept.
