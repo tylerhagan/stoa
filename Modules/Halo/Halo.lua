@@ -1112,7 +1112,7 @@ end
 function Halo:BuildCast(frame)
 	local cast = UI.bar(UIParent, 200, 3, "accent")
 	cast:SetFrameStrata("LOW")
-	cast:SetPoint("TOP", frame, "BOTTOM", 0, -40)
+	self.castFrame = frame
 	-- A soft dark haze behind the line and its label, feathered to nothing
 	-- at the edges: unseen over dark ground, and what keeps a thin gold
 	-- line readable over sand, snow and bright sky without a hard outline.
@@ -1149,12 +1149,40 @@ function Halo:BuildCast(frame)
 	cast.notch = notch
 	cast:Hide()
 	self.cast = cast
-	Stoa:RegisterMover("cast", cast, "Cast bar")
+	Stoa:RegisterMover("cast", cast, "Cast bar", { default = function() self:PlaceCast() end })
 
 	-- Missing self-buffs, and your seal, under the cast bar.
 	local reminders = UI.caption(frame, "")
-	reminders:SetPoint("TOP", frame, "BOTTOM", 0, -50)
 	self.reminders = reminders
+	self:PlaceCast()
+end
+
+-- Where the cast bar and the reminder words go: for everyone, under the
+-- Halo; for a healer, above its foot, clear of the slot, the coin row and
+-- its caption (Sign), so the group's rows can stand right under the line
+-- (Party's ROW_TOP).
+local CAST_UNDER, REMINDERS_UNDER = -40, -50
+local CAST_ABOVE, REMINDERS_ABOVE = 76, 102
+function Halo:PlaceCast()
+	local frame, cast, reminders = self.castFrame, self.cast, self.reminders
+	if not frame then return end
+	local healer = Stoa:GetRole() == "HEALER"
+	if cast and not Stoa:HasSavedPosition("cast") then
+		cast:ClearAllPoints()
+		if healer then
+			cast:SetPoint("BOTTOM", frame, "BOTTOM", 0, CAST_ABOVE)
+		else
+			cast:SetPoint("TOP", frame, "BOTTOM", 0, CAST_UNDER)
+		end
+	end
+	if reminders then
+		reminders:ClearAllPoints()
+		if healer then
+			reminders:SetPoint("BOTTOM", frame, "BOTTOM", 0, REMINDERS_ABOVE)
+		else
+			reminders:SetPoint("TOP", frame, "BOTTOM", 0, REMINDERS_UNDER)
+		end
+	end
 end
 
 -- Updates -------------------------------------------------------------------
@@ -2258,6 +2286,7 @@ function Halo:OnEnable()
 		self:UpdateReminders()
 	end)
 	Stoa:On("STOA_ROLE_CHANGED", function()
+		self:PlaceCast()
 		self:UpdateSignature()
 		self:UpdateReminders()
 	end)

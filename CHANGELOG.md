@@ -24,6 +24,7 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
 - **Dungeon card**: click a boss to tick it off, and Next moves past one you skipped.
 - **Travel line**: a Dismount button and an Open console button now sit in the middle of the travel line, above the faded action bars.
 - **Chat with Prat or Chatter**: the chat now stays on the console when either is loaded.
+- **Healers get more room under the Halo**: your cast bar and the missing-buff words now sit above the Halo's foot, so your party row or raid rows stand right under the line, clear of the console's cards at rest, with more space between them and the combat bar. A cast bar you moved yourself stays where you put it. `/stoa test raid` also redraws itself when you change spec.
 - **Characters**: rows no longer name the realm, and a character noted under an old realm name is folded into its current self at login.
 - **Fixes**
   - Numbers the game hides in a fight (aura counts and times, cooldown times, nameplate health) are no longer put through maths the game blocks, so they no longer cause errors.

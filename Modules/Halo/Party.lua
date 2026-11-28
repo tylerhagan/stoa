@@ -181,9 +181,9 @@ function Party:VisibleCount()
 	return math.max(1, math.min(#UNITS, GetNumGroupMembers and GetNumGroupMembers() or 1))
 end
 
--- The healer row hangs this far under the Halo: clear of the cast bar and
--- the reminder words, where the combat bar otherwise starts.
-local ROW_TOP = 74
+-- The healer row hangs this far under the Halo, right under the line: a
+-- healer's cast bar and reminder words sit above it (Halo:PlaceCast).
+local ROW_TOP = 40
 Stoa.HEALER_ROW_TOP = ROW_TOP
 
 -- How far under the Halo a healer's group reaches while it stands there:
