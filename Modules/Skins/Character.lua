@@ -1046,10 +1046,12 @@ local function fillCap(block)
 	-- Short, so the label and the words beside it never meet.
 	local named = school and extra > 0 and (school:upper() .. " HIT") or nil
 	cap.label:SetText(dual and "HIT, TWO WEAPONS" or named or "HIT")
+	-- Short words, so a school's name in the label still fits beside them;
+	-- the tooltip says which cap.
 	if reached then
-		cap.words:SetText("Boss cap reached")
+		cap.words:SetText("Boss cap")
 	else
-		cap.words:SetText(("%.1f%% to boss cap"):format(boss - hit))
+		cap.words:SetText(("%.1f%% to go"):format(boss - hit))
 	end
 	cap.words:SetTextColor(Stoa:Color(reached and "muted" or "text"))
 	cap.same, cap.boss, cap.hit, cap.gear, cap.kind = same, boss, hit, gear, kind
