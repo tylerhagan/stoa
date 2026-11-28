@@ -23,6 +23,20 @@ Stoa.WhatsNew = WhatsNew
 local FOOT = "/stoa news shows this again."
 local NOTES = {
 	{
+		edition = "2.2.0",
+		title = "New in STOA 2.2",
+		lead = "Slate, a third style, and a fresh coat for Leather and Matte",
+		lines = {
+			{ "Slate", "A third style: flat and modern, with rounded panels, one sans for every word and the console split into separate cards. Settings > Look > Style. Ice and Ember are made for it." },
+			{ "Four shapes for the Halo", "Settings > Halo > Health and power in a fight now offers Ground line, Numbers first and Side rail next to Arcs, in every style. Each one warms to amber and red as your health drops. /stoa combat shows them." },
+			{ "Leather and Matte, refreshed", "Tooled controls, one accent and Inter throughout." },
+			{ "Your pet, at rest and in a fight", "Leather and Matte dock it left of the medallion. Slate, Slim and Minimal give it a card of its own, with its action row above it. In a fight it becomes a ring on the Halo." },
+			{ "Shadowform's own look", "Ash rings and black smoke in Shadowform, and a form chip that shifts you in and out with a click. /stoa bind can put a key on it.", classes = { "PRIEST" } },
+			{ "A clearer character sheet", "Stat tiles for your role, each with a faint mark for its kind, and a hit cap gauge under them that counts your talents, Shadow Focus and the like included." },
+			{ "More windows dressed", "Looking For Group, the profession windows, menus and the character window's other pages now wear STOA's dress." },
+		},
+	},
+	{
 		edition = "2.1.2",
 		title = "New in STOA 2.1.2",
 		lines = {
@@ -92,14 +106,6 @@ local NOTES = {
 			{ "What I've changed", "A new settings page lists everything that isn't as STOA comes. Right-click any setting to put it back." },
 			{ "A free right side", "Settings > Console > \"Leave the console's right side free\" hides Ready, Journey and Company, so another addon's window, such as a damage meter, can sit there." },
 			{ "Fixes beside other addons", "The game's damage meter comes back after you pick STOA's over EllesmereUI's, and your bags stay as one bag after another bag addon is switched off." },
-		},
-	},
-	{
-		edition = "1.5.2",
-		title = "New in STOA 1.5.2",
-		lines = {
-			{ "EllesmereUI", "STOA knows EllesmereUI's parts and asks, part by part, which of the two looks after each, cooldown icons and buff reminders included." },
-			{ "EllesmereUI on the console", "Keep EllesmereUI's chat and one click seats it on the console's left page, with its damage meter top left. /stoa fit undo puts them back." },
 		},
 	},
 }
@@ -196,6 +202,7 @@ function WhatsNew:Build()
 	page.tour = tour
 	local done = UI.button(page, "Got it", 110, function() page:Hide() end)
 	done:SetPoint("BOTTOMRIGHT", -PAD, PAD - 10)
+	done:SetMain()
 	-- Earlier and Later page through the notes kept in NOTES.
 	local later = UI.button(page, "Later", 76, function() WhatsNew:Paint(page.index - 1) end)
 	later:SetPoint("RIGHT", done, "LEFT", -10, 0)
