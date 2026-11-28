@@ -327,9 +327,7 @@ function Pet:UpdatePlaque()
 	-- The demo shows it at rest too, unless the card is there to look at.
 	-- The ring by the Halo only shows in a fight: at rest the console's
 	-- own card stands in for it, even in the demo.
-	-- With no card (a Slim console, or none) the ring keeps its place by
-	-- the Halo at rest too, the same in Slim and Minimal.
-	local show = self.db.plaque and hasPet() and (Stoa:GetState() == Stoa.STATE_COMBAT or Stoa.previewing or not self.card)
+	local show = self.db.plaque and hasPet() and (Stoa:GetState() == Stoa.STATE_COMBAT or Stoa.previewing or (self.demo and not self.card))
 	frame:SetAlpha(show and 1 or 0)
 	if not hasPet() then return end
 
@@ -419,6 +417,11 @@ local DOCK_NAME_W, DOCK_BAR_W = 110, 110
 -- screen's centre, its bottom from the screen's bottom, its size.
 function Pet:CardSpot()
 	local console, card = Stoa.modules.Grimoire, self.card
+	if card.free then
+		local r, b = card:GetRight(), card:GetBottom()
+		if r and b then return r - UIParent:GetWidth() / 2, b, card:GetWidth(), card:GetHeight() end
+		return -CARD_GAP, 160, card:GetWidth(), card:GetHeight()
+	end
 	if card.docked then
 		return -card.docked, console:OpenHeight() + DOCK_Y, card:GetWidth(), card:GetHeight()
 	end
@@ -471,9 +474,77 @@ function Pet:BuildDockCard(console)
 	return card
 end
 
+-- A Slim console, or none: the card stands on its own at rest, left of the
+-- pet row, on the plain card surface of the style. The same in Slim and
+-- Minimal. In a fight it goes and the ring by the Halo takes over.
+function Pet:BuildFreeCard()
+	local card = CreateFrame("Frame", "StoaPetCard", UIParent)
+	card:SetFrameStrata("LOW")
+	card:SetSize(self:CardWidth(), CARD_H)
+	card.free = true
+	UI.surface(card, "card")
+	local name = UI.text(card, "serif", Stoa.typeSize.label, "text", "RIGHT")
+	name:SetPoint("TOPRIGHT", -CARD_PAD, -10)
+	name:SetWidth(CARD_NAME_W)
+	name:SetWordWrap(false)
+	local doing = UI.caption(card, "")
+	doing:SetPoint("TOPRIGHT", -CARD_PAD, -30)
+	doing:SetWidth(CARD_NAME_W)
+	doing:SetJustifyH("RIGHT")
+	doing:SetWordWrap(false)
+	local right = CARD_PAD + CARD_NAME_W + CARD_NAME_GAP
+	local hp = UI.bar(card, 10, 8, "health")
+	hp:SetPoint("TOPLEFT", CARD_PAD, -13)
+	hp:SetPoint("RIGHT", -right, 0)
+	local power = UI.bar(card, 10, 3, "accent")
+	power:SetPoint("TOPLEFT", hp, "BOTTOMLEFT", 0, -3)
+	power:SetPoint("RIGHT", hp, "RIGHT")
+	local word = UI.caption(card, "")
+	word:SetPoint("RIGHT", card, "TOPRIGHT", -right, -37)
+	local percent = UI.text(card, "sans", Stoa.typeSize.body, "muted", "LEFT")
+	percent:SetPoint("LEFT", card, "TOPLEFT", CARD_PAD, -37)
+	card.name, card.doing, card.hp, card.power, card.word, card.percent = name, doing, hp, power, word, percent
+	-- With no console there is no coin to take the clicks: a button of its
+	-- own over the card targets the pet, right-click opens its menu.
+	local console = Stoa.modules.Grimoire
+	if not (console and console.enabled and console.seal) then
+		local clicks = CreateFrame("Button", "StoaPetCardClicks", UIParent, "SecureUnitButtonTemplate")
+		clicks:SetFrameStrata("LOW")
+		clicks:SetFrameLevel(card:GetFrameLevel() + 5)
+		clicks:SetAllPoints(card)
+		clicks:SetAttribute("unit", "pet")
+		clicks:SetAttribute("type1", "target")
+		clicks:SetAttribute("type2", "togglemenu")
+		clicks:RegisterForClicks("AnyUp")
+		clicks:SetScript("OnEnter", function(button)
+			GameTooltip_SetDefaultAnchor(GameTooltip, button)
+			GameTooltip:SetUnit("pet")
+		end)
+		clicks:SetScript("OnLeave", GameTooltip_Hide)
+		RegisterStateDriver(clicks, "visibility", "[combat] hide; [@pet,exists] show; hide")
+		Stoa:RegisterClickFrame(clicks)
+	end
+	card:Hide()
+	self.card = card
+	return card
+end
+
+-- Its right end beside the pet row's left end, their feet level; with no
+-- row, left of the screen's middle above the bars.
+function Pet:PlaceFreeCard()
+	local card, row = self.card, self.row
+	if not (card and card.free) or InCombatLockdown() then return end
+	card:ClearAllPoints()
+	if row then
+		card:SetPoint("BOTTOMRIGHT", row, "BOTTOMLEFT", -CARD_GAP, 0)
+	else
+		card:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOM", -CARD_GAP, 160)
+	end
+end
+
 function Pet:BuildCard()
 	local console = Stoa.modules.Grimoire
-	if not (console and console.enabled and console.frame) then return end
+	if not (console and console.enabled and console.frame) or console.db.slim then return self:BuildFreeCard() end
 	if not (console.youCard and console.SlatePlate and console.YOU_CARD) then return self:BuildDockCard(console) end
 	local you = console.YOU_CARD
 	local card = CreateFrame("Frame", nil, console.frame)
@@ -515,6 +586,12 @@ function Pet:UpdateCard()
 	local card = self.card
 	if not card then return end
 	local show = hasPet()
+	if card.free then
+		-- At rest only; in a fight the ring by the Halo has it. The row's
+		-- PET word goes while the card beside it says as much.
+		show = show and Stoa:GetState() ~= Stoa.STATE_COMBAT
+		if self.row and self.row.label then self.row.label:SetShown(not show) end
+	end
 	local was = card:IsShown()
 	card:SetShown(show)
 	if show and card.coneOn and not card.cone then
@@ -711,8 +788,11 @@ end
 function Pet:PlaceRow()
 	local row, halo = self.row, _G.StoaHalo
 	if not row or not halo or InCombatLockdown() or Stoa:HasSavedPosition("petrow") then return end
-	local resting = self.card and Stoa:GetState() == Stoa.STATE_WORLD
-	if row.label then row.label:SetShown(not resting) end
+	-- A free card (Slim, or no console) stands beside the row instead, so
+	-- the row keeps its own spot and the card sees to the PET word.
+	local free = self.card and self.card.free
+	local resting = self.card and not free and Stoa:GetState() == Stoa.STATE_WORLD
+	if row.label and not free then row.label:SetShown(not resting) end
 	if resting then
 		local x, y, _, h = self:CardSpot()
 		row:ClearAllPoints()
@@ -776,15 +856,10 @@ end
 -- card as the thing that takes the clicks.
 function Pet:PlaceCoin()
 	local coin, card = self.coin, self.card
-	if not coin or InCombatLockdown() then return end
-	if not card then
-		-- Slim: the coin's button lies over the ring, so clicks and feeding
-		-- work there and nothing sits on the small seal by your numbers.
-		local ring = self.plaqueFrame
-		if ring then
-			coin:ClearAllPoints()
-			coin:SetAllPoints(ring)
-		end
+	if not (coin and card) or InCombatLockdown() then return end
+	if card.free then
+		coin:ClearAllPoints()
+		coin:SetAllPoints(card)
 		return
 	end
 	local x, y, w, h = self:CardSpot()
@@ -860,7 +935,7 @@ function Pet:BuildCoin()
 	RegisterStateDriver(coin, "visibility", COIN_RULE)
 	coin.portrait, coin.ring, coin.mood, coin.nameText, coin.track = portrait, ring, mood, name, track
 	self.coin = coin
-	if self.card or self.plaqueFrame then
+	if self.card then
 		coin.plain = true
 		for _, part in ipairs({ gap, track, face, ring, mood, name }) do part:Hide() end
 		self:PlaceCoin()
@@ -1041,10 +1116,7 @@ function Pet:OnEnable()
 	if self.db.coin then self:BuildCard() end
 	if self.db.row then self:BuildRow() end
 	if self.db.coin then self:BuildCoin() end
-	-- No console, so no coin: the ring takes the clicks at rest as well.
-	if not self.coin and _G.StoaPetClicks then
-		RegisterStateDriver(_G.StoaPetClicks, "visibility", "[@pet,exists] show; hide")
-	end
+	if self.card and self.card.free then self:PlaceFreeCard() end
 	if self.db.partyPets then self:BuildCells() end
 	UI.applyTheme()
 
