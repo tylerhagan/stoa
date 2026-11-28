@@ -250,17 +250,26 @@ end
 -- end). The bar reaches FLARE.reach closer than LINE.gap and stands
 -- FLARE.tall, so the mask has the room; everything placed from LINE's own
 -- numbers stays where it was. A hairline is too thin to flare.
-local FLARE = { tall = 12, reach = 6, art = { 128, 16 }, seat = 128 }
+local FLARE = { tall = 12, reach = 6, art = { 128, 16 }, seat = 128, file = "LineFlare" }
 local function flared()
 	return UI.slate() and LINE.height >= 6
 end
 Halo.LineFlared = flared
+-- Numbers first's hairlines taper the same way, slimmer: 4 tall for most
+-- of the run, swelling to 8 into the same bite (LineTaperLeft/Right.tga,
+-- the same script).
+local TAPER = { tall = 8, reach = 6, art = { 128, 16 }, file = "LineTaper" }
+local function shaped()
+	if not UI.slate() then return nil end
+	if LINE.numbers then return TAPER end
+	return flared() and FLARE or nil
+end
 
 local function lineBar(parent, token, reverse)
 	local sb = CreateFrame("StatusBar", nil, parent)
-	local flare = flared()
-	local reach = flare and FLARE.reach or 0
-	sb:SetSize(LINE.width + reach, flare and FLARE.tall or LINE.height)
+	local flare = shaped()
+	local reach = flare and flare.reach or 0
+	sb:SetSize(LINE.width + reach, flare and flare.tall or LINE.height)
 	sb:SetStatusBarTexture(UI.WHITE)
 	if UI.slate() then UI.barShade(sb) end
 	UI.paint(sb, token)
@@ -275,13 +284,13 @@ local function lineBar(parent, token, reverse)
 	track:SetColorTexture(0.04, 0.05, 0.06, flare and 0.85 or 0.6)
 	if flare then
 		local outer = reverse and "LEFT" or "RIGHT"
-		local artW, artH = FLARE.art[1], FLARE.art[2]
+		local artW, artH = flare.art[1], flare.art[2]
 		for _, piece in ipairs({ { sb:GetStatusBarTexture(), 0 }, { track, 1 } }) do
 			local tex, proud = piece[1], piece[2]
 			local mask = sb:CreateMaskTexture()
 			-- A mask doesn't flip by its texture coordinates, so each side
 			-- has its own art.
-			mask:SetTexture(UI.MEDIA .. "Textures\\LineFlare" .. (reverse and "Left" or "Right"), "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+			mask:SetTexture(UI.MEDIA .. "Textures\\" .. flare.file .. (reverse and "Left" or "Right"), "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
 			mask:SetSize(artW + 2 * proud, artH + 2 * proud)
 			mask:SetPoint(outer, sb, outer, reverse and -proud or proud, 0)
 			tex:AddMaskTexture(mask)
@@ -353,8 +362,11 @@ function Halo:Build()
 		healthText:SetPoint("BOTTOMRIGHT", manaText, "TOPRIGHT", 0, 4)
 	elseif line and LINE.numbers then
 		-- The numbers are the frame: large, each over its hairline.
-		healthText:SetPoint("BOTTOMRIGHT", health, "TOPRIGHT", 0, 3)
-		manaText:SetPoint("BOTTOMLEFT", mana, "TOPLEFT", 0, 3)
+		-- Tapered, the bar is taller than the hairline at its outer end, where
+		-- the numbers stand: they keep their gap to the hairline.
+		local sink = shaped() and (TAPER.tall - LINE.height) / 2 or 0
+		healthText:SetPoint("BOTTOMRIGHT", health, "TOPRIGHT", 0, 3 - sink)
+		manaText:SetPoint("BOTTOMLEFT", mana, "TOPLEFT", 0, 3 - sink)
 	elseif line then
 		-- The numbers stand at the bars' outer ends.
 		healthText:SetPoint("RIGHT", health, "LEFT", -10, 0)
