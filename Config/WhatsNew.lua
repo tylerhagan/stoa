@@ -29,7 +29,8 @@ local NOTES = {
 		lines = {
 			{ "Slate", "A third style: flat and modern, with rounded panels, one sans for every word and the console split into separate cards. Settings > Look > Style. Ice and Ember are made for it." },
 			{ "Four shapes for the Halo", "Settings > Halo > Health and power in a fight now offers Ground line, Numbers first and Side rail next to Arcs, in every style. Each one warms to amber and red as your health drops. /stoa combat shows them." },
-			{ "Leather and Matte, refreshed", "Tooled controls, one accent and Inter throughout. Your pet now docks left of the medallion at rest and becomes a ring on the Halo in a fight." },
+			{ "Leather and Matte, refreshed", "Tooled controls, one accent and Inter throughout." },
+			{ "Your pet, at rest and in a fight", "Leather and Matte dock it left of the medallion. Slate, Slim and Minimal give it a card of its own, with its action row above it. In a fight it becomes a ring on the Halo." },
 			{ "Shadowform's own look", "Ash rings and black smoke in Shadowform, and a form chip that shifts you in and out with a click. /stoa bind can put a key on it.", classes = { "PRIEST" } },
 			{ "A clearer character sheet", "Stat tiles for your role, each with a faint mark for its kind, and a hit cap gauge under them that counts your talents, Shadow Focus and the like included." },
 			{ "More windows dressed", "Looking For Group, the profession windows, menus and the character window's other pages now wear STOA's dress." },
