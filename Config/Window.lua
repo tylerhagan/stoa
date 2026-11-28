@@ -732,7 +732,8 @@ function builders.checks(row, entry)
 	end
 end
 
--- The console's right side: its three slots as wells, then every page a
+-- The console's right side: its four slots as wells, in their order on
+-- screen (the first shows only where there's room for it), then every page a
 -- slot can hold as a tile. Click a well, then a tile.
 local WELL_H, PAGE_TILE_H = 44, 46
 function builders.slots(row, entry)
@@ -748,9 +749,11 @@ function builders.slots(row, entry)
 		hover(button, entry)
 		return button
 	end
-	for n = 1, 3 do
+	local screen = console and console.SLOT_SCREEN or { 1, 2, 3 }
+	local function place(n) return console and console.SlotPlace and console:SlotPlace(n) or n end
+	for pos, n in ipairs(screen) do
 		local well = plate(row)
-		well.cap = UI.caption(well, "Slot " .. n)
+		well.cap = UI.caption(well, "Slot " .. pos)
 		well.cap:SetPoint("TOPLEFT", 10, -8)
 		well.text = UI.text(well, "serif", Stoa.typeSize.label, "text")
 		well.text:SetPoint("BOTTOMLEFT", 10, 8)
@@ -758,7 +761,8 @@ function builders.slots(row, entry)
 		well.text:SetJustifyH("LEFT")
 		well.text:SetWordWrap(false)
 		well:SetScript("OnClick", function() row.sel = n; row:Paint() end)
-		row.wells[n] = well
+		well.slot = n
+		row.wells[pos] = well
 	end
 	-- Says what a click on a tile will do, so the two steps read at once.
 	row.guide = UI.text(row, "sans", Stoa.typeSize.body, "muted")
@@ -783,7 +787,8 @@ function builders.slots(row, entry)
 		local slots = console and console.Slots and console.db and console:Slots() or {}
 		local labels = {}
 		for _, kind in ipairs(kinds) do labels[kind[1]] = kind[2] end
-		for n, well in ipairs(self.wells) do
+		for _, well in ipairs(self.wells) do
+			local n = well.slot
 			local chosen = n == self.sel
 			well.text:SetText(labels[slots[n]] or "Empty")
 			well.back:SetVertexColor(0, 0, 0, 0.5)
@@ -792,13 +797,13 @@ function builders.slots(row, entry)
 			colour(well.text, (chosen or well.over) and "text" or "muted")
 		end
 		local r, g, b = Stoa:Color("accent")
-		self.guide:SetText(("Slot %d holds |cff%02x%02x%02x%s|r. Click a page below to change it, or another slot above."):format(self.sel, r * 255, g * 255, b * 255, labels[slots[self.sel]] or "Empty"))
+		self.guide:SetText(("Slot %d holds |cff%02x%02x%02x%s|r. Click a page below to change it, or another slot above."):format(place(self.sel), r * 255, g * 255, b * 255, labels[slots[self.sel]] or "Empty"))
 		for _, tile in ipairs(self.tiles) do
 			local at
 			for n, held in ipairs(slots) do
 				if held == tile.value and held ~= "empty" then at = n end
 			end
-			tile.mark:SetText(at and ("SLOT " .. at) or "")
+			tile.mark:SetText(at and ("SLOT " .. place(at)) or "")
 			tile.back:SetVertexColor(0, 0, 0, tile.over and 0.45 or 0.25)
 			tile.edge:Set(Stoa:Color((tile.over or at == self.sel) and "accent" or "hairline"))
 			colour(tile.text, (at or tile.over) and "text" or "muted")
@@ -807,7 +812,8 @@ function builders.slots(row, entry)
 	function row:Layout(w)
 		local y = -nameHeight(self, w) - 4
 		local gap = 6
-		local third = math.floor((w - gap * 2) / 3)
+		local count = #self.wells
+		local third = math.floor((w - gap * (count - 1)) / count)
 		for n, well in ipairs(self.wells) do
 			well:SetSize(third, WELL_H)
 			well:ClearAllPoints()

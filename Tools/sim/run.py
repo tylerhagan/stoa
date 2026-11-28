@@ -771,6 +771,10 @@ do
 					StoaSettingsMenu.rows[1]:GetScript("OnClick")(StoaSettingsMenu.rows[1])
 					assert(c:Slots()[1] == "ready", "list sets the slot")
 				end
+				-- Slot 4 stands left of the rest and takes any page.
+				c:SetSlot(4, "week")
+				assert(c:Slots()[4] == "week", "slot 4 holds a page")
+				c:FitPages()
 				for n, kind in ipairs(was) do c:SetSlot(n, kind) end
 				for n, kind in ipairs(was) do assert(c:Slots()[n] == kind, "slots put back") end
 			elseif entry.kind == "words" then

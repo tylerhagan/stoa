@@ -17,6 +17,7 @@ local Console = Stoa:NewModule("Grimoire", {
 	slot1 = "ready",
 	slot2 = "journey",
 	slot3 = "company",
+	slot4 = "empty",
 	-- The slim console: one plain line, with the pages on a card that
 	-- opens over the readouts.
 	slim = false,
@@ -3075,10 +3076,16 @@ function Console:PlaceDividers(width, leftClear, rightClear)
 end
 
 -- The right side's slots ---------------------------------------------------
--- Three slots, left to right. A slot holds one of STOA's pages (ready,
+-- Four slots. A slot holds one of STOA's pages (ready,
 -- journey, company), a window that docks there (the game's damage meter
 -- windows, Details' windows), or "empty": bare console for anything else.
-local SLOT_KEYS = { "slot1", "slot2", "slot3" }
+local SLOT_KEYS = { "slot1", "slot2", "slot3", "slot4" }
+-- On screen, slot 4 stands left of the other three: it shows when the
+-- room between the bars and the cards holds it, and goes first when not.
+-- SLOT_PLACE turns a slot into its place from the left, as players see it.
+local SLOT_PLACE = { 2, 3, 4, 1 }
+Console.SLOT_SCREEN = { 4, 1, 2, 3 }
+function Console:SlotPlace(n) return SLOT_PLACE[n] or n end
 local PAGE_KINDS = { ready = true, journey = true, company = true }
 local DOCK_WIDTH = 240
 -- { kind, label, what it shows, group }: the list the console's captions
@@ -3162,7 +3169,7 @@ function Console:PickSlot(handle)
 	for i, entry in ipairs(self.SLOT_KINDS) do
 		local label = entry[2]
 		for m, held in ipairs(slots) do
-			if m ~= n and held == entry[1] and held ~= "empty" then label = ("%s  |cff7f858cslot %d|r"):format(label, m) end
+			if m ~= n and held == entry[1] and held ~= "empty" then label = ("%s  |cff7f858cslot %d|r"):format(label, SLOT_PLACE[m] or m) end
 		end
 		options[i] = { entry[1], label }
 	end
@@ -3287,12 +3294,22 @@ function Console:FitPages()
 	if not self.slimCard and not self:SlotsDefault() then
 		local slots = self:Slots()
 		for _, kind in ipairs(slots) do self:EnsurePage(kind) end
+		slots[4] = nil
 		orders = {}
 		for n = #slots, 1, -1 do
 			local order = {}
 			for i = 1, n do order[i] = slots[i] end
 			orders[#orders + 1] = order
 		end
+	end
+	-- Slot 4, when it holds something: left of the rest while it fits.
+	-- slotAt says which slot each place is, for the empty-slot handles.
+	local fourth = not (free or self.slimCard) and self:Slots()[4] or "empty"
+	if fourth ~= "empty" then
+		self:EnsurePage(fourth)
+		local full = { fourth }
+		for _, kind in ipairs(orders[1] or {}) do full[#full + 1] = kind end
+		table.insert(orders, 1, full)
 	end
 	if free then orders = {} end
 	local function span(order, g)
@@ -3310,6 +3327,11 @@ function Console:FitPages()
 		if #chosen > 0 then break end
 	end
 	local total = span(chosen, gap)
+	local lead = fourth ~= "empty" and chosen[1] == fourth and #chosen > 1
+	local function slotAt(i)
+		if lead then return i == 1 and 4 or i - 1 end
+		return i
+	end
 	local shown, docks, x = {}, {}, 0
 	local usedEmpty = {}
 	-- Slate: where each column lies from the console's left, for its card.
@@ -3337,8 +3359,8 @@ function Console:FitPages()
 			cols[key]:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
 		elseif key == "empty" then
 			-- Arranged slots show in order, so this is slot i.
-			usedEmpty[i] = true
-			local handle = self:EmptyHandle(i)
+			usedEmpty[slotAt(i)] = true
+			local handle = self:EmptyHandle(slotAt(i))
 			handle.heading:ClearAllPoints()
 			handle.heading:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
 		else
@@ -3346,12 +3368,21 @@ function Console:FitPages()
 			-- A slot kept for a window that isn't there (no second meter
 			-- window made, Details not loaded) would be a blank with
 			-- nothing to click: it keeps a caption to change it by.
-			usedEmpty[i] = key
-			local handle = self:EmptyHandle(i)
+			usedEmpty[slotAt(i)] = key
+			local handle = self:EmptyHandle(slotAt(i))
 			handle.heading:ClearAllPoints()
 			handle.heading:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
 		end
 		x = x + w + gap
+	end
+	-- An empty slot 4 keeps its quiet handle left of the cards, where
+	-- the room holds a page.
+	if fourth == "empty" and not free and not self.slimCard and #chosen > 0
+		and room - total >= COLUMN_WIDTH + gap then
+		usedEmpty[4] = true
+		local handle = self:EmptyHandle(4)
+		handle.heading:ClearAllPoints()
+		handle.heading:SetPoint("TOPLEFT", page, "TOPLEFT", -(COLUMN_WIDTH + gap), 0)
 	end
 	for key, col in pairs(cols) do col:SetShown(shown[key] == true) end
 	self:PlaceDocks(docks)
