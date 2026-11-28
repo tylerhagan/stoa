@@ -327,7 +327,9 @@ function Pet:UpdatePlaque()
 	-- The demo shows it at rest too, unless the card is there to look at.
 	-- The ring by the Halo only shows in a fight: at rest the console's
 	-- own card stands in for it, even in the demo.
-	local show = self.db.plaque and hasPet() and (Stoa:GetState() == Stoa.STATE_COMBAT or Stoa.previewing or (self.demo and not self.card))
+	-- With no card (a Slim console, or none) the ring keeps its place by
+	-- the Halo at rest too, the same in Slim and Minimal.
+	local show = self.db.plaque and hasPet() and (Stoa:GetState() == Stoa.STATE_COMBAT or Stoa.previewing or not self.card)
 	frame:SetAlpha(show and 1 or 0)
 	if not hasPet() then return end
 
@@ -774,7 +776,17 @@ end
 -- card as the thing that takes the clicks.
 function Pet:PlaceCoin()
 	local coin, card = self.coin, self.card
-	if not (coin and card) or InCombatLockdown() then return end
+	if not coin or InCombatLockdown() then return end
+	if not card then
+		-- Slim: the coin's button lies over the ring, so clicks and feeding
+		-- work there and nothing sits on the small seal by your numbers.
+		local ring = self.plaqueFrame
+		if ring then
+			coin:ClearAllPoints()
+			coin:SetAllPoints(ring)
+		end
+		return
+	end
 	local x, y, w, h = self:CardSpot()
 	coin:ClearAllPoints()
 	coin:SetSize(w, h)
@@ -848,7 +860,7 @@ function Pet:BuildCoin()
 	RegisterStateDriver(coin, "visibility", COIN_RULE)
 	coin.portrait, coin.ring, coin.mood, coin.nameText, coin.track = portrait, ring, mood, name, track
 	self.coin = coin
-	if self.card then
+	if self.card or self.plaqueFrame then
 		coin.plain = true
 		for _, part in ipairs({ gap, track, face, ring, mood, name }) do part:Hide() end
 		self:PlaceCoin()
@@ -1029,6 +1041,10 @@ function Pet:OnEnable()
 	if self.db.coin then self:BuildCard() end
 	if self.db.row then self:BuildRow() end
 	if self.db.coin then self:BuildCoin() end
+	-- No console, so no coin: the ring takes the clicks at rest as well.
+	if not self.coin and _G.StoaPetClicks then
+		RegisterStateDriver(_G.StoaPetClicks, "visibility", "[@pet,exists] show; hide")
+	end
 	if self.db.partyPets then self:BuildCells() end
 	UI.applyTheme()
 

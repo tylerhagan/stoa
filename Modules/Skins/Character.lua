@@ -1011,8 +1011,9 @@ local function fillCap(block)
 	cap.tick:SetPoint("CENTER", cap.track, "LEFT", wide * same / boss, 0)
 	local reached = hit >= boss
 	UI.paint(cap.fill, reached and "health" or "text", reached and 0.8 or 0.5)
-	local named = school and extra > 0 and (school:upper() .. " SPELLS") or nil
-	cap.label:SetText(dual and "HIT, TWO WEAPONS" or named and ("HIT, " .. named) or "HIT")
+	-- Short, so the label and the words beside it never meet.
+	local named = school and extra > 0 and (school:upper() .. " HIT") or nil
+	cap.label:SetText(dual and "HIT, TWO WEAPONS" or named or "HIT")
 	if reached then
 		cap.words:SetText("Boss cap reached")
 	else
@@ -1155,6 +1156,8 @@ local function buildTiles(block)
 	cap.label:SetPoint("TOPLEFT", 0, 0)
 	cap.words = UI.text(cap, "sans", Stoa.typeSize.micro, "text", "RIGHT")
 	cap.words:SetPoint("TOPRIGHT", 0, 0)
+	cap.label:SetPoint("RIGHT", cap.words, "LEFT", -8, 0)
+	cap.label:SetWordWrap(false)
 	cap.track = cap:CreateTexture(nil, "BACKGROUND")
 	cap.track:SetTexture(UI.WHITE)
 	cap.track:SetVertexColor(0, 0, 0, 0.4)
