@@ -61,6 +61,9 @@ local WAVE_ALPHA = 0.7
 -- RingGlow.tga's light peaks this far out from its centre (Tools/art/ring_glow.py).
 local GLOW_PEAK = 55 / 77
 local SEAL_SHADE_OUT = 24   -- the smoke's peak, beyond the face's edge
+-- The Slim line's small seal: pale ash close round it, breathing faintly.
+local SLIM_SHADE_OUT = 9
+local SLIM_ASH_LOW, SLIM_ASH_HIGH = 0.12, 0.38
 local HALO_HAZE_ALPHA = 0.5
 -- How far up and down from the middle the Halo's haze reaches, as a share
 -- of its texture: about where the arcs end.
@@ -135,13 +138,18 @@ function Forms:BuildLook()
 		-- smoke.
 		local shade = seal:CreateTexture(nil, "BORDER", nil, 3)
 		shade:SetTexture(UI.MEDIA .. "Textures\\RingGlow")
-		local size = (face:GetWidth() / 2 + SEAL_SHADE_OUT) / GLOW_PEAK * 2
+		-- The Slim line is near-black already, so dark smoke on it only
+		-- reads as a hole: there the small seal breathes a tighter pale ash.
+		local small = console.db.slim
+		local size = (face:GetWidth() / 2 + (small and SLIM_SHADE_OUT or SEAL_SHADE_OUT)) / GLOW_PEAK * 2
 		shade:SetSize(size, size)
 		shade:SetPoint("CENTER", face, "CENTER")
-		shade:SetBlendMode("BLEND")
+		shade:SetBlendMode(small and "ADD" or "BLEND")
 		shade:SetAlpha(0)
 		shade:Hide()
-		parts.sealShade, parts.breath = shade, breathe(shade)
+		shade.ash = small
+		parts.sealShade = shade
+		parts.breath = small and breathe(shade, SLIM_ASH_LOW, SLIM_ASH_HIGH) or breathe(shade)
 		-- The dial's lit ticks follow the look after every redraw.
 		hooksecurefunc(console, "UpdateRing", function() self:PaintTicks() end)
 		parts.console = console
@@ -280,7 +288,7 @@ function Forms:ApplyLook(look, entering)
 			end
 		end
 		if parts.sealShade then
-			parts.sealShade:SetVertexColor(unpack(look.shade))
+			parts.sealShade:SetVertexColor(unpack(parts.sealShade.ash and look.ring or look.shade))
 			parts.sealShade:Show()
 			if not parts.breath:IsPlaying() then parts.breath:Play() end
 		end
