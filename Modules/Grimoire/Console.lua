@@ -509,6 +509,8 @@ Console.SLATE_TOP = SLATE_TOP
 local SLATE_BARS_TOP = -62
 -- The air kept between two cards, and the least a card pads its content.
 local SLATE_AIR, SLATE_PAD_LEAST, SLATE_AIR_LEAST = 20, 6, 10
+-- Pages joined on one card pad its outer edges this much.
+local JOINED_PAD = 16
 function Console:PlaceWells(zones, top)
 	if not self.wells then return end
 	if self.slateCard then
@@ -540,6 +542,36 @@ function Console:PlaceWells(zones, top)
 				b.left = math.min(b.from - SLATE_PAD_LEAST, b.left + short / 2)
 			end
 		end
+		-- The pages stand on one card together, a thin seam between each,
+		-- rather than a card apiece.
+		local seams = {}
+		if self.db.joinPages ~= false then
+			local joined, kept
+			for _, rect in ipairs(rects) do
+				if rect.i > 3 then
+					if joined then
+						seams[#seams + 1] = math.floor((joined.to + rect.from) / 2 + 0.5)
+						joined.right, joined.to = rect.right, rect.to
+					else
+						joined = rect
+						kept = kept or {}
+						kept[#kept + 1] = rect
+					end
+				else
+					kept = kept or {}
+					kept[#kept + 1] = rect
+				end
+			end
+			rects = kept or rects
+			if joined and #seams > 0 then
+				-- The joined card keeps the widest pad the pages had.
+				joined.left = math.min(joined.left, joined.from - JOINED_PAD)
+				joined.right = math.max(joined.right, joined.to + JOINED_PAD)
+			end
+			self.joinedAt = joined and joined.i
+		else
+			self.joinedAt = nil
+		end
 		for _, rect in ipairs(rects) do
 			local i = rect.i
 			local well = self.slateCard(i)
@@ -565,6 +597,7 @@ function Console:PlaceWells(zones, top)
 			for _, part in ipairs(well) do part:SetShown(used[i] == true) end
 			if well.light then well.light:SetShown(used[i] == true) end
 		end
+		self:PlaceSeams(seams)
 		return
 	end
 	for i, well in ipairs(self.wells) do
@@ -578,6 +611,31 @@ function Console:PlaceWells(zones, top)
 		end
 		for _, part in ipairs(well) do part:SetShown(on and true or false) end
 	end
+end
+
+-- Slate: the hairlines between pages that share one card. On the card's
+-- own frame, so they fade with it.
+local SEAM_INSET = 16
+function Console:PlaceSeams(seams)
+	self.seams = self.seams or {}
+	local well = self.joinedAt and self.wells[self.joinedAt]
+	local holder = well and well[1] and well[1]:GetParent()
+	for n, x in ipairs(holder and seams or {}) do
+		local seam = self.seams[n]
+		if not seam or seam:GetParent() ~= holder then
+			if seam then seam:Hide() end
+			seam = holder:CreateTexture(nil, "ARTWORK")
+			seam:SetColorTexture(1, 1, 1, 1)
+			UI.tint(seam, "hairline", 0.1)
+			self.seams[n] = seam
+		end
+		seam:ClearAllPoints()
+		seam:SetWidth(1)
+		seam:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x, SLATE_TOP - SEAM_INSET)
+		seam:SetPoint("BOTTOMLEFT", self.frame, "BOTTOMLEFT", x, SLATE_BOTTOM + SEAM_INSET)
+		seam:Show()
+	end
+	for n = (holder and #seams or 0) + 1, #self.seams do self.seams[n]:Hide() end
 end
 
 -- The grain's strength (the Grain setting).
