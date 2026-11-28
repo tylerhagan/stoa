@@ -262,23 +262,28 @@ local function build()
 	-- Look
 	page = "look"
 	group = "Style"
+	local lastMaterial = Stoa.db and Stoa.db.material or "leather"
 	choice(db, "material", "Style", "The whole design, and the biggest change on this page. It switches the console, windows, target and party frames, nameplates and minimap together. Leather is tooled leather and brass on the console, with warm rounded panels. Matte black is moulded black hardware: sharp corners, flat plates and a fine grain, and it loads far less art. Slate is flat and modern: rounded panels, one sans for every word, and the full console split into separate cards. Theme below then picks the colours; the Matte theme suits Matte black, Ice and Ember suit Slate, and any theme's accent works as its light.", "leather", { { "leather", "Leather" }, { "matte", "Matte black" }, { "slate", "Slate" } }, {
 		reload = true, words = "material look design matte black hardware plastic texture grain leather slate modern flat v2",
 		-- Picking Slate brings its colours and its Halo shape with it, unless
 		-- a theme or shape of your own is already chosen.
 		change = function(_, v)
+			local was = lastMaterial
+			lastMaterial = v
 			local theme = Stoa.db.theme or "Bone"
 			local stock = theme == "Bone" or theme == "Tide" or theme == "Graphite" or theme == "Matte"
 			local halo = Stoa.modules.Halo and Stoa.modules.Halo.db
 			if v == "slate" then
 				if stock then Stoa:SetTheme("Ice") end
 				-- Slate's Halo is the ground line, unless you picked another
-				-- shape than the arcs yourself.
-				if halo and (halo.shape or "arcs") == "arcs" then
+				-- shape than the arcs yourself, or kept the arcs on Slate.
+				if halo and (halo.shape or "arcs") == "arcs" and not halo.arcsOnSlate then
 					halo.shape, halo.shapeBySlate = "line", true
 				end
 			else
 				-- Leaving Slate takes back the line it brought, if it's still on.
+				-- Arcs you kept on Slate stay yours when you come back to it.
+				if halo and was == "slate" and not halo.shapeBySlate and (halo.shape or "arcs") == "arcs" then halo.arcsOnSlate = true end
 				if halo and halo.shapeBySlate and halo.shape == "line" then halo.shape = "arcs" end
 				if halo then halo.shapeBySlate = nil end
 				if v == "leather" and (theme == "Ice" or theme == "Ember") then Stoa:SetTheme("Bone") end

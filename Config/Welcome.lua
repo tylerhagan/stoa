@@ -589,7 +589,7 @@ materialCards = function(self, step, top, picked)
 				local halo = Stoa.modules.Halo and Stoa.modules.Halo.db
 				if halo then
 					halo.arcStyle = "line"
-					if (halo.shape or "arcs") == "arcs" then halo.shape, halo.shapeBySlate = "line", true end
+					if (halo.shape or "arcs") == "arcs" and not halo.arcsOnSlate then halo.shape, halo.shapeBySlate = "line", true end
 				end
 			else
 				-- Another card after Slate takes back the line it brought.
