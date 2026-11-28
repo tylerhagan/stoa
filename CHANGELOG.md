@@ -31,7 +31,7 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
   - After a loading screen, the console's cards draw their words again, so a cold start doesn't leave them blank.
   - Windows first opened in a fight are dressed at once when nothing inside is protected, and finish once the fight ends.
   - Bags answer bursts of events in one pass, so opening and looting is lighter.
-  - Full bags never offer crafting materials unless you marked them as junk.
+  - Full bags offer plain white crafting materials (cloth, ore, herbs, leather) last, after food and drink, and ask twice. Better ones stay unless you marked them as junk.
   - Hunters: NO ASPECT no longer shows while an aspect is up.
   - Patch notes keep their bullet lists tight, so each dot sits beside its line.
   - The game's meter in a console slot fits five rows with no scroll bar, and its caption no longer shows over the meter's title.
