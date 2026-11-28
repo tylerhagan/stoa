@@ -979,12 +979,43 @@ local function hitToward()
 	return sumOf(rating("CR_HIT_MELEE"), (plainOf(rawget(_G, "GetHitModifier")))) or 0, dual and HIT_CAPS.dual or HIT_CAPS.attack, dual, "attack"
 end
 
+-- Healers can't miss, so their strip says how much of your mana regen
+-- carries on while you cast (MP5 gear and talents) against what returns
+-- outside the five-second rule. Same track, no tick or stripes.
+local function fillRegen(cap)
+	local resting, casting = plainOf(rawget(_G, "GetManaRegen"))
+	if not (resting and casting) or resting <= 0 then
+		cap:Hide()
+		return
+	end
+	cap:Show()
+	local wide = tonumber(cap.track:GetWidth()) or 0
+	if Stoa:IsSecret(wide) or wide <= 0 then wide = 160 end
+	local share = math.max(0, math.min(casting / resting, 1))
+	cap.fill:SetShown(share > 0)
+	cap.fill:SetWidth(math.max(wide * share, 0.001))
+	UI.paint(cap.fill, "accent", 0.8)
+	cap.school:Hide()
+	cap.stripes:Hide()
+	cap.tick:Hide()
+	cap.label:SetText("REGEN WHILE CASTING")
+	cap.words:SetText(("%d%%"):format(math.floor(share * 100 + 0.5)))
+	cap.words:SetTextColor(Stoa:Color("text"))
+	cap.regen = { resting = resting * 5, casting = casting * 5 }
+	cap.boss = nil
+end
+
 local function fillCap(block)
 	local cap = block.cap
 	if not cap then return end
 	local gear, caps, dual, kind = hitToward()
-	cap:SetShown(gear ~= nil)
-	if not gear then return end
+	if not gear then
+		if Stoa.GetRole and Stoa:GetRole() == "HEALER" then return fillRegen(cap) end
+		cap:Hide()
+		return
+	end
+	cap:Show()
+	cap.regen = nil
 	-- Talents for every hit of this kind join the plain fill; a school's own
 	-- talent continues it as a segment in the school's colour.
 	local all, school, extra = talentExtra(kind)
@@ -1009,6 +1040,7 @@ local function fillCap(block)
 	end
 	cap.tick:ClearAllPoints()
 	cap.tick:SetPoint("CENTER", cap.track, "LEFT", wide * same / boss, 0)
+	cap.tick:Show()
 	local reached = hit >= boss
 	UI.paint(cap.fill, reached and "health" or "text", reached and 0.8 or 0.5)
 	-- Short, so the label and the words beside it never meet.
@@ -1196,6 +1228,15 @@ local function buildTiles(block)
 	UI.paint(cap.tick, "muted", 0.9)
 	cap:EnableMouse(true)
 	cap:SetScript("OnEnter", function(self)
+		if self.regen and GameTooltip then
+			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+			GameTooltip:SetText("Mana regen while casting")
+			GameTooltip:AddDoubleLine("While casting", ("%d MP5"):format(self.regen.casting), 1, 1, 1, 1, 1, 1)
+			GameTooltip:AddDoubleLine("Five seconds after your last cast", ("%d MP5"):format(self.regen.resting), 1, 1, 1, 1, 1, 1)
+			GameTooltip:AddLine("Spirit's regen pauses while you keep casting; MP5 on gear and talents that let it carry on fill this up.", Stoa:Color("muted"))
+			GameTooltip:Show()
+			return
+		end
 		if not (self.boss and GameTooltip) then return end
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:SetText("Hit chance")
