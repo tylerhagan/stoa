@@ -31,7 +31,7 @@ local NOTES = {
 			{ "Four shapes for the Halo", "Settings > Halo > Health and power in a fight now offers Ground line, Numbers first and Side rail next to Arcs, in every style. Each one warms to amber and red as your health drops. /stoa combat shows them." },
 			{ "Leather and Matte, refreshed", "Tooled controls, one accent and Inter throughout. Your pet now docks left of the medallion at rest and becomes a ring on the Halo in a fight." },
 			{ "Shadowform's own look", "Ash rings and black smoke in Shadowform, and a form chip that shifts you in and out with a click. /stoa bind can put a key on it.", classes = { "PRIEST" } },
-			{ "A clearer character sheet", "Stat tiles for your role, each with a faint mark for its kind, and a hit cap gauge under them." },
+			{ "A clearer character sheet", "Stat tiles for your role, each with a faint mark for its kind, and a hit cap gauge under them that counts your talents, Shadow Focus and the like included." },
 			{ "More windows dressed", "Looking For Group, the profession windows, menus and the character window's other pages now wear STOA's dress." },
 		},
 	},

@@ -886,47 +886,140 @@ local function figureSet()
 	return set
 end
 
+-- Hit from talents. The game's own hit figure leaves these out, since most
+-- only count for one school (Shadow Focus) or one kind of attack. Each
+-- talent you have is read from the active talent tree and its spell's
+-- description, so Forever's own talents and numbers are used, with no list
+-- of IDs to keep up. Kept until the talents or spells change.
+local SCHOOLS = { "shadow", "holy", "fire", "frost", "arcane", "nature" }
+local SCHOOL_COLOR = {
+	shadow = { 0.58, 0.40, 0.92 }, holy = { 1, 0.86, 0.45 }, fire = { 1, 0.52, 0.18 },
+	frost = { 0.45, 0.82, 1 }, arcane = { 0.92, 0.55, 1 }, nature = { 0.40, 0.90, 0.40 },
+}
+local talentCache
+local function readTalentHit()
+	local list = {}
+	local traits, classTalents, spell = rawget(_G, "C_Traits"), rawget(_G, "C_ClassTalents"), rawget(_G, "C_Spell")
+	if not (traits and classTalents and spell and traits.GetConfigInfo and traits.GetTreeNodes and spell.GetSpellDescription) then return list end
+	local okID, config = pcall(classTalents.GetActiveConfigID)
+	config = okID and Stoa.safe.plain(config)
+	if not config then return list end
+	local okInfo, info = pcall(traits.GetConfigInfo, config)
+	for _, tree in ipairs(okInfo and info and info.treeIDs or {}) do
+		local okNodes, nodes = pcall(traits.GetTreeNodes, tree)
+		for _, nodeID in ipairs(okNodes and nodes or {}) do
+			local okNode, node = pcall(traits.GetNodeInfo, config, nodeID)
+			local ranks = okNode and node and (node.ranksPurchased or node.currentRank or node.activeRank) or 0
+			local entryID = ranks > 0 and (node.activeEntry and node.activeEntry.entryID or (node.entryIDs and node.entryIDs[1]))
+			local okEntry, entry = pcall(traits.GetEntryInfo, config, entryID or 0)
+			local okDef, def = pcall(traits.GetDefinitionInfo, entryID and okEntry and entry and entry.definitionID or 0)
+			local id = okDef and def and (def.spellID or def.overriddenSpellID)
+			local okText, text = pcall(spell.GetSpellDescription, id or 0)
+			text = id and okText and type(text) == "string" and text:lower() or ""
+			-- "chance to hit with Shadow spells by 2%", "chance to resist your
+			-- Shadow spells by 2%": your own hit, not being hit or crits.
+			local amount = (text:find("chance to hit", 1, true) or text:find("resist your", 1, true) or text:find("to be resisted", 1, true))
+				and not text:find("critical", 1, true) and not text:find("be hit", 1, true) and tonumber(text:match("by (%d+%.?%d*)%%"))
+			if amount then
+				local school
+				for _, word in ipairs(SCHOOLS) do if text:find(word, 1, true) then school = word break end end
+				local kind = text:find("spell", 1, true) and "spell" or "attack"
+				local okName, name = pcall(spell.GetSpellName, id)
+				-- A talent's spell text gives one rank's worth (Shadow Focus: 2%
+				-- a rank), so ranks multiply it; a total past any real talent
+				-- means the text already counted them.
+				local max = node.maxRanks or ranks
+				local total = amount * ranks
+				if total > 20 then total = amount end
+				list[#list + 1] = { name = okName and name or "A talent", ranks = ranks, max = max, amount = total, school = school, kind = kind }
+			end
+		end
+	end
+	return list
+end
+local function talentHit()
+	if not talentCache then
+		local ok, list = pcall(readTalentHit)
+		talentCache = ok and list or {}
+	end
+	return talentCache
+end
+for _, event in ipairs({ "TRAIT_CONFIG_UPDATED", "PLAYER_TALENT_UPDATE", "SPELLS_CHANGED", "ACTIVE_PLAYER_SPECIALIZATION_CHANGED" }) do
+	Stoa:On(event, function() talentCache = nil end)
+end
+
+-- What talents add for this kind of hit: to every one (Precision), and the
+-- most any one school gets on top (Shadow Focus), with that school.
+local function talentExtra(kind)
+	local all, bySchool = 0, {}
+	for _, t in ipairs(talentHit()) do
+		if t.kind == kind then
+			if t.school then bySchool[t.school] = (bySchool[t.school] or 0) + t.amount else all = all + t.amount end
+		end
+	end
+	local school, extra = nil, 0
+	for k, v in pairs(bySchool) do if v > extra then school, extra = k, v end end
+	return all, school, extra
+end
+
 -- Your hit chance and which caps it is measured against, or nil (healers).
 local function hitToward()
 	local role = Stoa.GetRole and Stoa:GetRole()
 	local _, class = UnitClass("player")
 	if role == "HEALER" then return nil end
 	if role == "RANGED" and class ~= "HUNTER" then
-		return sumOf(rating("CR_HIT_SPELL"), (plainOf(rawget(_G, "GetSpellHitModifier")))) or 0, HIT_CAPS.spell
+		return sumOf(rating("CR_HIT_SPELL"), (plainOf(rawget(_G, "GetSpellHitModifier")))) or 0, HIT_CAPS.spell, false, "spell"
 	end
 	if class == "HUNTER" then
-		return sumOf(rating("CR_HIT_RANGED"), (plainOf(rawget(_G, "GetHitModifier")))) or 0, HIT_CAPS.attack
+		return sumOf(rating("CR_HIT_RANGED"), (plainOf(rawget(_G, "GetHitModifier")))) or 0, HIT_CAPS.attack, false, "attack"
 	end
 	local both = rawget(_G, "IsDualWielding")
 	local ok, dual = pcall(both or tostring)
 	dual = both and ok and Stoa.safe.plain(dual) == true
-	return sumOf(rating("CR_HIT_MELEE"), (plainOf(rawget(_G, "GetHitModifier")))) or 0, dual and HIT_CAPS.dual or HIT_CAPS.attack, dual
+	return sumOf(rating("CR_HIT_MELEE"), (plainOf(rawget(_G, "GetHitModifier")))) or 0, dual and HIT_CAPS.dual or HIT_CAPS.attack, dual, "attack"
 end
 
 local function fillCap(block)
 	local cap = block.cap
 	if not cap then return end
-	local hit, caps, dual = hitToward()
-	cap:SetShown(hit ~= nil)
-	if not hit then return end
+	local gear, caps, dual, kind = hitToward()
+	cap:SetShown(gear ~= nil)
+	if not gear then return end
+	-- Talents for every hit of this kind join the plain fill; a school's own
+	-- talent continues it as a segment in the school's colour.
+	local all, school, extra = talentExtra(kind)
+	local base = gear + all
+	local hit = base + extra
 	local same, boss = caps[1], caps[2]
 	local wide = tonumber(cap.track:GetWidth()) or 0
 	if Stoa:IsSecret(wide) or wide <= 0 then wide = 160 end
-	local share = math.max(0, math.min(hit / boss, 1))
+	local share = math.max(0, math.min(base / boss, 1))
+	local more = math.max(0, math.min(hit / boss, 1)) - share
 	cap.fill:SetShown(share > 0)
 	cap.fill:SetWidth(math.max(wide * share, 0.001))
+	cap.school:ClearAllPoints()
+	cap.school:SetPoint("LEFT", cap.track, "LEFT", wide * share, 0)
+	cap.school:SetWidth(math.max(wide * more, 0.001))
+	cap.school:SetShown(more > 0)
+	cap.stripes:SetShown(more > 0)
+	if school then
+		local c = SCHOOL_COLOR[school]
+		cap.school:SetVertexColor(c[1], c[2], c[3], 0.35)
+		cap.stripes:SetVertexColor(c[1], c[2], c[3], 0.95)
+	end
 	cap.tick:ClearAllPoints()
 	cap.tick:SetPoint("CENTER", cap.track, "LEFT", wide * same / boss, 0)
 	local reached = hit >= boss
 	UI.paint(cap.fill, reached and "health" or "text", reached and 0.8 or 0.5)
-	cap.label:SetText(dual and "HIT, TWO WEAPONS" or "HIT")
+	local named = school and extra > 0 and (school:upper() .. " SPELLS") or nil
+	cap.label:SetText(dual and "HIT, TWO WEAPONS" or named and ("HIT, " .. named) or "HIT")
 	if reached then
 		cap.words:SetText("Boss cap reached")
 	else
 		cap.words:SetText(("%.1f%% to boss cap"):format(boss - hit))
 	end
 	cap.words:SetTextColor(Stoa:Color(reached and "muted" or "text"))
-	cap.same, cap.boss, cap.hit = same, boss, hit
+	cap.same, cap.boss, cap.hit, cap.gear, cap.kind = same, boss, hit, gear, kind
 end
 
 -- A tile is narrow, so a small mark says the kind (book for spell,
@@ -1082,6 +1175,18 @@ local function buildTiles(block)
 	cap.fill:SetTexture(UI.WHITE)
 	cap.fill:SetHeight(4)
 	cap.fill:SetPoint("LEFT", cap.track, "LEFT", 0, 0)
+	-- A school's talent hit: a faint wash in the school's colour with the
+	-- hatch stripes over it, the way heals-halved and rested stretches read.
+	cap.school = cap:CreateTexture(nil, "BORDER")
+	cap.school:SetTexture(UI.WHITE)
+	cap.school:SetHeight(4)
+	cap.school:Hide()
+	cap.stripes = cap:CreateTexture(nil, "BORDER", nil, 1)
+	cap.stripes:SetTexture(UI.MEDIA .. "Textures\\Hatch", "REPEAT", "REPEAT")
+	if cap.stripes.SetHorizTile then cap.stripes:SetHorizTile(true) end
+	if cap.stripes.SetVertTile then cap.stripes:SetVertTile(true) end
+	cap.stripes:SetAllPoints(cap.school)
+	cap.stripes:Hide()
 	cap.tick = cap:CreateTexture(nil, "ARTWORK")
 	cap.tick:SetTexture(UI.WHITE)
 	cap.tick:SetSize(1, 9)
@@ -1092,9 +1197,21 @@ local function buildTiles(block)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		GameTooltip:SetText("Hit chance")
 		GameTooltip:AddLine(("Yours is %.2f%%."):format(self.hit or 0), 1, 1, 1, true)
+		local fromTalents = false
+		for _, t in ipairs(talentHit()) do
+			if t.kind == self.kind then
+				if not fromTalents then
+					GameTooltip:AddLine(("%.2f%% from gear and buffs, and from talents:"):format(self.gear or 0), 1, 1, 1, true)
+					fromTalents = true
+				end
+				local c = t.school and SCHOOL_COLOR[t.school]
+				local to = t.school and (t.school:gsub("^%l", string.upper) .. " spells") or (t.kind == "spell" and "all spells" or "all attacks")
+				GameTooltip:AddDoubleLine(("%s (%d/%d)"):format(t.name, t.ranks, t.max), ("+%g%% to %s"):format(t.amount, to), 1, 1, 1, c and c[1] or 1, c and c[2] or 1, c and c[3] or 1)
+			end
+		end
 		GameTooltip:AddLine(("%d%% never misses an enemy of your level (the tick)."):format(self.same), 1, 1, 1, true)
 		GameTooltip:AddLine(("%d%% never misses a raid boss."):format(self.boss), 1, 1, 1, true)
-		GameTooltip:AddLine("Talents that add hit to some spells are not counted here, and a low weapon skill misses more.", Stoa:Color("muted"))
+		if self.kind == "attack" then GameTooltip:AddLine("A low weapon skill misses more.", Stoa:Color("muted")) end
 		GameTooltip:Show()
 	end)
 	cap:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
