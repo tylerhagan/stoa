@@ -126,7 +126,9 @@ function Shadow:BuildCoins(halo)
 		local coin = CreateFrame("Frame", nil, halo)
 		coin:SetSize(COIN, COIN)
 		local angle = math.rad(COIN_ANGLES[i])
-		coin:SetPoint("CENTER", halo, "CENTER", RADIUS * math.cos(angle), RADIUS * math.sin(angle))
+		if not Stoa.Sign.lineCoin(coin, halo, i) then
+			coin:SetPoint("CENTER", halo, "CENTER", RADIUS * math.cos(angle), RADIUS * math.sin(angle))
+		end
 		local ring = UI.circle(coin, "BORDER", 0, COIN)
 		ring:SetPoint("CENTER")
 		ring:SetColorTexture(1, 1, 1)
@@ -147,7 +149,7 @@ function Shadow:BuildCoins(halo)
 		local face = CreateFrame("Frame", nil, coin)
 		face:SetAllPoints()
 		face:SetFrameLevel(cooldown:GetFrameLevel() + 2)
-		local letter = UI.text(face, "serif", Stoa.typeSize.label, "text", "CENTER")
+		local letter = UI.text(face, "mark", Stoa.typeSize.label, "text", "CENTER")
 		letter:SetPoint("CENTER", 0, 1)
 		letter:SetText(dot.letter)
 		UI.legible(letter)
@@ -158,7 +160,9 @@ function Shadow:BuildCoins(halo)
 	-- How many enemies in the fight carry your Pain, under the coins.
 	local count = UI.caption(halo, "")
 	local angle = math.rad(COIN_ANGLES[#COIN_ANGLES])
-	count:SetPoint("TOP", halo, "CENTER", RADIUS * math.cos(angle), RADIUS * math.sin(angle) - COIN / 2 - 4)
+	if not Stoa.Sign.lineCaption(count, halo) then
+		count:SetPoint("TOP", halo, "CENTER", RADIUS * math.cos(angle), RADIUS * math.sin(angle) - COIN / 2 - 4)
+	end
 	UI.legible(count)
 	self.painCount = count
 end
@@ -233,6 +237,7 @@ function Shadow:UpdateCoins()
 				end
 				if not drawn then
 					pcall(function()
+						if Stoa:IsSecret(aura.duration) or Stoa:IsSecret(aura.expirationTime) then return end
 						if aura.duration > 0 then
 							coin.cooldown:SetCooldown(aura.expirationTime - aura.duration, aura.duration)
 						end

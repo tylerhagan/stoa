@@ -33,7 +33,7 @@ end
 
 -- A school's heading on Blizzard's pages ("Shadow", "Name Matches" in a
 -- search): the parchment smudge and the red divider go, the name is in
--- STOA's serif in the accent over a plain hairline. Blizzard makes these
+-- STOA's serif in the accent (Slate: plain text) over a plain hairline. Blizzard makes these
 -- as the pages fill, beside the spells, so each spell dressed looks for
 -- new headings next to it.
 local function dressHeader(header)
@@ -43,7 +43,7 @@ local function dressHeader(header)
 	header.Border:SetAlpha(0)
 	Stoa:SetFont(header.Text, "serif", Stoa.typeSize.name)
 	header.Text:SetShadowOffset(0, 0)
-	header.Text:SetTextColor(Stoa:Color("accent"))
+	header.Text:SetTextColor(Stoa:Color("text"))
 	local rule = header:CreateTexture(nil, "ARTWORK")
 	rule:SetTexture(UI.WHITE)
 	rule:SetHeight(1)
@@ -113,6 +113,9 @@ local function trainerWord(frame, book)
 	-- top row is taken by its school tabs, which grow with your spells.
 	local maximise = frame.MaximizeMinimizeButton
 	local close = frame.CloseButton
+	-- Slate: the pop-out button as the quiet plus and minus other windows wear.
+	local windows = Stoa.modules.Windows
+	if maximise and UI.slate() and windows and windows.DressMaxMin then windows.DressMaxMin(maximise) end
 	if maximise then
 		word:SetPoint("RIGHT", maximise, "LEFT", -14, 0)
 	elseif close then
@@ -391,8 +394,8 @@ local function buildRow(list)
 	row.detail:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 11, 0)
 	row.detail:SetPoint("RIGHT", pill, "LEFT", -10, 0)
 	row.detail:SetWordWrap(false)
-	-- A school heading: its name in the accent, the count quiet, a rule.
-	row.head = UI.text(row, "sans", Stoa.typeSize.micro, "accent", "LEFT")
+	-- A school heading: its name in the accent (Slate: plain text), the count quiet, a rule.
+	row.head = UI.text(row, "sans", Stoa.typeSize.micro, "text", "LEFT")
 	row.head:SetPoint("BOTTOMLEFT", 2, 13)
 	row.count = UI.text(row, "sans", Stoa.typeSize.micro, "muted", "LEFT")
 	row.count:SetPoint("LEFT", row.head, "RIGHT", 8, 0)
@@ -539,11 +542,26 @@ local function buildTools(book)
 	local back = UI.pillFill(box, 0)
 	back:SetVertexColor(0, 0, 0, 0.35)
 	local edge = UI.pillEdge(box, 0)
+	-- Leather and Matte: a field pressed into the material.
+	local tooled = UI.tooled()
+	if tooled then
+		back:Hide()
+		UI.pressIn(box, "PlateFill.tga")
+	end
 	local hint = UI.text(box, "sans", Stoa.typeSize.body, "muted")
 	hint:SetPoint("LEFT", 10, 0)
 	hint:SetText("Search spells")
 	local function paintBox()
 		hint:SetShown(box:GetText() == "" and not box:HasFocus())
+		if tooled then
+			if box:HasFocus() then
+				local r, g, b = Stoa:Color("accent")
+				edge:Set(r, g, b, 0.5)
+			else
+				edge:Clear()
+			end
+			return
+		end
 		edge:Set(Stoa:Color(box:HasFocus() and "accent" or "hairline"))
 	end
 	box:SetScript("OnEditFocusGained", paintBox)
@@ -573,6 +591,8 @@ local function buildTools(book)
 	ranks:HookScript("OnLeave", function() GameTooltip:Hide() end)
 	tools.ranks = ranks
 	tools.words = {}
+	-- Slate: the school words, All ranks and the search on one quiet plate.
+	UI.toolbarPlate(tools, 8)
 	tools:Hide()
 	return tools
 end
@@ -646,9 +666,10 @@ local function buildList(book)
 		Spellbook:FillList()
 	end)
 	list:SetScript("OnSizeChanged", function() Spellbook:FillList() end)
-	list.empty = UI.text(list, "sans", Stoa.typeSize.body, "muted", "CENTER")
-	list.empty:SetPoint("TOP", 0, -40)
-	list.empty:SetText("No spells match.")
+	list.empty = UI.emptyState(list)
+	list.empty:SetPoint("TOPLEFT", 60, -40)
+	list.empty:SetPoint("TOPRIGHT", -60, -40)
+	list.empty:Set("No spells match", "Clear the search, or pick All.")
 	list:Hide()
 	return list
 end
@@ -1119,7 +1140,7 @@ function Spellbook.PaintTalentTabs(talents)
 		Stoa.frames.strip(tab)
 		local chosen = tab.isSelected
 		if chosen == nil and talents.GetTab and tab.tabID then chosen = talents:GetTab() == tab.tabID end
-		if tab.stoaLabel then tab.stoaLabel:SetTextColor(Stoa:Color(chosen and "accent" or "muted")) end
+		if tab.stoaLabel then tab.stoaLabel:SetTextColor(Stoa:Color(chosen and "text" or "muted")) end
 		if tab.stoaUnder then tab.stoaUnder:SetShown(chosen and true or false) end
 	end
 end
