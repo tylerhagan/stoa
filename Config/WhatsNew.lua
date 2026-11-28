@@ -23,6 +23,19 @@ Stoa.WhatsNew = WhatsNew
 local FOOT = "/stoa news shows this again."
 local NOTES = {
 	{
+		edition = "2.2.0",
+		title = "New in STOA 2.2",
+		lead = "Slate, a third style, and a fresh coat for Leather and Matte",
+		lines = {
+			{ "Slate", "A third style: flat and modern, with rounded panels, one sans for every word and the console split into separate cards. Settings > Look > Style. Ice and Ember are made for it." },
+			{ "Four shapes for the Halo", "Settings > Halo > Health and power in a fight now offers Ground line, Numbers first and Side rail next to Arcs, in every style. Each one warms to amber and red as your health drops. /stoa combat shows them." },
+			{ "Leather and Matte, refreshed", "Tooled controls, one accent and Inter throughout. Your pet now docks left of the medallion at rest and becomes a ring on the Halo in a fight." },
+			{ "Shadowform's own look", "Ash rings and black smoke in Shadowform, and a form chip that shifts you in and out with a click. /stoa bind can put a key on it.", classes = { "PRIEST" } },
+			{ "A clearer character sheet", "Stat tiles for your role, each with a faint mark for its kind, and a hit cap gauge under them." },
+			{ "More windows dressed", "Looking For Group, the profession windows, menus and the character window's other pages now wear STOA's dress." },
+		},
+	},
+	{
 		edition = "2.1.2",
 		title = "New in STOA 2.1.2",
 		lines = {
@@ -92,14 +105,6 @@ local NOTES = {
 			{ "What I've changed", "A new settings page lists everything that isn't as STOA comes. Right-click any setting to put it back." },
 			{ "A free right side", "Settings > Console > \"Leave the console's right side free\" hides Ready, Journey and Company, so another addon's window, such as a damage meter, can sit there." },
 			{ "Fixes beside other addons", "The game's damage meter comes back after you pick STOA's over EllesmereUI's, and your bags stay as one bag after another bag addon is switched off." },
-		},
-	},
-	{
-		edition = "1.5.2",
-		title = "New in STOA 1.5.2",
-		lines = {
-			{ "EllesmereUI", "STOA knows EllesmereUI's parts and asks, part by part, which of the two looks after each, cooldown icons and buff reminders included." },
-			{ "EllesmereUI on the console", "Keep EllesmereUI's chat and one click seats it on the console's left page, with its damage meter top left. /stoa fit undo puts them back." },
 		},
 	},
 }
