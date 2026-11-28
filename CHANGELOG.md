@@ -4,40 +4,58 @@ Each release has a `## <version>` heading matching the `## Version:` line in `St
 
 Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which builds `Stoa-<version>.zip`, publishes a GitHub Release and uploads the same zip to CurseForge (project 1772375, newest WoW Forever game version) when the `CF_API_KEY` secret is set, and to Wago Addons when the `WAGO_API_TOKEN` secret is set.
 
+## 2.2.0
+
+- **Slate, a third style**: Settings > Look > Style now offers Slate next to Leather and Matte black. It's flat and modern, with rounded panels, one sans font for every word, and the full console split into separate cards. Two themes are made for it: Ice, with a pale frost accent, and Ember, with a warm orange one. Any other theme's accent works as its light too. It needs a reload.
+  - Your card on the console has the portrait in the middle, with health and mana on its wings. The resting target sits beside it as a twin, with its target as a line inside.
+  - Party cards get a thin mana line and a role chip, and the target outline is quieter. Low health shows red, and the accent marks your target.
+  - The chat rides in a card of its own on a mount or a flight, with its tabs kept.
+  - At a glance, Ready and Journey line up on one pitch. Page dots sit at a card's top right, and the experience bar lights the card's edge, with the rested stretch dashed.
+  - Windows, tooltips, menus, tick boxes, switches and tabs are all drawn flat, with soft shadows and one accent.
+- **Health and power in a fight, four shapes**: Settings > Halo > Health and power in a fight picks how your own bars look in a fight. Arcs is the Halo you know. Ground line draws two straight bars on one line under you. Numbers first makes the numbers large, each over a tapered hairline. Side rail stands both bars upright on your left. All four work in every style. As health drops, each shape warms to amber and then red, and a big hit flashes the bar. Type `/stoa combat` to see them without a fight.
+- **Leather and Matte brought up to Slate's standard**: tooled controls, one accent, and one font per job. Search fields are pressed in, tick boxes and the map's filters are dressed, and the game's own fonts are Inter in every style.
+  - Your pet now has a docked block left of the medallion at rest in Leather and Matte, mirroring the target's. In a fight it becomes a companion ring on the Halo, in every style.
+  - On the Leather console the shield sits before HEALTH and the class mark after MANA.
+  - With a Slim console or none, your pet gets a card of its own at rest, centred over your action bars with the pet row on top of it, in every style. A click targets the pet (with Slim, it feeds it when it's hungry), and nothing sits on the small seal by your numbers any more. In a fight the ring by the Halo takes over.
+- **Shadowform's own look** (priests): the medallion and the Halo's signature turn to pale ash, and black smoke breathes round them (on the Slim line, pale ash close round the small seal). Stepping in sends a wave of smoke along the console and briefly along the bars. A small form chip shifts you in and out with a click, and `/stoa bind` can now put a key on it. Settings > Classes > Forms turns either off.
+- **Character sheet**: the stat tiles follow your role, with short words on narrow tiles, the full name in the tooltip, and a faint mark for each tile's kind (spell, melee, ranged or defence). Regen shows MP5. A hit cap gauge sits under the tiles, in line with the item level. It counts hit from your talents too: talents for every spell or attack (Precision) join the fill, and a school's own talent (Shadow Focus) continues it as a striped stretch in that school's colour, with the gauge then named for the school (SHADOW HIT). Its tooltip lists each talent and what it adds.
+- **More windows dressed**: Looking For Group (all three pages), the profession windows and their overview, the guild news filters, right-click and dropdown menus, and the character window's currency, statistics and honour pages now wear STOA's dress. Statistics reads as a tree.
+- **Dispel marks**: party cards show the game's own dispel marks in a fight, larger and inside the card. The target shows one too, but only when it's someone you can help. Marks fade in and out rather than popping. `/stoa dispel` records what happened in a fight and prints it after.
+- **Dungeon card**: click a boss to tick it off, and Next moves past one you skipped.
+- **Travel line**: a Dismount button and an Open console button now sit in the middle of the travel line, above the faded action bars.
+- **Chat with Prat or Chatter**: the chat now stays on the console when either is loaded.
+- **Characters**: rows no longer name the realm, and a character noted under an old realm name is folded into its current self at login.
+- **Fixes**
+  - Numbers the game hides in a fight (aura counts and times, cooldown times, nameplate health) are no longer put through maths the game blocks, so they no longer cause errors.
+  - After a loading screen, the console's cards draw their words again, so a cold start doesn't leave them blank.
+  - Windows first opened in a fight are dressed at once when nothing inside is protected, and finish once the fight ends.
+  - Bags answer bursts of events in one pass, so opening and looting is lighter.
+  - Full bags never offer crafting materials unless you marked them as junk.
+  - Hunters: NO ASPECT no longer shows while an aspect is up.
+  - Patch notes keep their bullet lists tight, so each dot sits beside its line.
+  - The game's meter in a console slot fits five rows with no scroll bar, and its caption no longer shows over the meter's title.
+  - `/stoa taint` keeps the taint log on, and reports note the game's unnamed "action failed" line.
+
 ## 2.1.2
 
 - **Outline the next press, your way**: Settings > Combat > Combat bar > Outline the next press is now a choice. STOA's order (the default) keeps STOA's priority, The game's suggestion outlines Forever's own pick instead, and Off never outlines a button.
-
 - **Up-to-date next press for every spec**: STOA's order now follows Warcraft Tavern's current Forever guides for every damage and tank spec, with Forever's new spells. Warlocks get a list per tree (Banes, your last Curse, Wrack, Conflagrate, Incinerate, Demonic Brand), fire mages Pyroblast at 3 Heating Up and Scorch to 5 stacks, arcane Arcane Wrath, rogues their spec's builder and finishers (Mutilate, Venom, Hemorrhage, Shank, Death Mark), hunters Aimed Shot, Sniper Shot and hawks, shamans Lava Burst and instant Lightning Bolt on Maelstrom, warriors separate Arms, Fury and Protection lists, paladins Judgement first, Consecration and the Unsealed Wrath swap, and ferals the guide's Bite and Shifting Power thresholds. Heroic Strike is no longer outlined, since it doesn't use the global cooldown.
-
 - **Next press in a fight**: the game hides cooldowns from addons in combat, so Mind Blast, Shadow Word: Death, Judgement and other cooldowns never read as ready and the outline fell back to the game's suggestion. STOA now times them from your own casts, with the length the game last showed out of combat.
-
 - **Cooldowns page finds running profession cooldowns**: a transmute or Mooncloth cooldown that was started before STOA could see it (on an older version, or before a profile reset) now shows after the next login, not only after the next cast. Transmutes share one cooldown in the game, so they share one row named Transmute.
-
 - **Cooldowns page headline**: the big line (1 ready, None ready) could stay unseen. Its small pulse is now drawn another way. It also runs the column's full width when there is no note beside it, so Nothing cooling is no longer cut off.
-
 - **Welcome page, for healers**: with a healing spec picked, the roles step now says that your party cards cast on a click with their own bindings, what the click grid is, and where to change and move them.
-
 - **Flight map**: the flight map was left in the game's own frame. STOA now dresses it when you open a flight master.
-
 - **One-line tooltips**: a tooltip with only a title showed a sliver of the body under its header. A one-line tooltip is now all header.
 
 ## 2.1.1
 
 - **Class colours on names**: a new choice on Settings > Look. As the theme sets (the default) keeps things as they were: Bone and the class themes colour names by class, while Tide, Graphite, Matte and the colour vision modes keep them in the text colour. Always and Never override the theme, on party and raid cards, the target, nameplates, tooltips, the threat list, meters and the roster.
-
 - **Cooldowns page**: a cooldown with no name no longer takes a row, the hearthstone is no longer listed a second time as ready on your other characters, and the headline keeps its full strength. The page also stops adding to STOA's list of themed parts every few seconds.
-
 - **Unit tooltips in a dungeon fight**: when the game hides which unit a tooltip is for, STOA now reads what the mouse is over instead of leaving the game's lines undressed.
-
 - **`/stoa report` remembers blocked actions**: the last few times the game said an interface action failed because of an addon are kept past a reload, with the addon and the function it named, so the report still shows them afterwards.
-
 - **Dungeon companion**: a boss the game names a little differently from the list (Handler Ashka for War Handler Ashka) is now ticked on its own row, not added as a second one. Bosses that end no encounter (Bossman Toof) are now also found dead as the fight ends from your party's targets and the nameplates in view, from the game's own boss-kill signal, and from the dungeon's lock where the game keeps one.
-
 - **Chat while riding**: the chat no longer goes clear and turns into a short fading feed on the travel line. It stays your normal chat, standing above the line.
-
 - **Two cast bars**: the game's own cast bar could come back beside STOA's after a fresh profile or an Edit Mode layout change. STOA now puts it away again whenever the game brings it back.
-
 - **Halo sits higher**: the ring's default spot is 20 units higher, so your character stands in the middle of it instead of riding high. A Halo you have moved yourself stays where you put it.
 
 ## 2.1.0
@@ -435,7 +453,6 @@ The first release for WoW Forever's launch: every class has a signature, and eve
 - Every class has a signature now. Warriors: Rend, Sunder Armor and Battle Shout coins (Sunder, Thunder Clap and Demoralizing Shout for tanks), SUNDER n/5 and your stance under them, TAUNT for tanks. Rogues: Slice and Dice, Rupture and your big cooldown, COMBO n under them (the game drew combo points on frames Stoa hides). Hunters: Hunter's Mark, Serpent Sting and Rapid Fire, NO ASPECT when none is up. Warlocks: Corruption, Curse of Agony and Immolate coins, SHARDS n and TAP. Shamans: Flame Shock, your shield with its charges and Earth Shock (Nature's Swiftness and Mana Tide for healers), TOTEMS n/4, and the game's totem bar now moves under the Halo instead of vanishing with the player frame. Each has a next-press outline of its own before falling back to the game's suggestion.
 - The Training page's icons get their round mask again.
 - Shadow: the next-press outline follows a `/castsequence` macro on your bars. The macro lights when its next step is the press, and so does that spell's own button (Combat > Shadow priest).
-
 - Pets: a pet plaque in a fight, its health as an inner arc on the Halo, a pet row under the combat bar, a pet coin on the medallion (click to feed), pet reminders, and pet cells under party cards for healers. Settings > Combat > Your pet.
 - Restock: each character keeps a list of things to carry (candles, ammo, poisons, food, water) and how many; vendors top it up in whole bundles. Settings > Comforts, `/stoa restock`.
 - Mail: Take gold beside Open All, a line saying what Open All took, and a Mine button listing your characters and people you mailed lately.
@@ -481,7 +498,6 @@ The first release for WoW Forever's launch: every class has a signature, and eve
 - Chat: a time column on each line, more space between lines, the chat buttons in one quiet column, and a quiet typing strip.
 - Buffs as a list (name and time left), click grid shows each spell's cost and dims what you can't afford.
 - Comforts: hide other people's duel results and drunken lines, decline duels, release in battlegrounds, accept resurrections.
-
 - Minimap: a square with rounded corners by default, framed like Stoa's windows; the round map is a setting (new texture: restart the game once).
 - Shared core for every feature: spellbook ranks and costs, item worth and junk, the group as a list, mana and the five-second rule, show rules (combat, group, raid, solo, target, mouseover), settings per spec, and unit events for just the units that matter. Raid cells redraw at most ten times a second.
 - Combat rows, the click grid, the bar tray and the tally now keep their own setting in each spec.
@@ -508,7 +524,6 @@ The first release for WoW Forever's launch: every class has a signature, and eve
 - Druid signatures (Balance, Cat, Bear, Restoration) and Mage signatures (Arcane, Fire, Frost), built on a shared signature kit (`Modules/Halo/Sign.lua`). Other classes get a main cooldown in the Halo's slot and the game's suggested next press. The power arc follows your power type. The launch check now only checks your own class's spells.
 - Click grid folds to its title by default and opens while you hover a party or raid card or hold Shift; click its title to keep it open. A Click grid setting and `/stoa grid` choose always open, folded or hidden.
 - Shift and drag moves quest, gossip, merchant, bag, character, spellbook, mail and similar windows; each remembers its spot.
-
 - Discipline signature: coins on the Halo for Penance, Inner Focus and Power Infusion, SHIELDS and RENEW counts, and an outline on Greater Heal while Inner Focus is up.
 - Twist of Light for Paladins: after a main-hand swing lands, the other seal of the pair is outlined and named so the next swing carries both.
 - Vampiric Embrace coin for Shadow Priests now counts down from 30 seconds.
