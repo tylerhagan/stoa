@@ -474,7 +474,7 @@ function Pet:BuildDockCard(console)
 	return card
 end
 
--- A Slim console, or none: the card stands on its own at rest, left of the
+-- A Slim console, or none: the card stands on its own at rest, under the
 -- pet row, on the plain card surface of the style. The same in Slim and
 -- Minimal. In a fight it goes and the ring by the Halo takes over.
 function Pet:BuildFreeCard()
@@ -529,17 +529,33 @@ function Pet:BuildFreeCard()
 	return card
 end
 
--- Its right end beside the pet row's left end, their feet level; with no
--- row, left of the screen's middle above the bars.
+-- Centred over the action bars with air between, the pet row standing on
+-- it (see PlaceRow). The bars are Edit Mode's: their tops are read, never
+-- anchored to, and re-read when the layout changes.
+local REST_AIR, ROW_ON_CARD = 22, 8
+local BOTTOM_BARS = { "MainActionBar", "MainMenuBar", "MultiBarBottomLeft", "MultiBarBottomRight", "StanceBar" }
+
+function Pet:BarsTop()
+	local scale, top = UIParent:GetEffectiveScale(), nil
+	local function consider(frame)
+		if not (frame and frame.IsVisible and frame:IsVisible()) then return end
+		local ok, t = pcall(frame.GetTop, frame)
+		if not ok or type(t) ~= "number" or (issecretvalue and issecretvalue(t)) then return end
+		t = t * frame:GetEffectiveScale() / scale
+		-- Only bars along the bottom of the screen count.
+		if t < UIParent:GetHeight() / 3 and (not top or t > top) then top = t end
+	end
+	for _, name in ipairs(BOTTOM_BARS) do consider(_G[name]) end
+	local console = Stoa.modules.Grimoire
+	if console and console.enabled and console.frame then consider(console.frame) end
+	return top or 120
+end
+
 function Pet:PlaceFreeCard()
-	local card, row = self.card, self.row
+	local card = self.card
 	if not (card and card.free) or InCombatLockdown() then return end
 	card:ClearAllPoints()
-	if row then
-		card:SetPoint("BOTTOMRIGHT", row, "BOTTOMLEFT", -CARD_GAP, 0)
-	else
-		card:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOM", -CARD_GAP, 160)
-	end
+	card:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, math.floor(self:BarsTop() + REST_AIR))
 end
 
 function Pet:BuildCard()
@@ -791,8 +807,17 @@ function Pet:PlaceRow()
 	-- A free card (Slim, or no console) stands beside the row instead, so
 	-- the row keeps its own spot and the card sees to the PET word.
 	local free = self.card and self.card.free
-	local resting = self.card and not free and Stoa:GetState() == Stoa.STATE_WORLD
+	local resting = self.card and Stoa:GetState() == Stoa.STATE_WORLD
 	if row.label and not free then row.label:SetShown(not resting) end
+	if resting and free then
+		-- Centred on the card, above it; pinned to the screen so the
+		-- secure row never hangs from the card.
+		self:PlaceFreeCard()
+		local bottom = self.card:GetBottom() or (self:BarsTop() + REST_AIR)
+		row:ClearAllPoints()
+		row:SetPoint("BOTTOM", UIParent, "BOTTOM", 0, math.floor(bottom + self.card:GetHeight() + ROW_ON_CARD))
+		return
+	end
 	if resting then
 		local x, y, _, h = self:CardSpot()
 		row:ClearAllPoints()
@@ -1142,6 +1167,13 @@ function Pet:OnEnable()
 		if self.card and not InCombatLockdown() then self:PlaceRow() end
 	end)
 	Stoa:On("PLAYER_REGEN_ENABLED", function() if self.card then self:PlaceRow() end end)
+	-- The free card reads the bars' tops: read again when Edit Mode moves them.
+	local function replace()
+		if self.card and self.card.free then Stoa:AfterCombat(function() self:PlaceRow() end) end
+	end
+	Stoa:On("EDIT_MODE_LAYOUTS_UPDATED", replace)
+	Stoa:On("UI_SCALE_CHANGED", replace)
+	Stoa:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(0.6, replace) end)
 	Stoa:On("STOA_ROLE_CHANGED", function()
 		self:PlacePlaque()
 		self:Relayout()
