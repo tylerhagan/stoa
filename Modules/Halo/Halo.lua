@@ -1158,11 +1158,11 @@ function Halo:BuildCast(frame)
 end
 
 -- Where the cast bar and the reminder words go: for everyone, under the
--- Halo; for a healer, above its foot, clear of the slot, the coin row and
--- its caption (Sign), so the group's rows can stand right under the line
+-- Halo; for a healer, above its foot, clear of the slot and the coin row
+-- (Sign), so the group's rows can stand right under the line
 -- (Party's ROW_TOP).
 local CAST_UNDER, REMINDERS_UNDER = -40, -50
-local CAST_ABOVE, REMINDERS_ABOVE = 76, 102
+local CAST_ABOVE, REMINDERS_ABOVE = 56, 82
 function Halo:PlaceCast()
 	local frame, cast, reminders = self.castFrame, self.cast, self.reminders
 	if not frame then return end
