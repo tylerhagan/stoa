@@ -588,42 +588,38 @@ end
 -- Lays the leather along the console: the tile repeating edge to edge
 -- (not stretched, so the grain keeps its size), the gold edge on top and
 -- the medallion over the centre. Gold layers take the theme accent.
--- Classic: the same pieces cut for the heritage wall (Tools/art/
--- classic_parts.py): a smaller tile of stone or timber, its moulding along
--- the top, and the arch over the portrait, half the medallion's width with
--- the trim's long line on its own texture. Timber's trim is iron, not the
--- theme's gold.
-local CLASSIC_TILE_W, CLASSIC_TILE_H, CLASSIC_ARCH_W = 512, 256, 512
+-- Classic: the same pieces cut from the heritage paintings (Tools/art/
+-- classic_cut.py): a tile of stone or timber, the trim line along the top,
+-- and the arch over the portrait, half the medallion's width. Its gold and
+-- iron are as painted, so there are no lines for the theme to colour.
+-- `centre` is the row of the arch's opening: the portrait sits in it,
+-- higher over the console's edge than in Leather's medallion.
+local CLASSIC_ARCH_W = 512
 local CLASSIC_FILES = {
-	stone = { tile = "ClassicStone", edge = "ClassicStoneEdge", edgeLines = "ClassicEdgeLines", medallion = "ClassicStoneArch", medallionLines = "ClassicArchLines" },
-	timber = { tile = "ClassicTimber", edge = "ClassicTimberEdge", edgeLines = "ClassicEdgeLines", medallion = "ClassicTimberArch", medallionLines = "ClassicArchLines", iron = true },
+	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 240.4 },
+	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 213.9 },
 }
 local LEATHER_FILES = { tile = "ConsoleLeather", edge = "ConsoleEdge", edgeLines = "ConsoleEdgeLines", medallion = "ConsoleMedallion", medallionLines = "ConsoleMedallionLines" }
-Console.IRON = { 0.62, 0.64, 0.67, 1 }
 
 function Console:BuildArt(frame)
 	local parts = {}
 	local classic = UI.classic()
 	local files = classic and CLASSIC_FILES[UI.classicWall()] or LEATHER_FILES
-	local tileW, tileH = classic and CLASSIC_TILE_W or LEATHER_W, classic and CLASSIC_TILE_H or LEATHER_H
+	local tileW, tileH = files.tileW or LEATHER_W, files.tileH or LEATHER_H
 	local function layer(file, sublevel)
 		local tex = frame:CreateTexture(nil, "BACKGROUND", nil, sublevel)
 		tex:SetTexture(UI.MEDIA .. "Textures\\" .. file)
 		parts[#parts + 1] = tex
 		return tex
 	end
-	local function gold(base, file, sublevel, width)
+	local function gold(base, file, sublevel)
+		-- Classic's trim is painted into its pieces.
+		if not file then return end
 		local lines = layer(file, sublevel)
-		if width then
-			lines:SetSize(width, base:GetHeight())
-			lines:SetPoint("TOP", base, "TOP")
-		else
-			lines:SetAllPoints(base)
-		end
-		-- Painted by PaintDaylit: the theme's gold, lit from above (or
-		-- Classic timber's iron).
+		lines:SetAllPoints(base)
+		-- Painted by PaintDaylit: the theme's gold, lit from above.
 		self.daylitParts = self.daylitParts or {}
-		local part = { region = lines, vertex = true, iron = files.iron }
+		local part = { region = lines, vertex = true }
 		lines.stoaDaylit = part
 		table.insert(self.daylitParts, part)
 	end
@@ -663,7 +659,7 @@ function Console:BuildArt(frame)
 	local width = classic and CLASSIC_ARCH_W or MEDALLION_WIDTH
 	medallion:SetSize(width * MEDALLION_SCALE, 512 * MEDALLION_SCALE)
 	medallion:SetPoint("TOP", frame, "TOP", 0, MEDALLION_LINE * MEDALLION_SCALE)
-	gold(medallion, files.medallionLines, -2, classic and MEDALLION_WIDTH * MEDALLION_SCALE or nil)
+	gold(medallion, files.medallionLines, -2)
 	return parts
 end
 
@@ -730,7 +726,9 @@ function Console:BuildSeal(frame)
 	local seal = CreateFrame("Frame", nil, frame)
 	seal:SetSize(size + 12, size + 12)
 	-- Slim: the seal sits in the line, its head just over the top edge.
-	local sealY = slim and -14 or art and (MEDALLION_LINE - MEDALLION_CENTRE) * MEDALLION_SCALE or matteSeal and MATTE_SEAL_Y or you and YOU_Y or self:Slate() and SLATE_SEAL_Y or 6
+	-- Classic's arch holds the portrait higher than Leather's medallion.
+	local centre = art and UI.classic() and CLASSIC_FILES[UI.classicWall()].centre or MEDALLION_CENTRE
+	local sealY = slim and -14 or art and (MEDALLION_LINE - centre) * MEDALLION_SCALE or matteSeal and MATTE_SEAL_Y or you and YOU_Y or self:Slate() and SLATE_SEAL_Y or 6
 	local sealX = 0
 	seal:SetPoint("CENTER", frame, "TOP", sealX, sealY)
 	if card then seal:SetFrameLevel(card:GetFrameLevel() + 1) end
@@ -3455,8 +3453,6 @@ function Console:PaintDaylitPart(part)
 	local region = part.region
 	local r, g, b, a = Stoa:Color("daylit")
 	local ar, ag, ab, aa = Stoa:Color("accent")
-	-- Iron keeps its own grey under any theme, lit like the gold.
-	if part.iron then ar, ag, ab, aa = unpack(Console.IRON) end
 	local lit = Stoa.daylight and CreateColor and true
 	-- The fold's fade lives in the colour, never in the region's alpha.
 	local fade = region.stoaGoldFade or 1
