@@ -219,6 +219,13 @@ end
 -- round it; the rest sit behind the edge, dimmer, with the border across
 -- their foot. Its words read in the accent and the rest in muted bone.
 local TAB_GAP = 2
+-- Classic: each tab is a merlon of the parapet, a stone block with a
+-- capstone and its name cut in; the open one stands proud and lit, with a
+-- brass line along its foot.
+local MERLON_H, MERLON_OPEN, MERLON_CAP, MERLON_PAD, MERLON_GAP, MERLON_SINK = 22, 28, 4, 15, 10, 2
+local function merlonsOn()
+	return UI.classic() and Console:Art() and not Console.db.slim
+end
 
 local strip, tabs = nil, {}
 
@@ -294,8 +301,46 @@ local function paintPill(tab)
 	end
 end
 
+local function paintMerlon(tab)
+	if tab.selected and tab.chatFrame then unread[tab.chatFrame] = nil end
+	local waiting = not tab.selected and tab.chatFrame and unread[tab.chatFrame]
+	local hover = tab:IsMouseOver()
+	local high = tab.selected and MERLON_OPEN or MERLON_H
+	tab.block:SetHeight(high)
+	local width = tab:GetWidth()
+	if type(width) == "number" and width > 0 then
+		tab.block:SetTexCoord(0, width / tab.tileW, 0, high / 256)
+	end
+	local light = tab.selected and 1.25 or (hover and 1.05 or 0.9)
+	tab.block:SetVertexColor(light, light, light)
+	local c = tab.selected and 0.36 or (hover and 0.3 or 0.27)
+	tab.cap:SetColorTexture(c, c * 0.98, c * 0.94, 1)
+	tab.brass:SetShown(tab.selected)
+	if tab.selected then
+		tab.label:SetTextColor(0.91, 0.84, 0.67)
+	elseif waiting or hover then
+		tab.label:SetTextColor(Stoa:Color("text"))
+	else
+		tab.label:SetTextColor(0.55, 0.53, 0.49)
+	end
+	tab:SetFrameLevel(strip:GetFrameLevel() + (tab.selected and 3 or 1))
+	if tab.dot then
+		tab.dot:SetVertexColor(Stoa:Color("accent"))
+		if waiting then
+			if not tab.dot:IsShown() then
+				tab.dot:Show()
+				tab.pulse:Play()
+			end
+		else
+			tab.pulse:Stop()
+			tab.dot:Hide()
+		end
+	end
+end
+
 local function paintTab(tab)
 	if tab.pill then return paintPill(tab) end
+	if tab.merlon then return paintMerlon(tab) end
 	-- Matte: a key under a click goes down like the selected one.
 	local kind = (tab.selected or tab.down) and "Open" or "Closed"
 	if tab.kind ~= kind then
@@ -332,6 +377,47 @@ local function makeTab()
 		tab:SetHeight(PILL_H)
 		tab.fill = UI.pillFill(tab, 0)
 		tab.edge = UI.pillEdge(tab, 0)
+	elseif merlonsOn() then
+		tab.merlon = true
+		tab:SetHeight(MERLON_OPEN + MERLON_CAP)
+		local stone = UI.classicWall() == "stone"
+		tab.tileW = stone and 256 or 1024
+		local block = tab:CreateTexture(nil, "BACKGROUND")
+		block:SetTexture(UI.MEDIA .. "Textures\\" .. (stone and "ClassicStone" or "ClassicTimber"), "REPEAT", "REPEAT")
+		block:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 0, -MERLON_SINK)
+		block:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", 0, -MERLON_SINK)
+		tab.block = block
+		local cap = tab:CreateTexture(nil, "BORDER")
+		cap:SetPoint("BOTTOMLEFT", block, "TOPLEFT", -2, 0)
+		cap:SetPoint("BOTTOMRIGHT", block, "TOPRIGHT", 2, 0)
+		cap:SetHeight(MERLON_CAP)
+		tab.cap = cap
+		local lit = tab:CreateTexture(nil, "ARTWORK")
+		lit:SetColorTexture(0.55, 0.53, 0.49, 1)
+		lit:SetPoint("TOPLEFT", cap, "TOPLEFT")
+		lit:SetPoint("TOPRIGHT", cap, "TOPRIGHT")
+		lit:SetHeight(1)
+		local under = tab:CreateTexture(nil, "ARTWORK")
+		under:SetColorTexture(0, 0, 0, 0.7)
+		under:SetPoint("TOPLEFT", block, "TOPLEFT")
+		under:SetPoint("TOPRIGHT", block, "TOPRIGHT")
+		under:SetHeight(1)
+		local side = tab:CreateTexture(nil, "ARTWORK")
+		side:SetColorTexture(0, 0, 0, 0.75)
+		side:SetPoint("TOPRIGHT", block, "TOPRIGHT")
+		side:SetPoint("BOTTOMRIGHT", block, "BOTTOMRIGHT")
+		side:SetWidth(2)
+		local edge = tab:CreateTexture(nil, "ARTWORK")
+		edge:SetColorTexture(0.7, 0.67, 0.62, 0.35)
+		edge:SetPoint("TOPLEFT", block, "TOPLEFT")
+		edge:SetPoint("BOTTOMLEFT", block, "BOTTOMLEFT")
+		edge:SetWidth(1)
+		local brass = tab:CreateTexture(nil, "ARTWORK")
+		brass:SetColorTexture(UI.classicTrim())
+		brass:SetPoint("BOTTOMLEFT", block, "BOTTOMLEFT", 4, MERLON_SINK + 3)
+		brass:SetPoint("BOTTOMRIGHT", block, "BOTTOMRIGHT", -4, MERLON_SINK + 3)
+		brass:SetHeight(2)
+		tab.brass = brass
 	else
 		tab:SetHeight(tabRise())
 		tab.base = capped(tab, 1)
@@ -341,6 +427,13 @@ local function makeTab()
 	Stoa:SetFont(label, "sans", pill and Stoa.typeSize.caption or Stoa.typeSize.body)
 	label:SetShadowOffset(0, 0)
 	label:SetPoint("CENTER", 0, pill and 0 or -3)
+	if tab.merlon then
+		-- Cut letters: the shadow on each stroke's upper edge.
+		label:ClearAllPoints()
+		label:SetPoint("CENTER", tab.block, "CENTER", 0, 0)
+		label:SetShadowColor(0, 0, 0, 0.95)
+		label:SetShadowOffset(-1, 1)
+	end
 	tab.label = label
 	local dot = UI.glyph(tab, "Dot", 10, "accent")
 	dot:SetPoint("LEFT", label, "RIGHT", 4, 0)
@@ -410,11 +503,11 @@ local function refreshTabs()
 		tab.label:Show()
 		local width = tab.label:GetStringWidth()
 		if type(width) ~= "number" then width = 40 end
-		tab:SetWidth(width + (tab.pill and PILL_PAD or TAB_TEXT_PAD) * 2)
+		tab:SetWidth(width + (tab.pill and PILL_PAD or tab.merlon and MERLON_PAD or TAB_TEXT_PAD) * 2)
 		tab:ClearAllPoints()
 		tab:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", x, 0)
 		-- The matte keys stand in one bank, side against side.
-		x = x + tab:GetWidth() + (Console:Matte() and 0 or tab.pill and PILL_GAP or TAB_GAP)
+		x = x + tab:GetWidth() + (Console:Matte() and 0 or tab.pill and PILL_GAP or tab.merlon and MERLON_GAP or TAB_GAP)
 		tab.selected = chatFrame == selected
 		paintTab(tab)
 		tab:Show()
