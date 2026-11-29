@@ -825,14 +825,14 @@ function Console:BuildArt(frame)
 		if files.window then
 			self.windows = {}
 			for i = 1, 4 do
-				local parts = {}
+				local runs = {}
 				for n, from in ipairs({ 0, 0.125, 0.875 }) do
 					local part = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
 					part:SetTexture(UI.MEDIA .. "Textures\\" .. files.window)
 					part:SetTexCoord(from, n == 2 and 0.875 or from + 0.125, 0, 1)
-					parts[n] = paged(part)
+					runs[n] = paged(part)
 				end
-				self.windows[i] = parts
+				self.windows[i] = runs
 			end
 		end
 		if files.pilaster then
