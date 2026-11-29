@@ -171,7 +171,8 @@ end
 function ChatLook:Font()
 	if not (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Prat-3.0")) then return end
 	local base = _G.ChatFontNormal
-	local file, _, flags = base and base.GetFont and base:GetFont()
+	if not (base and base.GetFont) then return end
+	local file, _, flags = base:GetFont()
 	if not file then return end
 	for _, frame in ipairs(chatFrames()) do
 		-- The size the game keeps for the window (its tab's Font Size),
