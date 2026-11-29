@@ -52,11 +52,13 @@ local function stamped(text)
 	return head:find("^%s*[%[%(]?%d%d?:%d%d") ~= nil
 end
 
+-- Wraps the window's AddMessage, again if another addon (Prat) has since
+-- put its own over ours: ours then runs first and the inner one sees the
+-- time already there.
 local function stamp(frame)
-	if frame.stoaStamped then return end
-	frame.stoaStamped = true
+	if frame.stoaStamped and frame.AddMessage == frame.stoaStamped then return end
 	local original = frame.AddMessage
-	frame.AddMessage = function(own, text, ...)
+	frame.stoaStamped = function(own, text, ...)
 		if ChatLook.db.times and not Stoa.chatQuiet and type(text) == "string" and not Stoa:IsSecret(text)
 			and not stamped(text) then
 			local mr, mg, mb = Stoa:Color("muted")
@@ -65,6 +67,7 @@ local function stamp(frame)
 		end
 		return original(own, text, ...)
 	end
+	frame.AddMessage = frame.stoaStamped
 end
 
 -- Air ---------------------------------------------------------------------------
@@ -181,6 +184,7 @@ function ChatLook:Font()
 end
 
 function ChatLook:Apply()
+	for _, frame in ipairs(chatFrames()) do stamp(frame) end
 	xpcall(self.Font, Stoa.catch, self)
 	xpcall(self.Air, Stoa.catch, self)
 	xpcall(self.PlaceRail, Stoa.catch, self)
