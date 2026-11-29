@@ -106,7 +106,7 @@ function ChatLook:PlaceRail()
 		self.rail = rail
 	end
 	-- Classic: the column is a narrow niche cut beside the chat, each
-	-- button set on a dark stone boss in a thin brass ring.
+	-- button set on a dark stone boss.
 	local classic = UI.classic and UI.classic()
 	rail.stoaRule:SetShown(not classic)
 	if classic and not rail.stoaNiche then
@@ -148,18 +148,15 @@ function ChatLook:PlaceRail()
 	if holder and holder.Background then holder.Background:SetAlpha(0) end
 end
 
--- A button's boss on Classic's niche: a brass ring round a dark stone disc,
--- shown while the button is.
+-- A button's boss on Classic's niche: a dark stone disc, shown while the
+-- button is.
 function ChatLook:Boss(rail, button, on)
 	local boss = rail.stoaBosses[button]
 	if not boss then
-		local ring = UI.circle(rail, "BACKGROUND", 1, BOSS_SIZE + 2)
-		ring:SetColorTexture(UI.classicTrim())
 		local disc = UI.circle(rail, "BACKGROUND", 2, BOSS_SIZE)
 		disc:SetColorTexture(0.09, 0.09, 0.08, 1)
-		ring:SetPoint("CENTER", button, "CENTER")
 		disc:SetPoint("CENTER", button, "CENTER")
-		boss = { ring, disc }
+		boss = { disc }
 		rail.stoaBosses[button] = boss
 		button:HookScript("OnShow", function() for _, t in ipairs(boss) do t:SetShown(boss.on) end end)
 		button:HookScript("OnHide", function() for _, t in ipairs(boss) do t:Hide() end end)
