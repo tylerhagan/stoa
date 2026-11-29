@@ -95,42 +95,76 @@ local MEDALLION_SCALE = ART_SCALE
 -- (ClassicBay, sliced), with the bare wall left standing as a pier between
 -- neighbours. The course is 256x16 texels: twelve rows of moulding and
 -- four of thrown shadow.
-local CLASSIC_COURSE_W, CLASSIC_COURSE_H = 256, 16
-local CLASSIC_CORNICE_TOP, CLASSIC_PLINTH = -5, 8
-local CLASSIC_BAY_TOP, CLASSIC_BAY_BOTTOM, CLASSIC_BAY_PAD, CLASSIC_PIER = -19, 13, 12, 16
+-- Classic's measures, in one table: the chunk is near its 200 locals.
+local CLASSIC = {
+	COURSE_W = 256,
+	COURSE_H = 16,
+	CORNICE_TOP = -5,
+	PLINTH = 8,
+	BAY_TOP = -19,
+	BAY_BOTTOM = 13,
+	BAY_PAD = 12,
+	PIER = 16,
+	END = 6,
+	GATE_W = 310,
+	GATE_H = 62,
+	GATE_SINK = 3,
+	WALK_W = 233,
+	WALK_H = 116.5,
+	WALK_LINE = 2.4,
+	GATEHOUSE_W = 364.5,
+	GATEHOUSE_H = 182.3,
+	JAMB = 12,
+	JAMB_LAP = 10,
+	WINDOW_TOP = -5,
+	PANEL_SLICE = 15,
+	PANEL_TOP = -11,
+	PANEL_BOTTOM = 8,
+	PANEL_PAD = 16,
+	PILASTER_W = 14,
+	FILL_MIN = 40,
+	FILLERS = 4,
+	PILASTERS = 9,
+	LEDGES = 3,
+	LEDGE_H = 5,
+	LEDGE_DROP = 3,
+	LEDGE_INSET = 8,
+	COLUMNS = 5,
+	ARCH_W = 512,
+	POST = 32,
+	POST_SINK = 3,
+	GAUGE_W = 170,
+	GAUGE_H = 12,
+	GAUGE_Y = -38,
+	GAUGE_SINK = 9,
+	PLAQUE_W = 64,
+	PLAQUE_H = 38,
+	PLAQUE_GAP = 8,
+	LINTEL = 6,
+}
 -- The features that give the wall its levels, where the wall has them
 -- painted (classic_cut.py): the gatehouse parapet over health and mana, a turret at each end, in two
 -- mirrored halves that meet behind the arch; a window round At a glance
 -- and each page (jambs in the piers, an arched head under the trim line, a
 -- sill on the plinth); and a pilaster on each pier between two plain bays.
 -- The outermost recesses stop this short of the screen's edges.
-local CLASSIC_END = 6
-local CLASSIC_GATE_W, CLASSIC_GATE_H, CLASSIC_GATE_SINK = 310, 62, 3
 -- Seen from above (where painted): the rampart's top runs along the
 -- console, its brass line on the console's top edge, repeating every
 -- WALK_W; the texture is WALK_H tall and the line stands LINE over its
 -- foot. The gatehouse stands on it over the portrait, GATEHOUSE_W across
 -- and _H tall, its foot on the row of the portrait's centre (the arch's
 -- ring draws the opening's lower half).
-local CLASSIC_WALK_W, CLASSIC_WALK_H, CLASSIC_WALK_LINE = 233, 116.5, 2.4
-local CLASSIC_GATEHOUSE_W, CLASSIC_GATEHOUSE_H = 364.5, 182.3
 -- The window's texture is 512 across: a jamb in each outer eighth. A jamb
 -- stands JAMB wide in its pier and laps LAP over the opening.
 -- The window is painted deep, its reveals stepping back into the dark:
 -- each side's run (surround and reveal) is JAMB + LAP wide.
-local CLASSIC_JAMB, CLASSIC_JAMB_LAP, CLASSIC_WINDOW_TOP = 12, 10, -5
 -- Where painted, chat and the bars sit in a sunken panel (a stone frame
 -- round a dark face), sliced so the frame keeps its width; it stands from
 -- under the cornice to the plinth and pads its content a little more.
-local CLASSIC_PANEL_SLICE, CLASSIC_PANEL_TOP, CLASSIC_PANEL_BOTTOM, CLASSIC_PANEL_PAD = 15, -11, 8, 16
-local CLASSIC_PILASTER_W = 14
 -- A gap between bays this much wider than its pier is built up: a blind
 -- panel with a pilaster each side, so no stretch of wall stands bare.
-local CLASSIC_FILL_MIN, CLASSIC_FILLERS, CLASSIC_PILASTERS = 40, 4, 9
 -- The ledges under the rows of buttons on the bars' board.
-local CLASSIC_LEDGES, CLASSIC_LEDGE_H, CLASSIC_LEDGE_DROP, CLASSIC_LEDGE_INSET = 3, 5, 3, 8
 -- The most page columns the right side holds (the slots and This week).
-local CLASSIC_COLUMNS = 5
 local CLASSIC_FILES = {
 	stone = { tile = "ClassicStone", tileW = 256, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, course = "ClassicStoneCourse",
 		window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster", panel = "ClassicStonePanel",
@@ -636,7 +670,7 @@ function Console:PlaceBays(zones)
 	local spans = { zones[1] or false, zones[2] or false, zones[3] or false }
 	local columns = self.columnSpans
 	if zones[4] and columns and #columns > 0 then
-		for n = 1, math.min(CLASSIC_COLUMNS, #columns) do spans[3 + n] = columns[n] end
+		for n = 1, math.min(CLASSIC.COLUMNS, #columns) do spans[3 + n] = columns[n] end
 	else
 		spans[4] = zones[4] or false
 	end
@@ -645,7 +679,7 @@ function Console:PlaceBays(zones)
 	for i, zone in ipairs(spans) do
 		if zone and zone[2] - zone[1] > 40 then
 			local bay = self.bays[i]
-			local pad = bay and bay.stoaPanel and CLASSIC_PANEL_PAD or CLASSIC_BAY_PAD
+			local pad = bay and bay.stoaPanel and CLASSIC.PANEL_PAD or CLASSIC.BAY_PAD
 			rects[#rects + 1] = { bay = bay, window = windows and i ~= 1 and i ~= 3, left = zone[1] - pad, right = zone[2] + pad }
 		end
 	end
@@ -654,8 +688,8 @@ function Console:PlaceBays(zones)
 	local width = Stoa:PlainNumber(self.frame:GetWidth())
 	if width and #rects > 0 then
 		local first, last = rects[1], rects[#rects]
-		first.left = math.max(first.left, CLASSIC_END + (first.window and CLASSIC_JAMB or 0))
-		last.right = math.min(last.right, width - CLASSIC_END - (last.window and CLASSIC_JAMB or 0))
+		first.left = math.max(first.left, CLASSIC.END + (first.window and CLASSIC.JAMB or 0))
+		last.right = math.min(last.right, width - CLASSIC.END - (last.window and CLASSIC.JAMB or 0))
 	end
 	local stood, filled, fillers = 0, 0, self.fillers or {}
 	local function stand(x)
@@ -664,7 +698,7 @@ function Console:PlaceBays(zones)
 		if pilaster then
 			x = math.floor(x + 0.5)
 			pilaster:ClearAllPoints()
-			pilaster:SetPoint("TOP", self.frame, "TOPLEFT", x, CLASSIC_WINDOW_TOP)
+			pilaster:SetPoint("TOP", self.frame, "TOPLEFT", x, CLASSIC.WINDOW_TOP)
 			pilaster:SetPoint("BOTTOM", self.frame, "BOTTOMLEFT", x, 0)
 			pilaster:Show()
 		end
@@ -672,19 +706,19 @@ function Console:PlaceBays(zones)
 	for n = 2, #rects do
 		local a, b = rects[n - 1], rects[n]
 		-- A window's jamb is its pier; two windows stand jamb to jamb.
-		local pier = (a.window and CLASSIC_JAMB or 0) + (b.window and CLASSIC_JAMB or 0)
+		local pier = (a.window and CLASSIC.JAMB or 0) + (b.window and CLASSIC.JAMB or 0)
 		local plain = pier == 0
-		if plain then pier = CLASSIC_PIER end
+		if plain then pier = CLASSIC.PIER end
 		local filler = fillers[filled + 1]
-		if filler and b.left - a.right >= pier + CLASSIC_FILL_MIN + 2 * CLASSIC_PIER then
+		if filler and b.left - a.right >= pier + CLASSIC.FILL_MIN + 2 * CLASSIC.PIER then
 			-- Wide: a blind panel between two pilasters.
-			local from = a.right + (a.window and CLASSIC_JAMB or 0) + CLASSIC_PIER
-			local to = b.left - (b.window and CLASSIC_JAMB or 0) - CLASSIC_PIER
-			stand(from - CLASSIC_PIER / 2)
-			stand(to + CLASSIC_PIER / 2)
+			local from = a.right + (a.window and CLASSIC.JAMB or 0) + CLASSIC.PIER
+			local to = b.left - (b.window and CLASSIC.JAMB or 0) - CLASSIC.PIER
+			stand(from - CLASSIC.PIER / 2)
+			stand(to + CLASSIC.PIER / 2)
 			filled = filled + 1
-			local top, bottom = CLASSIC_BAY_TOP, CLASSIC_BAY_BOTTOM
-			if filler.stoaPanel then top, bottom = CLASSIC_PANEL_TOP, CLASSIC_PANEL_BOTTOM end
+			local top, bottom = CLASSIC.BAY_TOP, CLASSIC.BAY_BOTTOM
+			if filler.stoaPanel then top, bottom = CLASSIC.PANEL_TOP, CLASSIC.PANEL_BOTTOM end
 			filler:ClearAllPoints()
 			filler:SetPoint("TOPLEFT", self.frame, "TOPLEFT", math.floor(from + 0.5), top)
 			filler:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", math.floor(to + 0.5), bottom)
@@ -706,8 +740,8 @@ function Console:PlaceBays(zones)
 			used[bay] = true
 			if bay == self.bays[3] then boardLeft, boardRight = left, right end
 			bay:ClearAllPoints()
-			local top, bottom = CLASSIC_BAY_TOP, CLASSIC_BAY_BOTTOM
-			if bay.stoaPanel then top, bottom = CLASSIC_PANEL_TOP, CLASSIC_PANEL_BOTTOM end
+			local top, bottom = CLASSIC.BAY_TOP, CLASSIC.BAY_BOTTOM
+			if bay.stoaPanel then top, bottom = CLASSIC.PANEL_TOP, CLASSIC.PANEL_BOTTOM end
 			bay:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, top)
 			bay:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", right, bottom)
 			bay:Show()
@@ -716,10 +750,10 @@ function Console:PlaceBays(zones)
 			framed = framed + 1
 			local parts = windows[framed]
 			if parts then
-				local edges = { left - CLASSIC_JAMB, left + CLASSIC_JAMB_LAP, right - CLASSIC_JAMB_LAP, right + CLASSIC_JAMB }
+				local edges = { left - CLASSIC.JAMB, left + CLASSIC.JAMB_LAP, right - CLASSIC.JAMB_LAP, right + CLASSIC.JAMB }
 				for n, part in ipairs(parts) do
 					part:ClearAllPoints()
-					part:SetPoint("TOPLEFT", self.frame, "TOPLEFT", edges[n], CLASSIC_WINDOW_TOP)
+					part:SetPoint("TOPLEFT", self.frame, "TOPLEFT", edges[n], CLASSIC.WINDOW_TOP)
 					part:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", edges[n + 1], 0)
 					part:Show()
 				end
@@ -752,8 +786,6 @@ end
 -- the trim line, as in Leather's medallion.
 -- `post` is the small block standing on the wall at each end of the
 -- console, clear of the chat tabs, which start at the page inset.
-local CLASSIC_ARCH_W = 512
-local CLASSIC_POST, CLASSIC_POST_SINK = 32, 3
 local LEATHER_FILES = { tile = "ConsoleLeather", edge = "ConsoleEdge", edgeLines = "ConsoleEdgeLines", medallion = "ConsoleMedallion", medallionLines = "ConsoleMedallionLines" }
 
 function Console:BuildArt(frame)
@@ -813,7 +845,7 @@ function Console:BuildArt(frame)
 	gold(edge, files.edgeLines, -4)
 
 	local medallion = layer(files.medallion, -3)
-	local width = classic and CLASSIC_ARCH_W or MEDALLION_WIDTH
+	local width = classic and CLASSIC.ARCH_W or MEDALLION_WIDTH
 	medallion:SetSize(width * MEDALLION_SCALE, 512 * MEDALLION_SCALE)
 	medallion:SetPoint("TOP", frame, "TOP", 0, MEDALLION_LINE * MEDALLION_SCALE)
 	gold(medallion, files.medallionLines, -2)
@@ -825,8 +857,8 @@ function Console:BuildArt(frame)
 			course:SetTexture(UI.MEDIA .. "Textures\\" .. files.course, "REPEAT", "CLAMP")
 			courses[i] = course
 		end
-		courses[1]:SetPoint("TOPLEFT", 0, CLASSIC_CORNICE_TOP)
-		courses[1]:SetPoint("TOPRIGHT", 0, CLASSIC_CORNICE_TOP)
+		courses[1]:SetPoint("TOPLEFT", 0, CLASSIC.CORNICE_TOP)
+		courses[1]:SetPoint("TOPRIGHT", 0, CLASSIC.CORNICE_TOP)
 		courses[2]:SetPoint("BOTTOMLEFT")
 		courses[2]:SetPoint("BOTTOMRIGHT")
 		-- One texel to one pixel along its run, as the wall.
@@ -839,12 +871,12 @@ function Console:BuildArt(frame)
 			if screenHeight and screenHeight > 0 and scale and scale > 0 then
 				perUnit = scale * screenHeight / 768
 			end
-			local across = width * perUnit / CLASSIC_COURSE_W
+			local across = width * perUnit / CLASSIC.COURSE_W
 			-- The cornice throws its shadow down the wall; the plinth is
 			-- the moulding alone, its shadow rows left off.
-			courses[1]:SetHeight(CLASSIC_COURSE_H / perUnit)
+			courses[1]:SetHeight(CLASSIC.COURSE_H / perUnit)
 			courses[1]:SetTexCoord(0, across, 0, 1)
-			courses[2]:SetHeight(CLASSIC_PLINTH)
+			courses[2]:SetHeight(CLASSIC.PLINTH)
 			courses[2]:SetTexCoord(0, across, 0, 0.75)
 		end
 		run()
@@ -859,13 +891,13 @@ function Console:BuildArt(frame)
 			return tex
 		end
 		-- Chat, At a glance, the bars, and up to five page columns.
-		for i = 1, 3 + CLASSIC_COLUMNS do
+		for i = 1, 3 + CLASSIC.COLUMNS do
 			local bay = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
 			-- Chat (1) and the bars (3) are panels where the wall has them.
 			local panel = files.panel and (i == 1 or i == 3)
 			bay:SetTexture(UI.MEDIA .. "Textures\\" .. (panel and files.panel or "ClassicBay"))
 			bay.stoaPanel = panel
-			local slice = panel and CLASSIC_PANEL_SLICE or 12
+			local slice = panel and CLASSIC.PANEL_SLICE or 12
 			if bay.SetTextureSliceMargins then
 				bay:SetTextureSliceMargins(slice, slice, slice, slice)
 				if bay.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
@@ -876,11 +908,11 @@ function Console:BuildArt(frame)
 		end
 		-- Blind panels for the gaps between bays.
 		self.fillers = {}
-		for i = 1, CLASSIC_FILLERS do
+		for i = 1, CLASSIC.FILLERS do
 			local filler = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
 			filler:SetTexture(UI.MEDIA .. "Textures\\" .. (files.panel or "ClassicBay"))
 			filler.stoaPanel = files.panel and true
-			local slice = files.panel and CLASSIC_PANEL_SLICE or 12
+			local slice = files.panel and CLASSIC.PANEL_SLICE or 12
 			if filler.SetTextureSliceMargins then
 				filler:SetTextureSliceMargins(slice, slice, slice, slice)
 				if filler.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
@@ -891,10 +923,10 @@ function Console:BuildArt(frame)
 		end
 		-- A stone ledge under each row of buttons, so they stand on a shelf.
 		self.ledges = {}
-		for i = 1, CLASSIC_LEDGES do
+		for i = 1, CLASSIC.LEDGES do
 			local face = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -2))
 			face:SetColorTexture(0.24, 0.23, 0.22, 1)
-			face:SetHeight(CLASSIC_LEDGE_H)
+			face:SetHeight(CLASSIC.LEDGE_H)
 			local lit = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -1))
 			lit:SetColorTexture(0.44, 0.42, 0.39, 1)
 			lit:SetHeight(1)
@@ -909,7 +941,7 @@ function Console:BuildArt(frame)
 		end
 		if files.window then
 			self.windows = {}
-			for i = 1, 1 + CLASSIC_COLUMNS do
+			for i = 1, 1 + CLASSIC.COLUMNS do
 				local runs = {}
 				for n, from in ipairs({ 0, 0.125, 0.875 }) do
 					local part = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
@@ -922,10 +954,10 @@ function Console:BuildArt(frame)
 		end
 		if files.pilaster then
 			self.pilasters = {}
-			for i = 1, CLASSIC_PILASTERS do
+			for i = 1, CLASSIC.PILASTERS do
 				local pilaster = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
 				pilaster:SetTexture(UI.MEDIA .. "Textures\\" .. files.pilaster)
-				pilaster:SetWidth(CLASSIC_PILASTER_W)
+				pilaster:SetWidth(CLASSIC.PILASTER_W)
 				self.pilasters[i] = paged(pilaster)
 			end
 		end
@@ -936,30 +968,30 @@ function Console:BuildArt(frame)
 	if files.walkway then
 		local walk = layer(nil, -2)
 		walk:SetTexture(UI.MEDIA .. "Textures\\" .. files.walkway, "REPEAT", "CLAMP")
-		walk:SetHeight(CLASSIC_WALK_H)
-		walk:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -CLASSIC_WALK_LINE)
-		walk:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -CLASSIC_WALK_LINE)
+		walk:SetHeight(CLASSIC.WALK_H)
+		walk:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -CLASSIC.WALK_LINE)
+		walk:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -CLASSIC.WALK_LINE)
 		local function run()
 			local width = frame:GetWidth()
-			if width and width > 0 then walk:SetTexCoord(0, width / CLASSIC_WALK_W, 0, 1) end
+			if width and width > 0 then walk:SetTexCoord(0, width / CLASSIC.WALK_W, 0, 1) end
 		end
 		run()
 		frame:HookScript("OnSizeChanged", run)
 	end
 	if files.gatehouse then
 		local gatehouse = layer(files.gatehouse, -1)
-		gatehouse:SetSize(CLASSIC_GATEHOUSE_W, CLASSIC_GATEHOUSE_H)
+		gatehouse:SetSize(CLASSIC.GATEHOUSE_W, CLASSIC.GATEHOUSE_H)
 		gatehouse:SetPoint("BOTTOM", frame, "TOP", 0, (MEDALLION_LINE - files.centre) * MEDALLION_SCALE)
 	end
 	if files.gate then
 		for i = 1, 2 do
 			local gate = layer(files.gate, -4)
-			gate:SetSize(CLASSIC_GATE_W, CLASSIC_GATE_H)
+			gate:SetSize(CLASSIC.GATE_W, CLASSIC.GATE_H)
 			-- Each half's clean end at the centre, its turret outermost.
 			if i == 1 then
-				gate:SetPoint("BOTTOMRIGHT", frame, "TOP", 0, -CLASSIC_GATE_SINK)
+				gate:SetPoint("BOTTOMRIGHT", frame, "TOP", 0, -CLASSIC.GATE_SINK)
 			else
-				gate:SetPoint("BOTTOMLEFT", frame, "TOP", 0, -CLASSIC_GATE_SINK)
+				gate:SetPoint("BOTTOMLEFT", frame, "TOP", 0, -CLASSIC.GATE_SINK)
 				gate:SetTexCoord(1, 0, 0, 1)
 			end
 		end
@@ -968,12 +1000,12 @@ function Console:BuildArt(frame)
 	if files.post then
 		for i = 1, 2 do
 			local post = layer(files.post, -2)
-			post:SetSize(CLASSIC_POST, CLASSIC_POST)
+			post:SetSize(CLASSIC.POST, CLASSIC.POST)
 			-- Standing on the trim line; the right end is the left's mirror.
 			if i == 1 then
-				post:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -CLASSIC_POST_SINK)
+				post:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -CLASSIC.POST_SINK)
 			else
-				post:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -CLASSIC_POST_SINK)
+				post:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -CLASSIC.POST_SINK)
 				post:SetTexCoord(1, 0, 0, 1)
 			end
 		end
@@ -1392,9 +1424,6 @@ end
 -- sunk in the stone with a lintel over it and a thin brass rim, the bar
 -- running dark inside it, and its number on a plaque of its own at the
 -- outer end.
-local CLASSIC_GAUGE_W, CLASSIC_GAUGE_H, CLASSIC_GAUGE_Y = 170, 12, -38
-local CLASSIC_GAUGE_SINK, CLASSIC_PLAQUE_W, CLASSIC_PLAQUE_H, CLASSIC_PLAQUE_GAP = 9, 64, 38, 8
-local CLASSIC_LINTEL = 6
 
 function Console:CarveGauge(frame, side, barFrame, number, cap)
 	local inner = side == "left" and "RIGHT" or "LEFT"
@@ -1415,12 +1444,12 @@ function Console:CarveGauge(frame, side, barFrame, number, cap)
 	end
 	-- The channel.
 	barFrame:ClearAllPoints()
-	barFrame:SetSize(CLASSIC_GAUGE_W, CLASSIC_GAUGE_H)
-	barFrame:SetPoint(inner, frame, "TOP", sign * (RING_RADIUS + 22), CLASSIC_GAUGE_Y)
+	barFrame:SetSize(CLASSIC.GAUGE_W, CLASSIC.GAUGE_H)
+	barFrame:SetPoint(inner, frame, "TOP", sign * (RING_RADIUS + 22), CLASSIC.GAUGE_Y)
 	if barFrame.track then barFrame.track:SetColorTexture(0.03, 0.03, 0.03, 0.95) end
 	local channel = sunk(15)
-	channel:SetPoint("TOPLEFT", barFrame, "TOPLEFT", -CLASSIC_GAUGE_SINK, CLASSIC_GAUGE_SINK)
-	channel:SetPoint("BOTTOMRIGHT", barFrame, "BOTTOMRIGHT", CLASSIC_GAUGE_SINK, -CLASSIC_GAUGE_SINK)
+	channel:SetPoint("TOPLEFT", barFrame, "TOPLEFT", -CLASSIC.GAUGE_SINK, CLASSIC.GAUGE_SINK)
+	channel:SetPoint("BOTTOMRIGHT", barFrame, "BOTTOMRIGHT", CLASSIC.GAUGE_SINK, -CLASSIC.GAUGE_SINK)
 	-- The brass rim: a sheet a texel proud of the bar all round.
 	local rim = frame:CreateTexture(nil, "BACKGROUND", nil, 3)
 	rim:SetColorTexture(brassR, brassG, brassB, 0.85)
@@ -1431,7 +1460,7 @@ function Console:CarveGauge(frame, side, barFrame, number, cap)
 	lintel:SetColorTexture(0.27, 0.26, 0.25, 1)
 	lintel:SetPoint("BOTTOMLEFT", channel, "TOPLEFT", -5, 0)
 	lintel:SetPoint("BOTTOMRIGHT", channel, "TOPRIGHT", 5, 0)
-	lintel:SetHeight(CLASSIC_LINTEL)
+	lintel:SetHeight(CLASSIC.LINTEL)
 	local lit = frame:CreateTexture(nil, "BORDER", nil, 3)
 	lit:SetColorTexture(0.42, 0.40, 0.37, 1)
 	lit:SetPoint("TOPLEFT", lintel, "TOPLEFT")
@@ -1446,15 +1475,15 @@ function Console:CarveGauge(frame, side, barFrame, number, cap)
 	-- word and the number cut into it.
 	local wall = UI.classicWall() == "stone" and "ClassicStone" or "ClassicTimber"
 	local signFrame = CreateFrame("Frame", nil, frame)
-	signFrame:SetSize(CLASSIC_PLAQUE_W, CLASSIC_PLAQUE_H)
-	signFrame:SetPoint(inner, channel, outer, sign * CLASSIC_PLAQUE_GAP, 0)
+	signFrame:SetSize(CLASSIC.PLAQUE_W, CLASSIC.PLAQUE_H)
+	signFrame:SetPoint(inner, channel, outer, sign * CLASSIC.PLAQUE_GAP, 0)
 	local cast = frame:CreateTexture(nil, "BACKGROUND", nil, 3)
 	cast:SetColorTexture(0, 0, 0, 0.55)
 	cast:SetPoint("TOPLEFT", signFrame, "TOPLEFT", 2, -3)
 	cast:SetPoint("BOTTOMRIGHT", signFrame, "BOTTOMRIGHT", 3, -3)
 	local tablet = frame:CreateTexture(nil, "BACKGROUND", nil, 4)
 	tablet:SetTexture(UI.MEDIA .. "Textures\\" .. wall)
-	tablet:SetTexCoord(0.1, 0.1 + CLASSIC_PLAQUE_W / 256, 0.3, 0.3 + CLASSIC_PLAQUE_H / 256)
+	tablet:SetTexCoord(0.1, 0.1 + CLASSIC.PLAQUE_W / 256, 0.3, 0.3 + CLASSIC.PLAQUE_H / 256)
 	tablet:SetVertexColor(1.35, 1.32, 1.28)
 	tablet:SetAllPoints(signFrame)
 	local bevels = {}
@@ -3308,8 +3337,8 @@ function Console:PlaceLedges(left, right)
 		local face = parts[1]
 		if row then
 			face:ClearAllPoints()
-			face:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", left + CLASSIC_LEDGE_INSET, row - CLASSIC_LEDGE_DROP)
-			face:SetPoint("TOPRIGHT", frame, "BOTTOMLEFT", right - CLASSIC_LEDGE_INSET, row - CLASSIC_LEDGE_DROP)
+			face:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", left + CLASSIC.LEDGE_INSET, row - CLASSIC.LEDGE_DROP)
+			face:SetPoint("TOPRIGHT", frame, "BOTTOMLEFT", right - CLASSIC.LEDGE_INSET, row - CLASSIC.LEDGE_DROP)
 		end
 		for _, part in ipairs(parts) do part:SetShown(row ~= nil) end
 	end
