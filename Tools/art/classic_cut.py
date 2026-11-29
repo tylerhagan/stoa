@@ -133,7 +133,7 @@ def arch(wall, spec):
     canvas.paste(small, (round(-ox * scale), round(-oy * scale)))
     c = np.asarray(canvas).astype(float)
     al = c[..., 3:]
-    c[..., :3] = np.where(al > 0, c[..., :3] * 255 / np.maximum(al, 1), 0)
+    c[..., :3] = np.where(al > 0, c[..., :3] * 255 / np.maximum(al, 1), 0) * ARCH_SHADE[wall]
     # The opening is backed dark where the painting left it clear, so the
     # world never shows round the portrait.
     yy, xx = np.mgrid[0:ARCH_H, 0:ARCH_W]
@@ -166,6 +166,8 @@ def arch(wall, spec):
 
 
 POST = 128
+# The arch's stone against the wall: the stone arch was painted in daylight.
+ARCH_SHADE = {"stone": 0.42, "timber": 1.0}
 # The block's light against its darkened wall.
 POST_SHADE = {"stone": 0.45, "timber": 0.85}
 
@@ -202,7 +204,7 @@ def course(wall_tile):
     body = wall_tile[40:40 + COURSE_H, :COURSE_W, :3]
     # The wall's grain without its joints.
     flat = body.mean((0, 1)) + (body - body.mean(1, keepdims=True)) * 0.5
-    a = np.concatenate([flat * 1.45 + 5, np.full((COURSE_H, COURSE_W, 1), 255.0)], 2)
+    a = np.concatenate([flat * 1.05 + 2, np.full((COURSE_H, COURSE_W, 1), 255.0)], 2)
     a[0, :, :3] = a[0, :, :3] * 1.35 + 14
     a[10:12, :, :3] *= 0.55
     for row, alpha in zip(range(12, 16), (150, 105, 60, 25)):
@@ -215,17 +217,21 @@ BAY, BAY_MARGIN = 64, 12
 
 def bay():
     """The recess each of the console's sections sits in, sliced by
-    BAY_MARGIN: a dark ground, shadow under its top and left lips, a dark
-    outline and a faint lit line on its bottom and right edges."""
+    BAY_MARGIN: deep under its top lip and growing shallower towards its
+    sill, so the wall's courses show faintly low down; a shadow under the
+    top and left lips, a dark outline and a faint lit line on the bottom
+    and right edges. The middle rows stretch, so the fall is in the slices:
+    the top slice darkest, the bottom lightest, the middle between."""
     a = np.zeros((BAY, BAY, 4))
-    a[..., :3] = (9, 9, 11)
-    a[..., 3] = 178
-    for i in range(1, 9):
-        a[i, :, 3] = np.maximum(a[i, :, 3], 240 - i * 7)
-    for i in range(1, 6):
-        a[:, i, 3] = np.maximum(a[:, i, 3], 225 - i * 9)
-    a[0, :] = a[:, 0] = (0, 0, 0, 235)
-    a[-1, :] = a[:, -1] = (190, 190, 185, 60)
+    a[..., :3] = (8, 8, 10)
+    rows = np.linspace(0, 1, BAY)
+    a[..., 3] = (226 - 66 * rows)[:, None]
+    for i in range(1, 12):
+        a[i, :, 3] = np.maximum(a[i, :, 3], 250 - i * 5)
+    for i in range(1, 7):
+        a[:, i, 3] = np.maximum(a[:, i, 3], 232 - i * 8)
+    a[0, :] = a[:, 0] = (0, 0, 0, 240)
+    a[-1, :] = a[:, -1] = (200, 200, 195, 70)
     return a
 
 

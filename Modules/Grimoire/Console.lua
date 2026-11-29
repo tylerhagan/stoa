@@ -112,6 +112,11 @@ local CLASSIC_GATE_W, CLASSIC_GATE_H, CLASSIC_GATE_SINK = 310, 62, 3
 -- stands JAMB wide in its pier and laps LAP over the opening.
 local CLASSIC_JAMB, CLASSIC_JAMB_LAP, CLASSIC_WINDOW_TOP, CLASSIC_WINDOW_FILL_TOP, CLASSIC_WINDOW_FILL_BOTTOM = 12, 1.5, -5, -8, 4
 local CLASSIC_PILASTER_W = 14
+-- The most page columns the right side holds (the slots and This week).
+local CLASSIC_COLUMNS = 5
+-- The shadow each tower throws across the wall beside it, light coming
+-- from over the console.
+local CLASSIC_TOWER_SHADE_W, CLASSIC_TOWER_SHADE = 22, 0.6
 local CLASSIC_FILES = {
 	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, post = "ClassicStonePost", course = "ClassicStoneCourse",
 		tower = "ClassicStoneTower", gate = "ClassicStoneGate", window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster" },
@@ -619,7 +624,7 @@ function Console:PlaceBays(zones)
 	local spans = { zones[1] or false, zones[2] or false, zones[3] or false }
 	local columns = self.columnSpans
 	if zones[4] and columns and #columns > 0 then
-		for n = 1, math.min(3, #columns) do spans[3 + n] = columns[n] end
+		for n = 1, math.min(CLASSIC_COLUMNS, #columns) do spans[3 + n] = columns[n] end
 	else
 		spans[4] = zones[4] or false
 	end
@@ -717,7 +722,7 @@ function Console:BuildArt(frame)
 	local tileW, tileH = files.tileW or LEATHER_W, files.tileH or LEATHER_H
 	local function layer(file, sublevel)
 		local tex = frame:CreateTexture(nil, "BACKGROUND", nil, sublevel)
-		tex:SetTexture(UI.MEDIA .. "Textures\\" .. file)
+		if file then tex:SetTexture(UI.MEDIA .. "Textures\\" .. file) end
 		parts[#parts + 1] = tex
 		return tex
 	end
@@ -810,8 +815,8 @@ function Console:BuildArt(frame)
 			self:AddPage(tex)
 			return tex
 		end
-		-- Chat, At a glance, the bars, and up to three page columns.
-		for i = 1, 6 do
+		-- Chat, At a glance, the bars, and up to five page columns.
+		for i = 1, 3 + CLASSIC_COLUMNS do
 			local bay = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
 			bay:SetTexture(UI.MEDIA .. "Textures\\ClassicBay")
 			if bay.SetTextureSliceMargins then
@@ -824,7 +829,7 @@ function Console:BuildArt(frame)
 		end
 		if files.window then
 			self.windows = {}
-			for i = 1, 4 do
+			for i = 1, 1 + CLASSIC_COLUMNS do
 				local runs = {}
 				for n, from in ipairs({ 0, 0.125, 0.875 }) do
 					local part = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
@@ -867,6 +872,26 @@ function Console:BuildArt(frame)
 			local tower = layer(files.tower, -2)
 			tower:SetSize(CLASSIC_TOWER_W, ART_HEIGHT + CLASSIC_TOWER_RISE)
 			tower:SetPoint(i == 1 and "BOTTOMLEFT" or "BOTTOMRIGHT")
+			local shade = layer(nil, -2)
+			shade:SetColorTexture(1, 1, 1, 1)
+			shade:SetWidth(CLASSIC_TOWER_SHADE_W)
+			shade:SetPoint("TOP", frame, "TOP", 0, CLASSIC_CORNICE_TOP)
+			shade:SetPoint("BOTTOM")
+			if i == 1 then
+				shade:SetPoint("LEFT", tower, "RIGHT")
+			else
+				shade:SetPoint("RIGHT", tower, "LEFT")
+			end
+			if CreateColor and shade.SetGradient then
+				local dark, clear = CreateColor(0, 0, 0, CLASSIC_TOWER_SHADE), CreateColor(0, 0, 0, 0)
+				if i == 1 then
+					shade:SetGradient("HORIZONTAL", dark, clear)
+				else
+					shade:SetGradient("HORIZONTAL", clear, dark)
+				end
+			else
+				shade:Hide()
+			end
 		end
 	elseif files.post then
 		for i = 1, 2 do
