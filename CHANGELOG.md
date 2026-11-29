@@ -23,7 +23,7 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
 - **Dispel marks**: party cards show the game's own dispel marks in a fight, larger and inside the card. The target shows one too, but only when it's someone you can help. Marks fade in and out rather than popping. `/stoa dispel` records what happened in a fight and prints it after.
 - **Dungeon card**: click a boss to tick it off, and Next moves past one you skipped.
 - **Travel line**: a Dismount button and an Open console button now sit in the middle of the travel line, above the faded action bars.
-- **Chat with Prat or Chatter**: the chat now stays on the console when either is loaded.
+- **Chat with Prat or Chatter**: the chat now stays on the console when either is loaded, and STOA asks once whose look it should wear. Neither answer turns the other addon off. With STOA's look, the chat keeps STOA's font, line spacing, button rail, typing strip and quiet times, at the size the game keeps for each window, while Prat or Chatter keeps its own tools (its timestamps, copy, links and history). /stoa addons asks again.
 - **Healers get more room under the Halo**: your cast bar and the missing-buff words now sit above the Halo's foot, so your party row or raid rows stand right under the line, clear of the console's cards at rest, with more space between them and the combat bar. A cast bar you moved yourself stays where you put it. `/stoa test raid` also redraws itself when you change spec.
 - **Characters**: rows no longer name the realm, and a character noted under an old realm name is folded into its current self at login.
 - **Fixes**
