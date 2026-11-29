@@ -127,6 +127,8 @@ local CLASSIC_PILASTER_W = 14
 -- A gap between bays this much wider than its pier is built up: a blind
 -- panel with a pilaster each side, so no stretch of wall stands bare.
 local CLASSIC_FILL_MIN, CLASSIC_FILLERS, CLASSIC_PILASTERS = 40, 4, 9
+-- The ledges under the rows of buttons on the bars' board.
+local CLASSIC_LEDGES, CLASSIC_LEDGE_H, CLASSIC_LEDGE_DROP, CLASSIC_LEDGE_INSET = 3, 5, 3, 8
 -- The most page columns the right side holds (the slots and This week).
 local CLASSIC_COLUMNS = 5
 local CLASSIC_FILES = {
@@ -695,13 +697,14 @@ function Console:PlaceBays(zones)
 	end
 	for n = filled + 1, #fillers do fillers[n]:Hide() end
 	for n = stood + 1, #pilasters do pilasters[n]:Hide() end
-	local framed = 0
+	local framed, boardLeft, boardRight = 0, nil, nil
 	for _, rect in ipairs(rects) do
 		local bay = rect.bay
 		local left, right = math.floor(rect.left + 0.5), math.floor(rect.right + 0.5)
 		-- A window is painted with its own dark opening: no recess behind it.
 		if not rect.window then
 			used[bay] = true
+			if bay == self.bays[3] then boardLeft, boardRight = left, right end
 			bay:ClearAllPoints()
 			local top, bottom = CLASSIC_BAY_TOP, CLASSIC_BAY_BOTTOM
 			if bay.stoaPanel then top, bottom = CLASSIC_PANEL_TOP, CLASSIC_PANEL_BOTTOM end
@@ -726,6 +729,7 @@ function Console:PlaceBays(zones)
 	for _, bay in ipairs(self.bays) do
 		if not used[bay] then bay:Hide() end
 	end
+	self:PlaceLedges(boardLeft, boardRight)
 	for n = framed + 1, windows and #windows or 0 do
 		for _, part in ipairs(windows[n]) do part:Hide() end
 	end
@@ -884,6 +888,24 @@ function Console:BuildArt(frame)
 				end
 			end
 			self.fillers[i] = paged(filler)
+		end
+		-- A stone ledge under each row of buttons, so they stand on a shelf.
+		self.ledges = {}
+		for i = 1, CLASSIC_LEDGES do
+			local face = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -2))
+			face:SetColorTexture(0.24, 0.23, 0.22, 1)
+			face:SetHeight(CLASSIC_LEDGE_H)
+			local lit = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -1))
+			lit:SetColorTexture(0.44, 0.42, 0.39, 1)
+			lit:SetHeight(1)
+			lit:SetPoint("TOPLEFT", face, "TOPLEFT")
+			lit:SetPoint("TOPRIGHT", face, "TOPRIGHT")
+			local shade = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -1))
+			shade:SetColorTexture(0, 0, 0, 0.8)
+			shade:SetHeight(2)
+			shade:SetPoint("TOPLEFT", face, "BOTTOMLEFT")
+			shade:SetPoint("TOPRIGHT", face, "BOTTOMRIGHT")
+			self.ledges[i] = { face, lit, shade }
 		end
 		if files.window then
 			self.windows = {}
@@ -1359,7 +1381,109 @@ function Console:BuildResources(frame)
 	self.health, self.healthText = health, healthText
 	self.mana, self.manaText = mana, manaText
 	self.resourceParts = { health, healthText, healthCap, mana, manaText, manaCap }
+	if UI.classic() then
+		self:CarveGauge(frame, "left", health, healthText, healthCap)
+		self:CarveGauge(frame, "right", mana, manaText, manaCap)
+	end
 	self:BuildManaPlay(mana, manaCap)
+end
+
+-- Classic: each resource is cut into the wall, a gate's arm: a channel
+-- sunk in the stone with a lintel over it and a thin brass rim, the bar
+-- running dark inside it, and its number on a plaque of its own at the
+-- outer end.
+local CLASSIC_GAUGE_W, CLASSIC_GAUGE_H, CLASSIC_GAUGE_Y = 170, 12, -38
+local CLASSIC_GAUGE_SINK, CLASSIC_PLAQUE_W, CLASSIC_PLAQUE_H, CLASSIC_PLAQUE_GAP = 9, 64, 38, 8
+local CLASSIC_LINTEL = 6
+
+function Console:CarveGauge(frame, side, barFrame, number, cap)
+	local inner = side == "left" and "RIGHT" or "LEFT"
+	local outer = side == "left" and "LEFT" or "RIGHT"
+	local sign = side == "left" and -1 or 1
+	local brassR, brassG, brassB = UI.classicTrim()
+	local panel = UI.classicWall() == "stone" and "ClassicStonePanel" or "ClassicBay"
+	local function sunk(slice)
+		local tex = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+		tex:SetTexture(UI.MEDIA .. "Textures\\" .. panel)
+		if tex.SetTextureSliceMargins then
+			tex:SetTextureSliceMargins(slice, slice, slice, slice)
+			if tex.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
+				tex:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+			end
+		end
+		return tex
+	end
+	-- The channel.
+	barFrame:ClearAllPoints()
+	barFrame:SetSize(CLASSIC_GAUGE_W, CLASSIC_GAUGE_H)
+	barFrame:SetPoint(inner, frame, "TOP", sign * (RING_RADIUS + 22), CLASSIC_GAUGE_Y)
+	if barFrame.track then barFrame.track:SetColorTexture(0.03, 0.03, 0.03, 0.95) end
+	local channel = sunk(15)
+	channel:SetPoint("TOPLEFT", barFrame, "TOPLEFT", -CLASSIC_GAUGE_SINK, CLASSIC_GAUGE_SINK)
+	channel:SetPoint("BOTTOMRIGHT", barFrame, "BOTTOMRIGHT", CLASSIC_GAUGE_SINK, -CLASSIC_GAUGE_SINK)
+	-- The brass rim: a sheet a texel proud of the bar all round.
+	local rim = frame:CreateTexture(nil, "BACKGROUND", nil, 3)
+	rim:SetColorTexture(brassR, brassG, brassB, 0.85)
+	rim:SetPoint("TOPLEFT", barFrame, "TOPLEFT", -1, 1)
+	rim:SetPoint("BOTTOMRIGHT", barFrame, "BOTTOMRIGHT", 1, -1)
+	-- The lintel: a lit top face over a dark underside.
+	local lintel = frame:CreateTexture(nil, "BORDER", nil, 2)
+	lintel:SetColorTexture(0.27, 0.26, 0.25, 1)
+	lintel:SetPoint("BOTTOMLEFT", channel, "TOPLEFT", -5, 0)
+	lintel:SetPoint("BOTTOMRIGHT", channel, "TOPRIGHT", 5, 0)
+	lintel:SetHeight(CLASSIC_LINTEL)
+	local lit = frame:CreateTexture(nil, "BORDER", nil, 3)
+	lit:SetColorTexture(0.42, 0.40, 0.37, 1)
+	lit:SetPoint("TOPLEFT", lintel, "TOPLEFT")
+	lit:SetPoint("TOPRIGHT", lintel, "TOPRIGHT")
+	lit:SetHeight(1)
+	local shade = frame:CreateTexture(nil, "BORDER", nil, 3)
+	shade:SetColorTexture(0, 0, 0, 0.8)
+	shade:SetPoint("TOPLEFT", lintel, "BOTTOMLEFT")
+	shade:SetPoint("TOPRIGHT", lintel, "BOTTOMRIGHT")
+	shade:SetHeight(2)
+	-- The sign, at the channel's outer end: a raised stone tablet with the
+	-- word and the number cut into it.
+	local wall = UI.classicWall() == "stone" and "ClassicStone" or "ClassicTimber"
+	local signFrame = CreateFrame("Frame", nil, frame)
+	signFrame:SetSize(CLASSIC_PLAQUE_W, CLASSIC_PLAQUE_H)
+	signFrame:SetPoint(inner, channel, outer, sign * CLASSIC_PLAQUE_GAP, 0)
+	local cast = frame:CreateTexture(nil, "BACKGROUND", nil, 3)
+	cast:SetColorTexture(0, 0, 0, 0.55)
+	cast:SetPoint("TOPLEFT", signFrame, "TOPLEFT", 2, -3)
+	cast:SetPoint("BOTTOMRIGHT", signFrame, "BOTTOMRIGHT", 3, -3)
+	local tablet = frame:CreateTexture(nil, "BACKGROUND", nil, 4)
+	tablet:SetTexture(UI.MEDIA .. "Textures\\" .. wall)
+	tablet:SetTexCoord(0.1, 0.1 + CLASSIC_PLAQUE_W / 256, 0.3, 0.3 + CLASSIC_PLAQUE_H / 256)
+	tablet:SetVertexColor(1.35, 1.32, 1.28)
+	tablet:SetAllPoints(signFrame)
+	local bevels = {}
+	for _, edge in ipairs({ { "TOP", 0.85, 0.82, 0.76, 0.45 }, { "LEFT", 0.85, 0.82, 0.76, 0.3 },
+		{ "BOTTOM", 0, 0, 0, 0.75 }, { "RIGHT", 0, 0, 0, 0.6 } }) do
+		local t = frame:CreateTexture(nil, "BORDER", nil, 4)
+		t:SetColorTexture(edge[2], edge[3], edge[4], edge[5])
+		local across = edge[1] == "TOP" or edge[1] == "BOTTOM"
+		local a = across and (edge[1] .. "LEFT") or ("TOP" .. edge[1])
+		local b = across and (edge[1] .. "RIGHT") or ("BOTTOM" .. edge[1])
+		t:SetPoint(a, signFrame, a)
+		t:SetPoint(b, signFrame, b)
+		if across then t:SetHeight(edge[1] == "BOTTOM" and 2 or 1) else t:SetWidth(edge[1] == "RIGHT" and 2 or 1) end
+		bevels[#bevels + 1] = t
+	end
+	-- Cut letters: lit from above, so each stroke's shadow falls on its
+	-- upper edge.
+	for _, fs in ipairs({ number, cap }) do
+		fs:SetShadowColor(0, 0, 0, 0.95)
+		fs:SetShadowOffset(-1, 1)
+	end
+	number:ClearAllPoints()
+	number:SetJustifyH("CENTER")
+	number:SetPoint("BOTTOM", signFrame, "BOTTOM", 0, 6)
+	cap:ClearAllPoints()
+	cap:SetPoint("TOP", signFrame, "TOP", 0, -7)
+	if side == "left" then self.healthSign = signFrame else self.manaSign = signFrame end
+	local parts = self.resourceParts
+	for _, part in ipairs({ channel, rim, lintel, lit, shade, signFrame, cast, tablet, unpack(bevels) }) do parts[#parts + 1] = part end
 end
 
 -- Slim: health and mana in the line either side of the seal. Reading out
@@ -2132,8 +2256,10 @@ function Console:PlaceCrest()
 		return
 	end
 	if self:Art() and self.health and self.mana then
-		if shield then shield:SetPoint("RIGHT", self.health, "LEFT", -CREST_OUT + nudge, CREST_LIFT + nudge) end
-		if mark then mark:SetPoint("LEFT", self.mana, "RIGHT", CREST_OUT + nudge, CREST_LIFT + nudge) end
+		-- Classic's signs stand at the bars' ends; the crest goes past them.
+		local lift = self.healthSign and 0 or CREST_LIFT
+		if shield then shield:SetPoint("RIGHT", self.healthSign or self.health, "LEFT", -CREST_OUT + nudge, lift + nudge) end
+		if mark then mark:SetPoint("LEFT", self.manaSign or self.mana, "RIGHT", CREST_OUT + nudge, lift + nudge) end
 		return
 	end
 	if self:Matte() then
@@ -3150,6 +3276,45 @@ local function rect(frame, scale)
 	local k = frame:GetEffectiveScale() / scale
 	return left * k, bottom * k, (left + width) * k, (bottom + height) * k
 end
+
+-- Classic: a ledge under each row of the bars' buttons, across the board.
+function Console:PlaceLedges(left, right)
+	local ledges = self.ledges
+	if not ledges then return end
+	local rows = {}
+	local frame = self.frame
+	local scale = frame:GetEffectiveScale()
+	local _, fb, _, ft = rect(frame, scale)
+	if left and fb then
+		for _, name in ipairs(CENTRE_BARS) do
+			local bar = _G[name]
+			if bar and bar.IsShown and bar:IsShown() and bar.actionButtons then
+				for _, button in ipairs(bar.actionButtons) do
+					local _, b = rect(button, scale)
+					if b and button:IsShown() and b < ft then
+						b = math.floor(b - fb + 0.5)
+						local found = false
+						for _, row in ipairs(rows) do
+							if math.abs(row - b) <= 4 then found = true break end
+						end
+						if not found then rows[#rows + 1] = b end
+					end
+				end
+			end
+		end
+	end
+	for i, parts in ipairs(ledges) do
+		local row = rows[i]
+		local face = parts[1]
+		if row then
+			face:ClearAllPoints()
+			face:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", left + CLASSIC_LEDGE_INSET, row - CLASSIC_LEDGE_DROP)
+			face:SetPoint("TOPRIGHT", frame, "BOTTOMLEFT", right - CLASSIC_LEDGE_INSET, row - CLASSIC_LEDGE_DROP)
+		end
+		for _, part in ipairs(parts) do part:SetShown(row ~= nil) end
+	end
+end
+
 
 -- Slate's form chips (Shadowform, a druid's forms). Where the player's
 -- bars leave a gap under the portrait (room kept for a stance bar or the
