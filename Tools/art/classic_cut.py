@@ -12,6 +12,11 @@ Tools/art/source/:
                            on a clear ground -> Classic<Wall>Arch.tga
                            (512x512) and the line alone as the strip along
                            the console's top, Classic<Wall>Edge.tga (16x64)
+  classic-<wall>-post.png  (where painted) the small block that stands on
+                           the wall at each end of the console ->
+                           Classic<Wall>Post.tga (128x128, the block filling
+                           the width, standing on the bottom edge; the right
+                           end mirrors it), darkened with the wall
 The arch is scaled so its opening is OPENING texels in radius (the
 portrait's size, as Leather's ring) and laid on ConsoleMedallion.tga's
 rows with its trim line on row LINE, so the strip (ConsoleEdge.tga's rows)
@@ -149,6 +154,32 @@ def arch(wall, spec):
     return c, edge, centre_row
 
 
+POST = 128
+POST_SHADE = 0.62   # the block's light against the darkened wall
+
+
+def post(wall):
+    path = os.path.join(SOURCE, "classic-" + wall + "-post.png")
+    if not os.path.exists(path):
+        return None
+    im = Image.open(path).convert("RGBA")
+    r, g, b, alpha = im.split()
+    alpha = alpha.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(0.8))
+    box = alpha.point(lambda v: 255 if v > 128 else 0).getbbox()
+    a = np.asarray(Image.merge("RGBA", (r, g, b, alpha)).crop(box)).astype(float)
+    a[..., :3] *= POST_SHADE * a[..., 3:] / 255
+    pm = Image.fromarray(a.astype(np.uint8), "RGBA")
+    scale = POST / max(pm.width, pm.height)
+    small = pm.resize((round(pm.width * scale), round(pm.height * scale)), Image.LANCZOS)
+    canvas = Image.new("RGBA", (POST, POST))
+    canvas.paste(small, ((POST - small.width) // 2, POST - small.height))
+    c = np.asarray(canvas).astype(float)
+    al = c[..., 3:]
+    c[..., :3] = np.where(al > 0, c[..., :3] * 255 / np.maximum(al, 1), 0)
+    print("%s: post %dx%d of %d" % (wall, small.width, small.height, POST))
+    return c
+
+
 def main():
     for wall, spec in WALLS.items():
         name = wall.capitalize()
@@ -156,6 +187,9 @@ def main():
         art, edge, centre = arch(wall, spec)
         save(art, "Classic" + name + "Arch")
         save(edge, "Classic" + name + "Edge")
+        block = post(wall)
+        if block is not None:
+            save(block, "Classic" + name + "Post")
         print("%s: arch centre row %.1f" % (wall, centre))
 
 

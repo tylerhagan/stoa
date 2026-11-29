@@ -594,9 +594,12 @@ end
 -- iron are as painted, so there are no lines for the theme to colour.
 -- `centre` is the row of the arch's opening, where the portrait sits: on
 -- the trim line, as in Leather's medallion.
+-- `post` is the small block standing on the wall at each end of the
+-- console, clear of the chat tabs, which start at the page inset.
 local CLASSIC_ARCH_W = 512
+local CLASSIC_POST, CLASSIC_POST_SINK = 32, 3
 local CLASSIC_FILES = {
-	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5 },
+	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, post = "ClassicStonePost" },
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3 },
 }
 local LEATHER_FILES = { tile = "ConsoleLeather", edge = "ConsoleEdge", edgeLines = "ConsoleEdgeLines", medallion = "ConsoleMedallion", medallionLines = "ConsoleMedallionLines" }
@@ -660,6 +663,20 @@ function Console:BuildArt(frame)
 	medallion:SetSize(width * MEDALLION_SCALE, 512 * MEDALLION_SCALE)
 	medallion:SetPoint("TOP", frame, "TOP", 0, MEDALLION_LINE * MEDALLION_SCALE)
 	gold(medallion, files.medallionLines, -2)
+
+	if files.post then
+		for i = 1, 2 do
+			local post = layer(files.post, -2)
+			post:SetSize(CLASSIC_POST, CLASSIC_POST)
+			-- Standing on the trim line; the right end is the left's mirror.
+			if i == 1 then
+				post:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -CLASSIC_POST_SINK)
+			else
+				post:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -CLASSIC_POST_SINK)
+				post:SetTexCoord(1, 0, 0, 1)
+			end
+		end
+	end
 	return parts
 end
 
