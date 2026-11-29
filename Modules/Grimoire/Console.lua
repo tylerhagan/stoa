@@ -105,7 +105,10 @@ local CLASSIC = {
 	BAY_BOTTOM = 13,
 	BAY_PAD = 12,
 	PIER = 16,
-	END = 6,
+	END = 18,
+	BUTTRESS = 14,
+	BUTTRESS_RISE = 16,
+	BUTTRESS_CAP = 4,
 	GATE_W = 310,
 	GATE_H = 62,
 	GATE_SINK = 3,
@@ -994,6 +997,45 @@ function Console:BuildArt(frame)
 				gate:SetPoint("BOTTOMLEFT", frame, "TOP", 0, -CLASSIC.GATE_SINK)
 				gate:SetTexCoord(1, 0, 0, 1)
 			end
+		end
+	end
+
+	-- A buttress at each screen edge, so the wall ends built, not cut:
+	-- coursed stone a little lighter than the wall, risen past the
+	-- rampart's top with a capstone, and lit on its top and outer faces.
+	if classic then
+		for i = 1, 2 do
+			local left = i == 1
+			local pier = layer(nil, 1)
+			pier:SetTexture(UI.MEDIA .. "Textures\\" .. files.tile, "REPEAT", "REPEAT")
+			pier:SetTexCoord(left and 0.1 or 0.6, (left and 0.1 or 0.6) + CLASSIC.BUTTRESS / files.tileW, 0, (ART_HEIGHT + CLASSIC.BUTTRESS_RISE) / files.tileH)
+			pier:SetVertexColor(1.18, 1.16, 1.12)
+			pier:SetWidth(CLASSIC.BUTTRESS)
+			local side = left and "LEFT" or "RIGHT"
+			pier:SetPoint("TOP" .. side, frame, "TOP" .. side, 0, CLASSIC.BUTTRESS_RISE)
+			pier:SetPoint("BOTTOM" .. side, frame, "BOTTOM" .. side, 0, 0)
+			local cap = layer(nil, 2)
+			cap:SetColorTexture(0.29, 0.28, 0.26, 1)
+			cap:SetHeight(CLASSIC.BUTTRESS_CAP)
+			cap:SetPoint("BOTTOM" .. side, pier, "TOP" .. side, 0, 0)
+			cap:SetWidth(CLASSIC.BUTTRESS + 3)
+			local lit = layer(nil, 3)
+			lit:SetColorTexture(0.5, 0.48, 0.44, 1)
+			lit:SetHeight(1)
+			lit:SetPoint("TOPLEFT", cap, "TOPLEFT")
+			lit:SetPoint("TOPRIGHT", cap, "TOPRIGHT")
+			-- The inner face falls into shade against the wall.
+			local inner = layer(nil, 2)
+			inner:SetColorTexture(0, 0, 0, 0.7)
+			inner:SetWidth(2)
+			local face = left and "RIGHT" or "LEFT"
+			inner:SetPoint("TOP" .. face, pier, "TOP" .. face, 0, 0)
+			inner:SetPoint("BOTTOM" .. face, pier, "BOTTOM" .. face, 0, 0)
+			local under = layer(nil, 2)
+			under:SetColorTexture(0, 0, 0, 0.75)
+			under:SetHeight(2)
+			under:SetPoint("TOPLEFT", pier, "TOPLEFT")
+			under:SetPoint("TOPRIGHT", pier, "TOPRIGHT")
 		end
 	end
 
