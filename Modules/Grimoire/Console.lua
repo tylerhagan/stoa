@@ -509,8 +509,12 @@ Console.SLATE_TOP = SLATE_TOP
 local SLATE_BARS_TOP = -62
 -- The air kept between two cards, and the least a card pads its content.
 local SLATE_AIR, SLATE_PAD_LEAST, SLATE_AIR_LEAST = 20, 6, 10
--- Pages joined on one card pad its outer edges this much.
-local JOINED_PAD = 16
+-- Fourth slot and joined pages (one table: the file is near Lua's limit
+-- of 200 locals in one function).
+--   joinedPad: how much pages joined on one card pad its outer edges.
+--   seamInset: the seams' air above and below.
+--   place: a slot's place from the left, as players see it.
+local FOURTH = { joinedPad = 16, seamInset = 16, place = { 2, 3, 4, 1 } }
 function Console:PlaceWells(zones, top)
 	if not self.wells then return end
 	if self.slateCard then
@@ -565,8 +569,8 @@ function Console:PlaceWells(zones, top)
 			rects = kept or rects
 			if joined and #seams > 0 then
 				-- The joined card keeps the widest pad the pages had.
-				joined.left = math.min(joined.left, joined.from - JOINED_PAD)
-				joined.right = math.max(joined.right, joined.to + JOINED_PAD)
+				joined.left = math.min(joined.left, joined.from - FOURTH.joinedPad)
+				joined.right = math.max(joined.right, joined.to + FOURTH.joinedPad)
 			end
 			self.joinedAt = joined and joined.i
 		else
@@ -615,7 +619,6 @@ end
 
 -- Slate: the hairlines between pages that share one card. On the card's
 -- own frame, so they fade with it.
-local SEAM_INSET = 16
 function Console:PlaceSeams(seams)
 	self.seams = self.seams or {}
 	local well = self.joinedAt and self.wells[self.joinedAt]
@@ -631,8 +634,8 @@ function Console:PlaceSeams(seams)
 		end
 		seam:ClearAllPoints()
 		seam:SetWidth(1)
-		seam:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x, SLATE_TOP - SEAM_INSET)
-		seam:SetPoint("BOTTOMLEFT", self.frame, "BOTTOMLEFT", x, SLATE_BOTTOM + SEAM_INSET)
+		seam:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x, SLATE_TOP - FOURTH.seamInset)
+		seam:SetPoint("BOTTOMLEFT", self.frame, "BOTTOMLEFT", x, SLATE_BOTTOM + FOURTH.seamInset)
 		seam:Show()
 	end
 	for n = (holder and #seams or 0) + 1, #self.seams do self.seams[n]:Hide() end
@@ -3140,10 +3143,8 @@ end
 local SLOT_KEYS = { "slot1", "slot2", "slot3", "slot4" }
 -- On screen, slot 4 stands left of the other three: it shows when the
 -- room between the bars and the cards holds it, and goes first when not.
--- SLOT_PLACE turns a slot into its place from the left, as players see it.
-local SLOT_PLACE = { 2, 3, 4, 1 }
 Console.SLOT_SCREEN = { 4, 1, 2, 3 }
-function Console:SlotPlace(n) return SLOT_PLACE[n] or n end
+function Console:SlotPlace(n) return FOURTH.place[n] or n end
 local PAGE_KINDS = { ready = true, journey = true, company = true }
 local DOCK_WIDTH = 240
 -- { kind, label, what it shows, group }: the list the console's captions
@@ -3227,7 +3228,7 @@ function Console:PickSlot(handle)
 	for i, entry in ipairs(self.SLOT_KINDS) do
 		local label = entry[2]
 		for m, held in ipairs(slots) do
-			if m ~= n and held == entry[1] and held ~= "empty" then label = ("%s  |cff7f858cslot %d|r"):format(label, SLOT_PLACE[m] or m) end
+			if m ~= n and held == entry[1] and held ~= "empty" then label = ("%s  |cff7f858cslot %d|r"):format(label, FOURTH.place[m] or m) end
 		end
 		options[i] = { entry[1], label }
 	end
@@ -3327,8 +3328,8 @@ local SLATE_PAGE_GAPS = { COLUMN_GAP + 16, COLUMN_GAP + 4, 30 }
 local SLATE_PAGE_PAD = 16
 -- With a fourth card the gaps may close further, down to a thin seam
 -- between the cards (Slate's cards pad less as the gap shrinks).
-local FOUR_SLATE_GAPS = { COLUMN_GAP + 16, COLUMN_GAP + 4, 30, 26, 22 }
-local FOUR_GAPS = { COLUMN_GAP, 24, 16 }
+FOURTH.slateGaps = { COLUMN_GAP + 16, COLUMN_GAP + 4, 30, 26, 22 }
+FOURTH.gaps = { COLUMN_GAP, 24, 16 }
 
 function Console:FitPages()
 	local frame, page, cols = self.frame, self.rightPage, self.pageColumns
@@ -3382,7 +3383,7 @@ function Console:FitPages()
 	for _, order in ipairs(orders) do
 		-- Four cards may stand closer than three; Leather's columns too.
 		local gaps = self:Slate() and not self.slimCard and SLATE_PAGE_GAPS or PAGE_GAPS
-		if #order == 4 then gaps = self:Slate() and FOUR_SLATE_GAPS or FOUR_GAPS end
+		if #order == 4 then gaps = self:Slate() and FOURTH.slateGaps or FOURTH.gaps end
 		for _, g in ipairs(gaps) do
 			if span(order, g) <= room then
 				chosen, gap = order, g
