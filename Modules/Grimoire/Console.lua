@@ -3220,7 +3220,17 @@ function Console:CentreClear()
 	end
 	for _, name in ipairs(CENTRE_BARS) do
 		local bar = _G[name]
-		if bar and bar.IsShown and bar:IsShown() then take(bar, true) end
+		if bar and bar.IsShown and bar:IsShown() then
+			-- Classic's bay hugs the buttons: a bar's frame can run past them.
+			local buttons = self.bays and bar.actionButtons
+			if buttons then
+				for _, button in ipairs(buttons) do
+					if button:IsShown() then take(button, true) end
+				end
+			else
+				take(bar, true)
+			end
+		end
 	end
 	return left + CLEAR_MARGIN, right + CLEAR_MARGIN
 end
