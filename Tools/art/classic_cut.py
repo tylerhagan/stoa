@@ -245,7 +245,8 @@ def bay():
 #   classic-<wall>-window.png    the window round At a glance and each page
 #   classic-<wall>-pilaster.png  the pilaster on a pier between plain bays
 # Each painting brought to the wall's darkness.
-FEATURE_SHADE = {"tower": 0.95, "gate": 0.76, "window": 0.95, "pilaster": 0.8, "panel": 0.95, "ring": 0.85}
+FEATURE_SHADE = {"tower": 0.95, "gate": 0.76, "window": 0.95, "pilaster": 0.8, "panel": 0.95, "ring": 0.85,
+                 "walkway": 0.8, "gatehouse": 0.8}
 
 
 def source(wall, part):
@@ -420,6 +421,60 @@ def pilaster(wall):
                            for top, bottom, high in PILASTER_ROWS], 0)
 
 
+# Seen from above and in front (horizontals level, tops foreshortened):
+#   classic-<wall>-walkway.png   the rampart's top: the front lip with its
+#       brass line, the walkway, the far parapet and merlons. WALK_COLS are
+#       four merlon periods from a crenel's middle; the cut is blended over
+#       BLEND columns so it repeats. WALK_ROWS run from the merlons' tops to
+#       the lip's foot; WALK_LINE is the brass line's row.
+#   classic-<wall>-gatehouse.png the gatehouse over the portrait, kept down
+#       to its opening's centre row (GATE_CENTRE), where the console's top
+#       line runs; the arch's ring draws the opening's lower half.
+WALK_COLS, WALK_ROWS, WALK_LINE, BLEND = (562, 1960), (186, 630), 550, 48
+GATE_ROWS, GATE_CENTRE = (63, 667), 667
+FEATURE_W, FEATURE_H = 512, 256
+
+
+def bottom_canvas(a):
+    canvas = np.zeros((FEATURE_H, FEATURE_W, 4))
+    canvas[FEATURE_H - a.shape[0]:] = a
+    return canvas
+
+
+def walkway(wall):
+    im = source(wall, "walkway")
+    if im is None:
+        return None
+    im = magenta_clear(im)
+    left, right = WALK_COLS
+    top, bottom = WALK_ROWS
+    a = np.asarray(im.crop((left, top, right + BLEND, bottom))).astype(float)
+    period = right - left
+    # The columns past the cut fade into the first ones, so the right edge
+    # runs on into the left.
+    ramp = np.linspace(1, 0, BLEND)[None, :, None]
+    a[:, :BLEND] = a[:, period:period + BLEND] * ramp + a[:, :BLEND] * (1 - ramp)
+    a = a[:, :period]
+    scale = FEATURE_W / period
+    piece = Image.fromarray(a.astype(np.uint8), "RGBA")
+    small = shrink(piece, (FEATURE_W, round(piece.height * scale)), "walkway")
+    print("%s: walkway %d texels high, line %.1f texels over its foot" % (wall, small.shape[0], (bottom - WALK_LINE) * scale))
+    return bottom_canvas(small)
+
+
+def gatehouse(wall):
+    im = source(wall, "gatehouse")
+    if im is None:
+        return None
+    im = magenta_clear(im)
+    top, bottom = GATE_ROWS
+    piece = im.crop((0, top, im.width, bottom))
+    scale = FEATURE_W / im.width
+    small = shrink(piece, (FEATURE_W, round(piece.height * scale)), "gatehouse")
+    print("%s: gatehouse %d texels high" % (wall, small.shape[0]))
+    return bottom_canvas(small)
+
+
 def main():
     save(bay(), "ClassicBay")
     for wall, spec in WALLS.items():
@@ -434,7 +489,8 @@ def main():
         block = post(wall)
         if block is not None:
             save(block, "Classic" + name + "Post")
-        for part, cut in (("Tower", tower), ("Gate", gate), ("Window", window), ("Pilaster", pilaster), ("Panel", panel)):
+        for part, cut in (("Tower", tower), ("Gate", gate), ("Window", window), ("Pilaster", pilaster), ("Panel", panel),
+                          ("Walkway", walkway), ("Gatehouse", gatehouse)):
             piece = cut(wall)
             if piece is not None:
                 save(piece, "Classic" + name + part)

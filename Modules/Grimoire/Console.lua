@@ -106,6 +106,14 @@ local CLASSIC_BAY_TOP, CLASSIC_BAY_BOTTOM, CLASSIC_BAY_PAD, CLASSIC_PIER = -19, 
 -- The outermost recesses stop this short of the screen's edges.
 local CLASSIC_END = 6
 local CLASSIC_GATE_W, CLASSIC_GATE_H, CLASSIC_GATE_SINK = 310, 62, 3
+-- Seen from above (where painted): the rampart's top runs along the
+-- console, its brass line on the console's top edge, repeating every
+-- WALK_W; the texture is WALK_H tall and the line stands LINE over its
+-- foot. The gatehouse stands on it over the portrait, GATEHOUSE_W across
+-- and _H tall, its foot on the row of the portrait's centre (the arch's
+-- ring draws the opening's lower half).
+local CLASSIC_WALK_W, CLASSIC_WALK_H, CLASSIC_WALK_LINE = 233, 116.5, 13.3
+local CLASSIC_GATEHOUSE_W, CLASSIC_GATEHOUSE_H = 399, 199.5
 -- The window's texture is 512 across: a jamb in each outer eighth. A jamb
 -- stands JAMB wide in its pier and laps LAP over the opening.
 -- The window is painted deep, its reveals stepping back into the dark:
@@ -120,8 +128,8 @@ local CLASSIC_PILASTER_W = 14
 local CLASSIC_COLUMNS = 5
 local CLASSIC_FILES = {
 	stone = { tile = "ClassicStone", tileW = 256, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, course = "ClassicStoneCourse",
-		gate = "ClassicStoneGate", window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster",
-		panel = "ClassicStonePanel" },
+		window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster", panel = "ClassicStonePanel",
+		walkway = "ClassicStoneWalkway", gatehouse = "ClassicStoneGatehouse" },
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
 -- How far either side of centre the medallion's shoulders reach.
@@ -770,6 +778,8 @@ function Console:BuildArt(frame)
 	end
 
 	local edge = layer(files.edge, -5)
+	-- The walkway carries its own line.
+	if files.walkway then edge:Hide() end
 	edge:SetHeight(EDGE_H * ART_SCALE)
 	edge:SetPoint("TOPLEFT", 0, EDGE_TOP * ART_SCALE)
 	edge:SetPoint("TOPRIGHT", 0, EDGE_TOP * ART_SCALE)
@@ -863,6 +873,24 @@ function Console:BuildArt(frame)
 		self.wells = self.bays
 	end
 
+	if files.walkway then
+		local walk = layer(nil, -2)
+		walk:SetTexture(UI.MEDIA .. "Textures\\" .. files.walkway, "REPEAT", "CLAMP")
+		walk:SetHeight(CLASSIC_WALK_H)
+		walk:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -CLASSIC_WALK_LINE)
+		walk:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -CLASSIC_WALK_LINE)
+		local function run()
+			local width = frame:GetWidth()
+			if width and width > 0 then walk:SetTexCoord(0, width / CLASSIC_WALK_W, 0, 1) end
+		end
+		run()
+		frame:HookScript("OnSizeChanged", run)
+	end
+	if files.gatehouse then
+		local gatehouse = layer(files.gatehouse, -1)
+		gatehouse:SetSize(CLASSIC_GATEHOUSE_W, CLASSIC_GATEHOUSE_H)
+		gatehouse:SetPoint("BOTTOM", frame, "TOP", 0, (MEDALLION_LINE - files.centre) * MEDALLION_SCALE)
+	end
 	if files.gate then
 		for i = 1, 2 do
 			local gate = layer(files.gate, -4)
