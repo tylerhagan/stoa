@@ -171,7 +171,11 @@ function ChatLook:Font()
 	local file, _, flags = base and base.GetFont and base:GetFont()
 	if not file then return end
 	for _, frame in ipairs(chatFrames()) do
-		local _, size = frame:GetFont()
+		-- The size the game keeps for the window (its tab's Font Size),
+		-- not Prat's smaller one.
+		local id = frame.GetID and frame:GetID()
+		local size = id and GetChatWindowInfo and select(2, GetChatWindowInfo(id))
+		if type(size) ~= "number" or size <= 0 then size = select(2, frame:GetFont()) end
 		if size then frame:SetFont(file, size, flags or "") end
 	end
 end
