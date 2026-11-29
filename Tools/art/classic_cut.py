@@ -421,21 +421,18 @@ def pilaster(wall):
                            for top, bottom, high in PILASTER_ROWS], 0)
 
 
-# Seen from above and in front (horizontals level, tops foreshortened):
+# Seen nearly straight on, from a little above (horizontals level):
 #   classic-<wall>-walkway.png   the rampart's top: the front lip with its
 #       brass line, the walkway, the far parapet and merlons. WALK_COLS are
 #       four merlon periods from a crenel's middle; the cut is blended over
 #       BLEND columns so it repeats. WALK_ROWS run from the merlons' tops to
 #       the lip's foot; WALK_LINE is the brass line's row.
 #   classic-<wall>-gatehouse.png the gatehouse over the portrait, kept down
-#       to its opening's centre row (GATE_CENTRE), where the console's top
-#       line runs; the arch's ring draws the opening's lower half.
-WALK_COLS, WALK_ROWS, WALK_LINE, BLEND = (562, 1960), (186, 630), 550, 48
-GATE_ROWS, GATE_CENTRE = (63, 667), 667
-# Seen from a little lower than painted: everything over the gate's brass
-# band (the parapet, the turrets' tops) is pressed to GATE_FLAT of its
-# height; the gate's ring below keeps its shape round the portrait.
-GATE_BAND, GATE_FLAT = 345, 0.5
+#       to its opening's centre row (GATE_ROWS' last), where the console's
+#       top line runs; the arch's ring draws the opening's lower half.
+WALK_COLS, WALK_ROWS, WALK_LINE, BLEND = (412, 1498), (289, 392), 381, 48
+# GATE_COLS are centred on the opening.
+GATE_COLS, GATE_ROWS = (12, 1428), (262, 599)
 FEATURE_W, FEATURE_H = 512, 256
 
 
@@ -471,14 +468,10 @@ def gatehouse(wall):
     if im is None:
         return None
     im = magenta_clear(im)
+    left, right = GATE_COLS
     top, bottom = GATE_ROWS
-    scale = FEATURE_W / im.width
-    upper = im.crop((0, top, im.width, GATE_BAND))
-    lower = im.crop((0, GATE_BAND, im.width, bottom))
-    small = np.concatenate([
-        shrink(upper, (FEATURE_W, round(upper.height * scale * GATE_FLAT)), "gatehouse"),
-        shrink(lower, (FEATURE_W, round(lower.height * scale)), "gatehouse"),
-    ], 0)
+    piece = im.crop((left, top, right, bottom))
+    small = shrink(piece, (FEATURE_W, round(piece.height * FEATURE_W / piece.width)), "gatehouse")
     print("%s: gatehouse %d texels high" % (wall, small.shape[0]))
     return bottom_canvas(small)
 

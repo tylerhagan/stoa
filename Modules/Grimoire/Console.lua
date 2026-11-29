@@ -112,9 +112,8 @@ local CLASSIC_GATE_W, CLASSIC_GATE_H, CLASSIC_GATE_SINK = 310, 62, 3
 -- foot. The gatehouse stands on it over the portrait, GATEHOUSE_W across
 -- and _H tall, its foot on the row of the portrait's centre (the arch's
 -- ring draws the opening's lower half).
--- FLAT presses it to a lower angle than painted, so it takes less screen.
-local CLASSIC_WALK_W, CLASSIC_WALK_H, CLASSIC_WALK_LINE, CLASSIC_WALK_FLAT = 233, 116.5, 13.3, 0.55
-local CLASSIC_GATEHOUSE_W, CLASSIC_GATEHOUSE_H = 399, 199.5
+local CLASSIC_WALK_W, CLASSIC_WALK_H, CLASSIC_WALK_LINE = 233, 116.5, 2.4
+local CLASSIC_GATEHOUSE_W, CLASSIC_GATEHOUSE_H = 364.5, 182.3
 -- The window's texture is 512 across: a jamb in each outer eighth. A jamb
 -- stands JAMB wide in its pier and laps LAP over the opening.
 -- The window is painted deep, its reveals stepping back into the dark:
@@ -877,9 +876,9 @@ function Console:BuildArt(frame)
 	if files.walkway then
 		local walk = layer(nil, -2)
 		walk:SetTexture(UI.MEDIA .. "Textures\\" .. files.walkway, "REPEAT", "CLAMP")
-		walk:SetHeight(CLASSIC_WALK_H * CLASSIC_WALK_FLAT)
-		walk:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -CLASSIC_WALK_LINE * CLASSIC_WALK_FLAT)
-		walk:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -CLASSIC_WALK_LINE * CLASSIC_WALK_FLAT)
+		walk:SetHeight(CLASSIC_WALK_H)
+		walk:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -CLASSIC_WALK_LINE)
+		walk:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -CLASSIC_WALK_LINE)
 		local function run()
 			local width = frame:GetWidth()
 			if width and width > 0 then walk:SetTexCoord(0, width / CLASSIC_WALK_W, 0, 1) end
