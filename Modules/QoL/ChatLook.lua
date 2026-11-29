@@ -23,7 +23,9 @@ local ChatLook = Stoa:NewModule("ChatLook", {
 local RAIL_WIDTH = 22
 local RAIL_GAP = 6
 -- Classic's niche round the column, and the stone boss under each button.
-local NICHE_PAD, BOSS_SIZE = 6, 24
+-- The niche stands as tall as the chat's recess: the chat sits NICHE_RISE
+-- inside it (Housing's CLASSIC_CHAT_PAD).
+local NICHE_PAD, NICHE_RISE, BOSS_SIZE = 6, 14, 24
 local LINE_SPACE = 3
 local INPUT_HEIGHT = 22
 
@@ -118,8 +120,8 @@ function ChatLook:PlaceRail()
 				niche:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
 			end
 		end
-		niche:SetPoint("TOPLEFT", rail, "TOPLEFT", -NICHE_PAD, NICHE_PAD)
-		niche:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", NICHE_PAD, -NICHE_PAD)
+		niche:SetPoint("TOPLEFT", rail, "TOPLEFT", -NICHE_PAD, NICHE_RISE)
+		niche:SetPoint("BOTTOMRIGHT", rail, "BOTTOMRIGHT", NICHE_PAD, -NICHE_RISE)
 		rail.stoaNiche = niche
 		rail.stoaBosses = {}
 	end
