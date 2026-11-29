@@ -124,6 +124,9 @@ local CLASSIC_JAMB, CLASSIC_JAMB_LAP, CLASSIC_WINDOW_TOP = 12, 10, -5
 -- under the cornice to the plinth and pads its content a little more.
 local CLASSIC_PANEL_SLICE, CLASSIC_PANEL_TOP, CLASSIC_PANEL_BOTTOM, CLASSIC_PANEL_PAD = 15, -11, 8, 16
 local CLASSIC_PILASTER_W = 14
+-- A gap between bays this much wider than its pier is built up: a blind
+-- panel with a pilaster each side, so no stretch of wall stands bare.
+local CLASSIC_FILL_MIN, CLASSIC_FILLERS, CLASSIC_PILASTERS = 40, 4, 9
 -- The most page columns the right side holds (the slots and This week).
 local CLASSIC_COLUMNS = 5
 local CLASSIC_FILES = {
@@ -652,27 +655,45 @@ function Console:PlaceBays(zones)
 		first.left = math.max(first.left, CLASSIC_END + (first.window and CLASSIC_JAMB or 0))
 		last.right = math.min(last.right, width - CLASSIC_END - (last.window and CLASSIC_JAMB or 0))
 	end
-	local stood = 0
+	local stood, filled, fillers = 0, 0, self.fillers or {}
+	local function stand(x)
+		stood = stood + 1
+		local pilaster = pilasters[stood]
+		if pilaster then
+			x = math.floor(x + 0.5)
+			pilaster:ClearAllPoints()
+			pilaster:SetPoint("TOP", self.frame, "TOPLEFT", x, CLASSIC_WINDOW_TOP)
+			pilaster:SetPoint("BOTTOM", self.frame, "BOTTOMLEFT", x, 0)
+			pilaster:Show()
+		end
+	end
 	for n = 2, #rects do
 		local a, b = rects[n - 1], rects[n]
-		local mid = (a.right + b.left) / 2
 		-- A window's jamb is its pier; two windows stand jamb to jamb.
 		local pier = (a.window and CLASSIC_JAMB or 0) + (b.window and CLASSIC_JAMB or 0)
-		if pier == 0 then
-			pier = CLASSIC_PIER
-			stood = stood + 1
-			local pilaster = pilasters[stood]
-			if pilaster then
-				pilaster:ClearAllPoints()
-				pilaster:SetPoint("TOP", self.frame, "TOPLEFT", math.floor(mid + 0.5), CLASSIC_WINDOW_TOP)
-				pilaster:SetPoint("BOTTOM", self.frame, "BOTTOMLEFT", math.floor(mid + 0.5), 0)
-				pilaster:Show()
-			end
+		local plain = pier == 0
+		if plain then pier = CLASSIC_PIER end
+		local filler = fillers[filled + 1]
+		if filler and b.left - a.right >= pier + CLASSIC_FILL_MIN + 2 * CLASSIC_PIER then
+			-- Wide: a blind panel between two pilasters.
+			local from = a.right + (a.window and CLASSIC_JAMB or 0) + CLASSIC_PIER
+			local to = b.left - (b.window and CLASSIC_JAMB or 0) - CLASSIC_PIER
+			stand(from - CLASSIC_PIER / 2)
+			stand(to + CLASSIC_PIER / 2)
+			filled = filled + 1
+			local top, bottom = CLASSIC_BAY_TOP, CLASSIC_BAY_BOTTOM
+			if filler.stoaPanel then top, bottom = CLASSIC_PANEL_TOP, CLASSIC_PANEL_BOTTOM end
+			filler:ClearAllPoints()
+			filler:SetPoint("TOPLEFT", self.frame, "TOPLEFT", math.floor(from + 0.5), top)
+			filler:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", math.floor(to + 0.5), bottom)
+			filler:Show()
+		else
+			local mid = (a.right + b.left) / 2
+			if plain then stand(mid) end
+			a.right, b.left = mid - pier / 2, mid + pier / 2
 		end
-		-- Bays meet at the pier only when they'd crowd it; a wider gap
-		-- stays plain wall, so each bay keeps to its content.
-		if b.left - a.right < pier then a.right, b.left = mid - pier / 2, mid + pier / 2 end
 	end
+	for n = filled + 1, #fillers do fillers[n]:Hide() end
 	for n = stood + 1, #pilasters do pilasters[n]:Hide() end
 	local framed = 0
 	for _, rect in ipairs(rects) do
@@ -849,6 +870,21 @@ function Console:BuildArt(frame)
 			end
 			self.bays[i] = paged(bay)
 		end
+		-- Blind panels for the gaps between bays.
+		self.fillers = {}
+		for i = 1, CLASSIC_FILLERS do
+			local filler = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
+			filler:SetTexture(UI.MEDIA .. "Textures\\" .. (files.panel or "ClassicBay"))
+			filler.stoaPanel = files.panel and true
+			local slice = files.panel and CLASSIC_PANEL_SLICE or 12
+			if filler.SetTextureSliceMargins then
+				filler:SetTextureSliceMargins(slice, slice, slice, slice)
+				if filler.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
+					filler:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+				end
+			end
+			self.fillers[i] = paged(filler)
+		end
 		if files.window then
 			self.windows = {}
 			for i = 1, 1 + CLASSIC_COLUMNS do
@@ -864,7 +900,7 @@ function Console:BuildArt(frame)
 		end
 		if files.pilaster then
 			self.pilasters = {}
-			for i = 1, 3 do
+			for i = 1, CLASSIC_PILASTERS do
 				local pilaster = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
 				pilaster:SetTexture(UI.MEDIA .. "Textures\\" .. files.pilaster)
 				pilaster:SetWidth(CLASSIC_PILASTER_W)
