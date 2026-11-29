@@ -98,6 +98,25 @@ local MEDALLION_SCALE = ART_SCALE
 local CLASSIC_COURSE_W, CLASSIC_COURSE_H = 256, 16
 local CLASSIC_CORNICE_TOP, CLASSIC_PLINTH = -5, 8
 local CLASSIC_BAY_TOP, CLASSIC_BAY_BOTTOM, CLASSIC_BAY_PAD, CLASSIC_PIER = -19, 13, 12, 16
+-- The features that give the wall its levels, where the wall has them
+-- painted (classic_cut.py): a tower at each end, standing the console's
+-- full height and TOWER_RISE over it, so its band meets the trim line; the
+-- gatehouse parapet over health and mana, a turret at each end, in two
+-- mirrored halves that meet behind the arch; a window round At a glance
+-- and each page (jambs in the piers, an arched head under the trim line, a
+-- sill on the plinth); and a pilaster on each pier between two plain bays.
+-- The pages stand clear of the towers (PageInset).
+local CLASSIC_TOWER_W, CLASSIC_TOWER_RISE, CLASSIC_TOWER_INSET = 40, 60, 24
+local CLASSIC_GATE_W, CLASSIC_GATE_H, CLASSIC_GATE_SINK = 310, 62, 3
+-- The window's texture is 512 across: a jamb in each outer eighth. A jamb
+-- stands JAMB wide in its pier and laps LAP over the opening.
+local CLASSIC_JAMB, CLASSIC_JAMB_LAP, CLASSIC_WINDOW_TOP, CLASSIC_WINDOW_FILL_TOP, CLASSIC_WINDOW_FILL_BOTTOM = 12, 1.5, -5, -8, 4
+local CLASSIC_PILASTER_W = 14
+local CLASSIC_FILES = {
+	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, post = "ClassicStonePost", course = "ClassicStoneCourse",
+		tower = "ClassicStoneTower", gate = "ClassicStoneGate", window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster" },
+	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
+}
 -- How far either side of centre the medallion's shoulders reach.
 local FOLD_SECONDS = 0.3
 local MAX_NOTES = 4
@@ -210,7 +229,10 @@ end
 
 -- Where the pages start: below the leather's gold top border when it's on.
 function Console:PageInset()
-	if self:Art() then return Stoa.space.xxl, -26, 20 end
+	if self:Art() then
+		local files = UI.classic() and CLASSIC_FILES[UI.classicWall()]
+		return Stoa.space.xxl + (files and files.tower and CLASSIC_TOWER_INSET or 0), -26, 20
+	end
 	return Stoa.space.xxl, -Stoa.space.xl, 20
 end
 
@@ -592,27 +614,78 @@ end
 -- Neighbours grow towards each other until a pier of bare wall, PIER wide,
 -- is all that stands between them.
 function Console:PlaceBays(zones)
-	local rects = {}
-	for i, bay in ipairs(self.bays) do
-		local zone = zones[i]
+	-- Chat and the bars are plain bays; At a glance and each page column
+	-- (the whole right side where the columns aren't known) are windows.
+	local spans = { zones[1] or false, zones[2] or false, zones[3] or false }
+	local columns = self.columnSpans
+	if zones[4] and columns and #columns > 0 then
+		for n = 1, math.min(3, #columns) do spans[3 + n] = columns[n] end
+	else
+		spans[4] = zones[4] or false
+	end
+	local windows, pilasters = self.windows, self.pilasters or {}
+	local rects, used = {}, {}
+	for i, zone in ipairs(spans) do
 		if zone and zone[2] - zone[1] > 40 then
-			rects[#rects + 1] = { bay = bay, left = zone[1] - CLASSIC_BAY_PAD, right = zone[2] + CLASSIC_BAY_PAD }
-		else
-			bay:Hide()
+			rects[#rects + 1] = { bay = self.bays[i], window = windows and i ~= 1 and i ~= 3, left = zone[1] - CLASSIC_BAY_PAD, right = zone[2] + CLASSIC_BAY_PAD }
 		end
 	end
 	table.sort(rects, function(a, b) return a.left < b.left end)
+	-- The ends stop at the towers.
+	local width = Stoa:PlainNumber(self.frame:GetWidth())
+	if width and self.windows and #rects > 0 then
+		local first, last = rects[1], rects[#rects]
+		first.left = math.max(first.left, CLASSIC_TOWER_W + (first.window and CLASSIC_JAMB or 4))
+		last.right = math.min(last.right, width - CLASSIC_TOWER_W - (last.window and CLASSIC_JAMB or 4))
+	end
+	local stood = 0
 	for n = 2, #rects do
 		local a, b = rects[n - 1], rects[n]
 		local mid = (a.right + b.left) / 2
-		a.right, b.left = mid - CLASSIC_PIER / 2, mid + CLASSIC_PIER / 2
+		-- A window's jamb is its pier; two windows stand jamb to jamb.
+		local pier = (a.window and CLASSIC_JAMB or 0) + (b.window and CLASSIC_JAMB or 0)
+		if pier == 0 then
+			pier = CLASSIC_PIER
+			stood = stood + 1
+			local pilaster = pilasters[stood]
+			if pilaster then
+				pilaster:ClearAllPoints()
+				pilaster:SetPoint("TOP", self.frame, "TOPLEFT", math.floor(mid + 0.5), CLASSIC_WINDOW_TOP)
+				pilaster:SetPoint("BOTTOM", self.frame, "BOTTOMLEFT", math.floor(mid + 0.5), 0)
+				pilaster:Show()
+			end
+		end
+		a.right, b.left = mid - pier / 2, mid + pier / 2
 	end
+	for n = stood + 1, #pilasters do pilasters[n]:Hide() end
+	local framed = 0
 	for _, rect in ipairs(rects) do
 		local bay = rect.bay
+		local left, right = math.floor(rect.left + 0.5), math.floor(rect.right + 0.5)
+		used[bay] = true
 		bay:ClearAllPoints()
-		bay:SetPoint("TOPLEFT", self.frame, "TOPLEFT", math.floor(rect.left + 0.5), CLASSIC_BAY_TOP)
-		bay:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", math.floor(rect.right + 0.5), CLASSIC_BAY_BOTTOM)
+		bay:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, rect.window and CLASSIC_WINDOW_FILL_TOP or CLASSIC_BAY_TOP)
+		bay:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", right, rect.window and CLASSIC_WINDOW_FILL_BOTTOM or CLASSIC_BAY_BOTTOM)
 		bay:Show()
+		if rect.window then
+			framed = framed + 1
+			local parts = windows[framed]
+			if parts then
+				local edges = { left - CLASSIC_JAMB, left + CLASSIC_JAMB_LAP, right - CLASSIC_JAMB_LAP, right + CLASSIC_JAMB }
+				for n, part in ipairs(parts) do
+					part:ClearAllPoints()
+					part:SetPoint("TOPLEFT", self.frame, "TOPLEFT", edges[n], CLASSIC_WINDOW_TOP)
+					part:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", edges[n + 1], 0)
+					part:Show()
+				end
+			end
+		end
+	end
+	for _, bay in ipairs(self.bays) do
+		if not used[bay] then bay:Hide() end
+	end
+	for n = framed + 1, windows and #windows or 0 do
+		for _, part in ipairs(windows[n]) do part:Hide() end
 	end
 end
 
@@ -635,10 +708,6 @@ end
 -- console, clear of the chat tabs, which start at the page inset.
 local CLASSIC_ARCH_W = 512
 local CLASSIC_POST, CLASSIC_POST_SINK = 32, 3
-local CLASSIC_FILES = {
-	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, post = "ClassicStonePost", course = "ClassicStoneCourse" },
-	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
-}
 local LEATHER_FILES = { tile = "ConsoleLeather", edge = "ConsoleEdge", edgeLines = "ConsoleEdgeLines", medallion = "ConsoleMedallion", medallionLines = "ConsoleMedallionLines" }
 
 function Console:BuildArt(frame)
@@ -736,7 +805,13 @@ function Console:BuildArt(frame)
 			Stoa:On(event, run)
 		end
 		self.bays = {}
-		for i = 1, 4 do
+		local function paged(tex)
+			tex:Hide()
+			self:AddPage(tex)
+			return tex
+		end
+		-- Chat, At a glance, the bars, and up to three page columns.
+		for i = 1, 6 do
 			local bay = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
 			bay:SetTexture(UI.MEDIA .. "Textures\\ClassicBay")
 			if bay.SetTextureSliceMargins then
@@ -745,15 +820,55 @@ function Console:BuildArt(frame)
 					bay:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
 				end
 			end
-			bay:Hide()
-			self:AddPage(bay)
-			self.bays[i] = bay
+			self.bays[i] = paged(bay)
+		end
+		if files.window then
+			self.windows = {}
+			for i = 1, 4 do
+				local parts = {}
+				for n, from in ipairs({ 0, 0.125, 0.875 }) do
+					local part = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
+					part:SetTexture(UI.MEDIA .. "Textures\\" .. files.window)
+					part:SetTexCoord(from, n == 2 and 0.875 or from + 0.125, 0, 1)
+					parts[n] = paged(part)
+				end
+				self.windows[i] = parts
+			end
+		end
+		if files.pilaster then
+			self.pilasters = {}
+			for i = 1, 3 do
+				local pilaster = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
+				pilaster:SetTexture(UI.MEDIA .. "Textures\\" .. files.pilaster)
+				pilaster:SetWidth(CLASSIC_PILASTER_W)
+				self.pilasters[i] = paged(pilaster)
+			end
 		end
 		-- Placed with Matte's wells (PlaceDividers).
 		self.wells = self.bays
 	end
 
-	if files.post then
+	if files.gate then
+		for i = 1, 2 do
+			local gate = layer(files.gate, -4)
+			gate:SetSize(CLASSIC_GATE_W, CLASSIC_GATE_H)
+			-- Each half's clean end at the centre, its turret outermost.
+			if i == 1 then
+				gate:SetPoint("BOTTOMRIGHT", frame, "TOP", 0, -CLASSIC_GATE_SINK)
+			else
+				gate:SetPoint("BOTTOMLEFT", frame, "TOP", 0, -CLASSIC_GATE_SINK)
+				gate:SetTexCoord(1, 0, 0, 1)
+			end
+		end
+	end
+
+	if files.tower then
+		for i = 1, 2 do
+			local tower = layer(files.tower, -2)
+			tower:SetSize(CLASSIC_TOWER_W, ART_HEIGHT + CLASSIC_TOWER_RISE)
+			tower:SetPoint(i == 1 and "BOTTOMLEFT" or "BOTTOMRIGHT")
+		end
+	elseif files.post then
 		for i = 1, 2 do
 			local post = layer(files.post, -2)
 			post:SetSize(CLASSIC_POST, CLASSIC_POST)

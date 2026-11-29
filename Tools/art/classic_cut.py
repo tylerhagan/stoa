@@ -28,7 +28,7 @@ import os
 import sys
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 OUT = sys.argv[1] if len(sys.argv) > 1 else "Media/Textures"
 SOURCE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "source")
@@ -229,6 +229,116 @@ def bay():
     return a
 
 
+# The features that give the wall its levels (stone so far): painted
+# straight-on, as dark as the wall, so they are cut as they are.
+#   classic-<wall>-tower.png     the tower at each end of the console
+#   classic-<wall>-gate.png      the left half of the gatehouse parapet with
+#                                its turret, over health and mana
+#   classic-<wall>-window.png    the window round At a glance and each page
+#   classic-<wall>-pilaster.png  the pilaster on a pier between plain bays
+# Each painting brought to the wall's darkness.
+FEATURE_SHADE = {"tower": 0.95, "gate": 0.76, "window": 0.7, "pilaster": 0.8}
+
+
+def source(wall, part):
+    path = os.path.join(SOURCE, "classic-%s-%s.png" % (wall, part))
+    return Image.open(path).convert("RGBA") if os.path.exists(path) else None
+
+
+def cut_out(im, ground):
+    """A piece painted on a plain ground. `ground(mean, rough)` is true
+    where the picture is the piece: by its tone, or by its stone's grain
+    against the ground's flatness (both over a few pixels)."""
+    lum = np.asarray(im.convert("L")).astype(float)
+
+    def box(v, r=4):
+        for axis in (0, 1):
+            c = np.cumsum(np.pad(v, [(r + 1, r) if n == axis else (0, 0) for n in (0, 1)], mode="edge"), axis)
+            v = (np.take(c, range(2 * r + 1, c.shape[axis]), axis) - np.take(c, range(0, c.shape[axis] - 2 * r - 1), axis)) / (2 * r + 1)
+        return v
+
+    mean = box(lum)
+    rough = np.sqrt(np.maximum(box(lum ** 2) - mean ** 2, 0))
+    busy = ground(mean, rough).astype(np.uint8) * 255
+    mask = Image.fromarray(busy).filter(ImageFilter.MaxFilter(9))
+    mask.paste(0, (0, 0, mask.width, 6))
+    mask.paste(0, (0, mask.height - 6, mask.width, mask.height))
+    mask.paste(0, (0, 0, 6, mask.height))
+    mask.paste(0, (mask.width - 6, 0, mask.width, mask.height))
+    for corner in ((0, 0), (im.width - 1, 0), (0, im.height - 1), (im.width - 1, im.height - 1)):
+        ImageDraw.floodfill(mask, corner, 128)
+    alpha = Image.fromarray(np.where(np.asarray(mask) == 128, 0, 255).astype(np.uint8))
+    alpha = alpha.filter(ImageFilter.MinFilter(13)).filter(ImageFilter.GaussianBlur(0.8))
+    out = im.copy()
+    out.putalpha(alpha)
+    return out.crop(alpha.point(lambda v: 255 if v > 128 else 0).getbbox())
+
+
+def shrink(im, size, part):
+    """Premultiplied, so the clear ground doesn't bleed in, and back."""
+    a = np.asarray(im).astype(float)
+    a[..., :3] *= a[..., 3:] / 255
+    small = np.asarray(Image.fromarray(a.astype(np.uint8), "RGBA").resize(size, Image.LANCZOS)).astype(float)
+    al = small[..., 3:]
+    small[..., :3] = np.where(al > 0, small[..., :3] * 255 / np.maximum(al, 1), 0) * FEATURE_SHADE[part]
+    return small
+
+
+def tower(wall):
+    im = source(wall, "tower")
+    if im is None:
+        return None
+    piece = cut_out(im, lambda mean, rough: mean < 76)
+    print("%s: tower %dx%d" % (wall, piece.width, piece.height))
+    return shrink(piece, (128, 512), "tower")
+
+
+GATE_FOOT = 0.775   # the piece is kept down to the joint under its top course
+
+
+def gate(wall):
+    im = source(wall, "gate")
+    if im is None:
+        return None
+    piece = cut_out(im, lambda mean, rough: (rough > 3.5) | (abs(mean - 57.5) > 7))
+    piece = piece.crop((0, 0, piece.width, round(piece.height * GATE_FOOT)))
+    print("%s: gate %dx%d" % (wall, piece.width, piece.height))
+    return shrink(piece, (512, 128), "gate")
+
+
+# The window, in three runs across (left jamb, the head between, right
+# jamb: the console stretches the middle) and three down (the arched head,
+# the jambs, the sill), each brought to its share of the texture.
+WINDOW_COLS = ((50, 180, 64), (180, 1594, 384), (1594, 1724, 64))
+WINDOW_ROWS = ((5, 264, 34), (264, 763, 210), (763, 852, 12))
+
+
+def window(wall):
+    im = source(wall, "window")
+    if im is None:
+        return None
+    rows = []
+    for top, bottom, high in WINDOW_ROWS:
+        rows.append(np.concatenate([shrink(im.crop((left, top, right, bottom)), (wide, high), "window")
+                                    for left, right, wide in WINDOW_COLS], 1))
+    return np.concatenate(rows, 0)
+
+
+# The pilaster's capital and base keep their shape; the shaft takes up
+# the console's height.
+PILASTER_ROWS = ((0, 150, 11), (150, 1625, 236), (1625, None, 9))
+
+
+def pilaster(wall):
+    im = source(wall, "pilaster")
+    if im is None:
+        return None
+    alpha = im.split()[3]
+    im = im.crop(alpha.point(lambda v: 255 if v > 128 else 0).getbbox())
+    return np.concatenate([shrink(im.crop((0, top, im.width, bottom or im.height)), (32, high), "pilaster")
+                           for top, bottom, high in PILASTER_ROWS], 0)
+
+
 def main():
     save(bay(), "ClassicBay")
     for wall, spec in WALLS.items():
@@ -242,6 +352,10 @@ def main():
         block = post(wall)
         if block is not None:
             save(block, "Classic" + name + "Post")
+        for part, cut in (("Tower", tower), ("Gate", gate), ("Window", window), ("Pilaster", pilaster)):
+            piece = cut(wall)
+            if piece is not None:
+                save(piece, "Classic" + name + part)
         print("%s: arch centre row %.1f" % (wall, centre))
 
 
