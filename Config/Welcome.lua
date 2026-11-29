@@ -479,6 +479,12 @@ local function lookPreview(parent, kind)
 		grain:SetAlpha(0.07)
 		rim:SetHeight(1)
 		rim:SetColorTexture(1, 1, 1, 0.2)
+	elseif kind == "classic" then
+		-- The wall this character would get: stone, or timber for the Horde.
+		hide:SetTexture(UI.MEDIA .. "Textures\\" .. (UI.classicWall() == "timber" and "ClassicTimber" or "ClassicStone"))
+		hide:SetTexCoord(0, 0.6, 0, 0.18)
+		rim:SetHeight(1)
+		rim:SetColorTexture(palette.accent[1], palette.accent[2], palette.accent[3], 0.55)
 	else
 		hide:SetTexture(UI.MEDIA .. "Textures\\ConsoleLeather")
 		hide:SetTexCoord(0.2, 0.39, 0.3, 0.37)
@@ -506,9 +512,12 @@ local function lookPreview(parent, kind)
 		disc:SetColorTexture(0.16, 0.24, 0.34, 1)
 	else
 		local seat
-		for i, file in ipairs({ "ConsoleMedallion", "ConsoleMedallionLines" }) do
+		local classic = kind == "classic"
+		local arch = classic and (UI.classicWall() == "timber" and "ClassicTimberArch" or "ClassicStoneArch")
+		for i, file in ipairs(classic and { arch, "ClassicArchLines" } or { "ConsoleMedallion", "ConsoleMedallionLines" }) do
 			local art = console:CreateTexture(nil, "ARTWORK", nil, i)
-			art:SetSize(136, 68)
+			-- Classic's arch stone is half the medallion's width.
+			art:SetSize(classic and i == 1 and 68 or 136, 68)
 			art:SetPoint("CENTER", console, "TOP", 0, -1)
 			art:SetTexture(UI.MEDIA .. "Textures\\" .. file)
 			if i == 2 then art:SetVertexColor(palette.accent[1], palette.accent[2], palette.accent[3], 1) end
@@ -565,6 +574,7 @@ local MATERIALS = {
 	{ "leather", "Leather", "Tooled leather and brass, warm round corners." },
 	{ "matte", "Matte black", "Moulded black hardware, sharp corners." },
 	{ "slate", "Slate", "Flat and modern: rounded cards, one sans." },
+	{ "classic", "Classic", "A carved wall and an arch, the game's own letters." },
 }
 -- The previews are drawn for a half-width card and scaled into a third.
 local PREVIEW_W = 290
@@ -595,7 +605,7 @@ materialCards = function(self, step, top, picked)
 				if halo and halo.shapeBySlate and halo.shape == "line" then halo.shape = "arcs" end
 				if halo then halo.shapeBySlate = nil end
 			end
-			if entry[1] == "leather" and (Stoa.db.theme == "Matte" or Stoa.db.theme == "Ice" or Stoa.db.theme == "Ember") then Stoa:SetTheme("Bone") end
+			if (entry[1] == "leather" or entry[1] == "classic") and (Stoa.db.theme == "Matte" or Stoa.db.theme == "Ice" or Stoa.db.theme == "Ember") then Stoa:SetTheme("Bone") end
 			if picked then picked(entry[1]) end
 			self:Refresh()
 		end)
@@ -1476,7 +1486,7 @@ function Welcome:Summary()
 	end
 	add("Look", Stoa.db.material == "matte" and "Matte black" or Stoa.db.material == "slate" and "Slate" or "Leather")
 	add("Theme", themeWord(Stoa.db.theme or "Bone"))
-	if (Stoa.db.material or "leather") == "leather" then add("Ornament", Stoa.db.ornament == "painted" and "Painted" or "Plain") end
+	if (Stoa.db.material or "leather") == "leather" or Stoa.db.material == "classic" then add("Ornament", Stoa.db.ornament == "painted" and "Painted" or "Plain") end
 	add("Colour vision", VISION_WORDS[Stoa.db.vision or "Standard"] or "Standard")
 	local choice = combatChoice()
 	add("In combat", choice == "fold" and ("Fold, " .. (Stoa.db.calm or "5") .. " s" .. (Stoa.db.calmGroup ~= false and ", waits for group" or ""))
@@ -1546,7 +1556,8 @@ function Welcome:Refresh()
 	elseif current == "look" then
 		local matte = Stoa.db.material == "matte"
 		local slate = Stoa.db.material == "slate"
-		choose(self.materialCards, matte and "matte" or slate and "slate" or "leather")
+		local classic = Stoa.db.material == "classic"
+		choose(self.materialCards, matte and "matte" or slate and "slate" or classic and "classic" or "leather")
 		choose(self.themeButtons, Stoa.db.theme)
 		-- Slate has neither ornament nor grain.
 		self.finishLabel:SetText(matte and "GRAIN" or "ORNAMENT")

@@ -69,10 +69,14 @@ if os.environ.get("SIM_EXTRA"):  # a scratch Lua file run after the toc, to try 
 for f in files:
     loader(open(os.path.join(ROOT, f), encoding="utf-8").read(), f, ns)
 
-# STOA_SIM_SETUP=slim, minimal, matte, matteslim, slate, slatecompact, slateline, slatenumbers, slaterail, leatherline, slateslim, matteminimal or pages (the level 60 slot pages) starts the run on that console setting (as a
+# STOA_SIM_SETUP=slim, minimal, classic, classictimber, matte, matteslim, slate, slatecompact, slateline, slatenumbers, slaterail, leatherline, slateslim, matteminimal or pages (the level 60 slot pages) starts the run on that console setting (as a
 # saved account would), so those builds are exercised too.
 if os.environ.get("STOA_SIM_SETUP") == "slim":
     lua.execute("StoaDB = { modules = { Grimoire = { slim = true } } }")
+elif os.environ.get("STOA_SIM_SETUP") == "classic":
+    lua.execute("StoaDB = { material = 'classic' }")
+elif os.environ.get("STOA_SIM_SETUP") == "classictimber":
+    lua.execute("StoaDB = { material = 'classic', classicWall = 'timber', ornament = 'painted' }")
 elif os.environ.get("STOA_SIM_SETUP") == "matte":
     lua.execute("StoaDB = { theme = 'Matte', material = 'matte', grain = 'satin', modules = { Halo = { arcStyle = 'visor' } } }")
 elif os.environ.get("STOA_SIM_SETUP") == "slate":
@@ -513,8 +517,8 @@ do
 		Stoa.daylight = nil
 		console.previewHour = 1
 		console:UpdateDaylight()
-		-- Only Leather has gold for the sky to light.
-		local leather = (Stoa.db.material or "leather") == "leather"
+		-- Only Leather and Classic have trim for the sky to light.
+		local leather = (Stoa.db.material or "leather") == "leather" or Stoa.db.material == "classic"
 		if leather and not (Stoa.daylight and Stoa.daylight.mix > 0.3) then SIM_ERRORS[#SIM_ERRORS + 1] = "Daylight: preview hour not shown" end
 		if not leather and Stoa.daylight then SIM_ERRORS[#SIM_ERRORS + 1] = "Daylight: lit outside Leather" end
 		console.previewHour = nil

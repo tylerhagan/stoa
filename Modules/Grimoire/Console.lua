@@ -588,26 +588,48 @@ end
 -- Lays the leather along the console: the tile repeating edge to edge
 -- (not stretched, so the grain keeps its size), the gold edge on top and
 -- the medallion over the centre. Gold layers take the theme accent.
+-- Classic: the same pieces cut for the heritage wall (Tools/art/
+-- classic_parts.py): a smaller tile of stone or timber, its moulding along
+-- the top, and the arch over the portrait, half the medallion's width with
+-- the trim's long line on its own texture. Timber's trim is iron, not the
+-- theme's gold.
+local CLASSIC_TILE_W, CLASSIC_TILE_H, CLASSIC_ARCH_W = 512, 256, 512
+local CLASSIC_FILES = {
+	stone = { tile = "ClassicStone", edge = "ClassicStoneEdge", edgeLines = "ClassicEdgeLines", medallion = "ClassicStoneArch", medallionLines = "ClassicArchLines" },
+	timber = { tile = "ClassicTimber", edge = "ClassicTimberEdge", edgeLines = "ClassicEdgeLines", medallion = "ClassicTimberArch", medallionLines = "ClassicArchLines", iron = true },
+}
+local LEATHER_FILES = { tile = "ConsoleLeather", edge = "ConsoleEdge", edgeLines = "ConsoleEdgeLines", medallion = "ConsoleMedallion", medallionLines = "ConsoleMedallionLines" }
+Console.IRON = { 0.62, 0.64, 0.67, 1 }
+
 function Console:BuildArt(frame)
 	local parts = {}
+	local classic = UI.classic()
+	local files = classic and CLASSIC_FILES[UI.classicWall()] or LEATHER_FILES
+	local tileW, tileH = classic and CLASSIC_TILE_W or LEATHER_W, classic and CLASSIC_TILE_H or LEATHER_H
 	local function layer(file, sublevel)
 		local tex = frame:CreateTexture(nil, "BACKGROUND", nil, sublevel)
-		tex:SetTexture(UI.MEDIA .. "Textures\\Console" .. file)
+		tex:SetTexture(UI.MEDIA .. "Textures\\" .. file)
 		parts[#parts + 1] = tex
 		return tex
 	end
-	local function gold(base, file, sublevel)
+	local function gold(base, file, sublevel, width)
 		local lines = layer(file, sublevel)
-		lines:SetAllPoints(base)
-		-- Painted by PaintDaylit: the theme's gold, lit from above.
+		if width then
+			lines:SetSize(width, base:GetHeight())
+			lines:SetPoint("TOP", base, "TOP")
+		else
+			lines:SetAllPoints(base)
+		end
+		-- Painted by PaintDaylit: the theme's gold, lit from above (or
+		-- Classic timber's iron).
 		self.daylitParts = self.daylitParts or {}
-		local part = { region = lines, vertex = true }
+		local part = { region = lines, vertex = true, iron = files.iron }
 		lines.stoaDaylit = part
 		table.insert(self.daylitParts, part)
 	end
 
-	local leather = layer("Leather", -6)
-	leather:SetTexture(UI.MEDIA .. "Textures\\ConsoleLeather", "REPEAT", "REPEAT")
+	local leather = layer(files.tile, -6)
+	leather:SetTexture(UI.MEDIA .. "Textures\\" .. files.tile, "REPEAT", "REPEAT")
 	leather:SetPoint("TOPLEFT", 0, -LEATHER_TOP * ART_SCALE)
 	leather:SetPoint("BOTTOMRIGHT")
 	local function tileLeather()
@@ -622,7 +644,7 @@ function Console:BuildArt(frame)
 		if screenHeight and screenHeight > 0 and scale and scale > 0 then
 			perUnit = scale * screenHeight / 768
 		end
-		leather:SetTexCoord(0, width * perUnit / LEATHER_W, 0, height * perUnit / LEATHER_H)
+		leather:SetTexCoord(0, width * perUnit / tileW, 0, height * perUnit / tileH)
 	end
 	tileLeather()
 	frame:HookScript("OnSizeChanged", tileLeather)
@@ -631,16 +653,17 @@ function Console:BuildArt(frame)
 		Stoa:On(event, tileLeather)
 	end
 
-	local edge = layer("Edge", -5)
+	local edge = layer(files.edge, -5)
 	edge:SetHeight(EDGE_H * ART_SCALE)
 	edge:SetPoint("TOPLEFT", 0, EDGE_TOP * ART_SCALE)
 	edge:SetPoint("TOPRIGHT", 0, EDGE_TOP * ART_SCALE)
-	gold(edge, "EdgeLines", -4)
+	gold(edge, files.edgeLines, -4)
 
-	local medallion = layer("Medallion", -3)
-	medallion:SetSize(MEDALLION_WIDTH * MEDALLION_SCALE, 512 * MEDALLION_SCALE)
+	local medallion = layer(files.medallion, -3)
+	local width = classic and CLASSIC_ARCH_W or MEDALLION_WIDTH
+	medallion:SetSize(width * MEDALLION_SCALE, 512 * MEDALLION_SCALE)
 	medallion:SetPoint("TOP", frame, "TOP", 0, MEDALLION_LINE * MEDALLION_SCALE)
-	gold(medallion, "MedallionLines", -2)
+	gold(medallion, files.medallionLines, -2, classic and MEDALLION_WIDTH * MEDALLION_SCALE or nil)
 	return parts
 end
 
@@ -3432,6 +3455,8 @@ function Console:PaintDaylitPart(part)
 	local region = part.region
 	local r, g, b, a = Stoa:Color("daylit")
 	local ar, ag, ab, aa = Stoa:Color("accent")
+	-- Iron keeps its own grey under any theme, lit like the gold.
+	if part.iron then ar, ag, ab, aa = unpack(Console.IRON) end
 	local lit = Stoa.daylight and CreateColor and true
 	-- The fold's fade lives in the colour, never in the region's alpha.
 	local fade = region.stoaGoldFade or 1
@@ -3458,8 +3483,9 @@ end
 
 function Console:UpdateDaylight()
 	local light = nil
-	-- The sky lights Leather's gold; Matte black and Slate have none.
-	local leather = Stoa.db and (Stoa.db.material or "leather") == "leather"
+	-- The sky lights Leather's and Classic's trim; Matte black and Slate have none.
+	local material = Stoa.db and (Stoa.db.material or "leather")
+	local leather = material == "leather" or material == "classic"
 	if leather and self.db.daylight ~= false and GetGameTime then
 		local hour, minute = GetGameTime()
 		if self.previewHour then hour, minute = self.previewHour, 0 end

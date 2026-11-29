@@ -148,7 +148,9 @@ end
 function UI.ornate()
 	-- Matte and Slate have no leather or brass: Matte wears its own
 	-- moulded pieces, Slate only flat panels and fine lines.
-	return Stoa.db and Stoa.db.ornament == "painted" and (Stoa.db.material or "leather") == "leather"
+	-- Classic keeps Leather's brass frames for its gold.
+	local material = Stoa.db and Stoa.db.material or "leather"
+	return Stoa.db and Stoa.db.ornament == "painted" and (material == "leather" or material == "classic")
 end
 
 -- Draws a texture exactly where it lies rather than on the nearest pixel,
@@ -1283,6 +1285,24 @@ end
 -- no art of its own.
 function UI.slate()
 	return Stoa.db ~= nil and Stoa.db.material == "slate"
+end
+
+-- The Classic material: the heritage look of Warcraft's own consoles. It
+-- is Leather everywhere but the console, which becomes a carved wall with
+-- the portrait under a raised arch (Console:BuildArt), and the headings,
+-- which take the game's own font (Tokens.lua; no file of ours).
+function UI.classic()
+	return Stoa.db ~= nil and Stoa.db.material == "classic"
+end
+
+-- Classic's wall, "stone" or "timber", with "faction" settled for this
+-- character: timber and iron for the Horde, stone and gold otherwise.
+function UI.classicWall()
+	local wall = Stoa.db and Stoa.db.classicWall or "faction"
+	if wall == "faction" then
+		wall = UnitFactionGroup and UnitFactionGroup("player") == "Horde" and "timber" or "stone"
+	end
+	return wall
 end
 
 -- Leather and Matte: controls and window parts drawn as if tooled into
