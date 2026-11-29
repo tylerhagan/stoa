@@ -926,6 +926,9 @@ function Tally:Refresh()
 			local room = (text and text ~= "") and (self.where:GetStringWidth() or 0) + 8 or 0
 			self.heading:ClearAllPoints()
 			self.heading:SetPoint("TOP", self.page, "TOP", -room / 2, 0)
+			-- The rule (and the rows under it) stay on the page's middle.
+			self.rule:ClearAllPoints()
+			self.rule:SetPoint("TOP", self.heading, "BOTTOM", room / 2, -6)
 		end
 	end
 	for i, row in ipairs(self.rows) do
