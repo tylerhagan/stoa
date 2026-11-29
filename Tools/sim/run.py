@@ -1459,6 +1459,14 @@ do
 	elseif console and console.dividers and console.PlaceDividers then
 		local ok, e = xpcall(function()
 			console:PlaceDividers(3440, 400, 400)
+			if console.bays then
+				-- Classic: bays with piers of wall between, no lines.
+				assert(not console.dividers[3]:IsShown(), "Classic drew a line over a pier")
+				local shown = 0
+				for _, bay in ipairs(console.bays) do if bay:IsShown() then shown = shown + 1 end end
+				assert(shown >= 2, "Classic: only " .. shown .. " console bays")
+				return
+			end
 			assert(console.dividers[3]:IsShown(), "no line between the bars and the pages")
 			assert(console.dividers[2]:IsShown(), "no line before the bars")
 			console:PlaceDividers(3440, 1700, 1700)

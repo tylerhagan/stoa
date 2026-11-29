@@ -230,7 +230,10 @@ local function capped(tab, sublevel, gold)
 	for i = 1, 3 do
 		local tex = tab:CreateTexture(nil, "BACKGROUND", nil, sublevel)
 		tex:SetHeight(size * s)
-		if gold then
+		if gold and UI.classic() then
+			-- Classic's trim is painted, not the theme's: the tabs join it.
+			tex:SetVertexColor(UI.classicTrim())
+		elseif gold then
 			UI.tint(tex, "accent")
 			tex:SetVertexColor(Stoa:Color("accent"))
 		end

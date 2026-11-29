@@ -1295,6 +1295,20 @@ function UI.classic()
 	return Stoa.db ~= nil and Stoa.db.material == "classic"
 end
 
+-- The colour of Classic's painted trim (dull brass on stone, forged iron
+-- on timber), for the few drawn lines that join it, such as the chat tabs.
+function UI.classicTrim()
+	if UI.classicWall() == "timber" then return 0.42, 0.40, 0.38, 1 end
+	return 0.66, 0.58, 0.42, 1
+end
+
+-- The console's trim colour, for drawn lines that join it (the docked
+-- target plaque): the theme's accent, or Classic's painted trim.
+function UI.trimColor()
+	if UI.classic() then return UI.classicTrim() end
+	return Stoa:Color("accent")
+end
+
 -- Classic's wall, "stone" or "timber", with "faction" settled for this
 -- character: timber and iron for the Horde, stone and gold otherwise.
 function UI.classicWall()
@@ -2662,7 +2676,7 @@ function UI.dockPlate(frame, mirror)
 	local function paint()
 		local r, g, b = Stoa:Color("panel")
 		for _, part in ipairs({ dock.body, dock.join, dock.socket }) do part:SetVertexColor(r, g, b, 1) end
-		local dr, dg, db = Stoa:Color("accent")
+		local dr, dg, db = UI.trimColor()
 		local da = 1
 		if UI.matte() then dr, dg, db, da = 1, 1, 1, DOCK_BEVEL_A end
 		for _, part in ipairs({ dock.top, dock.lines, dock.socketLines }) do part:SetVertexColor(dr, dg, db, da) end
@@ -2722,7 +2736,7 @@ function UI.plaqueStep(frame)
 		if matte then
 			part:SetVertexColor(1, 1, 1, DOCK_BEVEL_A)
 		else
-			local r, g, b = Stoa:Color("accent")
+			local r, g, b = UI.trimColor()
 			part:SetVertexColor(r, g, b, STEP_LINE_A)
 			UI.tint(part, "accent", STEP_LINE_A)
 		end
@@ -2852,7 +2866,7 @@ function UI.plaque(frame, coinSide, opts)
 		end
 		if plaque.dock then
 			-- The console's gold; silver for a rare.
-			local dr, dg, db = Stoa:Color("accent")
+			local dr, dg, db = UI.trimColor()
 			local da = 1
 			if rank == "rare" then dr, dg, db = unpack(SILVER) end
 			if UI.matte() then dr, dg, db, da = 1, 1, 1, DOCK_BEVEL_A end

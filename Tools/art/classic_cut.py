@@ -43,11 +43,15 @@ WALLS = {
     # rows: the painting's rows kept (whole courses, joint to joint).
     # line: the arch painting's trim line's rows; clean: a column of the
     # line with no rivet on it.
-    "stone": dict(rows=(0, 885), size=(512, 256), level=56, contrast=0.8,
+    # Dark and sober: a fortress at dusk, not a sunlit castle.
+    "stone": dict(rows=(0, 885), size=(512, 256), level=38, contrast=0.8, colour=0.85,
                   line=(436, 451), clean=120),
-    # Four planks of the painting's seven and a half and both iron bands:
-    # twice the stone's width so the knots repeat less.
-    "timber": dict(rows=(117, 590), size=(1024, 256), level=42, contrast=0.9,
+    # Four planks of the painting's seven and a half, and only the stretch
+    # between its iron bands (cols), laid out and back so it wraps: in game
+    # the bands and their rivets ran under the console's words and bars.
+    # Darker and a little greyer than painted, for the same reason.
+    "timber": dict(rows=(117, 590), cols=(490, 1285), mirror=True, size=(1024, 256),
+                   level=33, contrast=0.85, colour=0.8,
                    line=(470, 497), clean=170),
 }
 
@@ -59,10 +63,17 @@ def save(arr, name):
 def tile(wall, spec):
     im = Image.open(os.path.join(SOURCE, "classic-" + wall + ".png")).convert("RGB")
     w, h = spec["size"]
-    im = im.crop((0, spec["rows"][0], im.width, spec["rows"][1])).resize((w, h), Image.LANCZOS)
+    left, right = spec.get("cols", (0, im.width))
+    half = w // 2 if spec.get("mirror") else w
+    im = im.crop((left, spec["rows"][0], right, spec["rows"][1])).resize((half, h), Image.LANCZOS)
     a = np.asarray(im).astype(float)
+    if spec.get("mirror"):
+        a = np.concatenate([a, a[:, ::-1]], 1)
     mean = a.mean()
     a = (a - mean) * spec["contrast"] * (spec["level"] / mean) + spec["level"]
+    if "colour" in spec:
+        grey = a.mean(2, keepdims=True)
+        a = grey + (a - grey) * spec["colour"]
     return np.concatenate([a, np.full((h, w, 1), 255.0)], 2)
 
 
@@ -156,7 +167,7 @@ def arch(wall, spec):
 
 POST = 128
 # The block's light against its darkened wall.
-POST_SHADE = {"stone": 0.62, "timber": 0.85}
+POST_SHADE = {"stone": 0.45, "timber": 0.85}
 
 
 def post(wall):
@@ -181,10 +192,50 @@ def post(wall):
     return c
 
 
+COURSE_W, COURSE_H = 256, 16
+
+
+def course(wall_tile):
+    """The moulding that runs under the trim line (the cornice) and along
+    the console's foot (the plinth): the wall's own colour, a step lighter
+    as if it stood proud, a lit top edge and a shadow thrown beneath."""
+    body = wall_tile[40:40 + COURSE_H, :COURSE_W, :3]
+    # The wall's grain without its joints.
+    flat = body.mean((0, 1)) + (body - body.mean(1, keepdims=True)) * 0.5
+    a = np.concatenate([flat * 1.45 + 5, np.full((COURSE_H, COURSE_W, 1), 255.0)], 2)
+    a[0, :, :3] = a[0, :, :3] * 1.35 + 14
+    a[10:12, :, :3] *= 0.55
+    for row, alpha in zip(range(12, 16), (150, 105, 60, 25)):
+        a[row] = (0, 0, 0, alpha)
+    return a
+
+
+BAY, BAY_MARGIN = 64, 12
+
+
+def bay():
+    """The recess each of the console's sections sits in, sliced by
+    BAY_MARGIN: a dark ground, shadow under its top and left lips, a dark
+    outline and a faint lit line on its bottom and right edges."""
+    a = np.zeros((BAY, BAY, 4))
+    a[..., :3] = (9, 9, 11)
+    a[..., 3] = 178
+    for i in range(1, 9):
+        a[i, :, 3] = np.maximum(a[i, :, 3], 240 - i * 7)
+    for i in range(1, 6):
+        a[:, i, 3] = np.maximum(a[:, i, 3], 225 - i * 9)
+    a[0, :] = a[:, 0] = (0, 0, 0, 235)
+    a[-1, :] = a[:, -1] = (190, 190, 185, 60)
+    return a
+
+
 def main():
+    save(bay(), "ClassicBay")
     for wall, spec in WALLS.items():
         name = wall.capitalize()
-        save(tile(wall, spec), "Classic" + name)
+        wall_tile = tile(wall, spec)
+        save(wall_tile, "Classic" + name)
+        save(course(wall_tile), "Classic" + name + "Course")
         art, edge, centre = arch(wall, spec)
         save(art, "Classic" + name + "Arch")
         save(edge, "Classic" + name + "Edge")

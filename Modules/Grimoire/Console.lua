@@ -90,6 +90,14 @@ local MEDALLION_WIDTH, MEDALLION_LINE = 1024, 257
 -- The ring's centre row in the medallion texture; the seal sits on it.
 local MEDALLION_CENTRE = 267.6
 local MEDALLION_SCALE = ART_SCALE
+-- The structure the sections sit in: a cornice under the trim line, a
+-- plinth along the foot, and between them a recessed bay for each section
+-- (ClassicBay, sliced), with the bare wall left standing as a pier between
+-- neighbours. The course is 256x16 texels: twelve rows of moulding and
+-- four of thrown shadow.
+local CLASSIC_COURSE_W, CLASSIC_COURSE_H = 256, 16
+local CLASSIC_CORNICE_TOP, CLASSIC_PLINTH = -5, 8
+local CLASSIC_BAY_TOP, CLASSIC_BAY_BOTTOM, CLASSIC_BAY_PAD, CLASSIC_PIER = -19, 13, 12, 16
 -- How far either side of centre the medallion's shoulders reach.
 local FOLD_SECONDS = 0.3
 local MAX_NOTES = 4
@@ -510,6 +518,7 @@ local SLATE_BARS_TOP = -62
 local SLATE_AIR, SLATE_PAD_LEAST, SLATE_AIR_LEAST = 20, 6, 10
 function Console:PlaceWells(zones, top)
 	if not self.wells then return end
+	if self.bays then return self:PlaceBays(zones) end
 	if self.slateCard then
 		-- Zones first, then the page columns, each its own card.
 		local spans = {}
@@ -579,6 +588,34 @@ function Console:PlaceWells(zones, top)
 	end
 end
 
+-- Classic: a bay for each zone, from under the cornice to over the plinth.
+-- Neighbours grow towards each other until a pier of bare wall, PIER wide,
+-- is all that stands between them.
+function Console:PlaceBays(zones)
+	local rects = {}
+	for i, bay in ipairs(self.bays) do
+		local zone = zones[i]
+		if zone and zone[2] - zone[1] > 40 then
+			rects[#rects + 1] = { bay = bay, left = zone[1] - CLASSIC_BAY_PAD, right = zone[2] + CLASSIC_BAY_PAD }
+		else
+			bay:Hide()
+		end
+	end
+	table.sort(rects, function(a, b) return a.left < b.left end)
+	for n = 2, #rects do
+		local a, b = rects[n - 1], rects[n]
+		local mid = (a.right + b.left) / 2
+		a.right, b.left = mid - CLASSIC_PIER / 2, mid + CLASSIC_PIER / 2
+	end
+	for _, rect in ipairs(rects) do
+		local bay = rect.bay
+		bay:ClearAllPoints()
+		bay:SetPoint("TOPLEFT", self.frame, "TOPLEFT", math.floor(rect.left + 0.5), CLASSIC_BAY_TOP)
+		bay:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", math.floor(rect.right + 0.5), CLASSIC_BAY_BOTTOM)
+		bay:Show()
+	end
+end
+
 -- The grain's strength (the Grain setting).
 function Console:PaintMatte()
 	local alpha = UI.grainAlpha()
@@ -599,8 +636,8 @@ end
 local CLASSIC_ARCH_W = 512
 local CLASSIC_POST, CLASSIC_POST_SINK = 32, 3
 local CLASSIC_FILES = {
-	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, post = "ClassicStonePost" },
-	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost" },
+	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, post = "ClassicStonePost", course = "ClassicStoneCourse" },
+	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
 local LEATHER_FILES = { tile = "ConsoleLeather", edge = "ConsoleEdge", edgeLines = "ConsoleEdgeLines", medallion = "ConsoleMedallion", medallionLines = "ConsoleMedallionLines" }
 
@@ -663,6 +700,58 @@ function Console:BuildArt(frame)
 	medallion:SetSize(width * MEDALLION_SCALE, 512 * MEDALLION_SCALE)
 	medallion:SetPoint("TOP", frame, "TOP", 0, MEDALLION_LINE * MEDALLION_SCALE)
 	gold(medallion, files.medallionLines, -2)
+
+	if files.course then
+		local courses = {}
+		for i = 1, 2 do
+			local course = layer(files.course, -4)
+			course:SetTexture(UI.MEDIA .. "Textures\\" .. files.course, "REPEAT", "CLAMP")
+			courses[i] = course
+		end
+		courses[1]:SetPoint("TOPLEFT", 0, CLASSIC_CORNICE_TOP)
+		courses[1]:SetPoint("TOPRIGHT", 0, CLASSIC_CORNICE_TOP)
+		courses[2]:SetPoint("BOTTOMLEFT")
+		courses[2]:SetPoint("BOTTOMRIGHT")
+		-- One texel to one pixel along its run, as the wall.
+		local function run()
+			local width = frame:GetWidth()
+			if not width or width <= 0 then return end
+			local perUnit = 1 / ART_SCALE
+			local screenHeight = GetPhysicalScreenSize and select(2, GetPhysicalScreenSize())
+			local scale = frame:GetEffectiveScale()
+			if screenHeight and screenHeight > 0 and scale and scale > 0 then
+				perUnit = scale * screenHeight / 768
+			end
+			local across = width * perUnit / CLASSIC_COURSE_W
+			-- The cornice throws its shadow down the wall; the plinth is
+			-- the moulding alone, its shadow rows left off.
+			courses[1]:SetHeight(CLASSIC_COURSE_H / perUnit)
+			courses[1]:SetTexCoord(0, across, 0, 1)
+			courses[2]:SetHeight(CLASSIC_PLINTH)
+			courses[2]:SetTexCoord(0, across, 0, 0.75)
+		end
+		run()
+		frame:HookScript("OnSizeChanged", run)
+		for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
+			Stoa:On(event, run)
+		end
+		self.bays = {}
+		for i = 1, 4 do
+			local bay = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
+			bay:SetTexture(UI.MEDIA .. "Textures\\ClassicBay")
+			if bay.SetTextureSliceMargins then
+				bay:SetTextureSliceMargins(12, 12, 12, 12)
+				if bay.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
+					bay:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+				end
+			end
+			bay:Hide()
+			self:AddPage(bay)
+			self.bays[i] = bay
+		end
+		-- Placed with Matte's wells (PlaceDividers).
+		self.wells = self.bays
+	end
 
 	if files.post then
 		for i = 1, 2 do
@@ -3098,7 +3187,8 @@ function Console:PlaceDividers(width, leftClear, rightClear)
 			not self.db.freeRight and pageWidth > 1 and { width - inset - pageWidth, width - inset },
 		}, top)
 	end
-	local on = self.db.dividers ~= false and not self:Slate()
+	-- Classic's piers stand where the dividers would.
+	local on = self.db.dividers ~= false and not self:Slate() and not self.bays
 	for i, div in ipairs(dividers) do
 		local spot = spots[i]
 		if on and spot and spot[2] - spot[1] >= DIVIDER_ROOM then
