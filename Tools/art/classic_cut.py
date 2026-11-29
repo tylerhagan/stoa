@@ -44,7 +44,9 @@ WALLS = {
     # line: the arch painting's trim line's rows; clean: a column of the
     # line with no rivet on it.
     # Dark and sober: a fortress at dusk, not a sunlit castle.
-    "stone": dict(rows=(0, 885), size=(512, 256), level=38, contrast=0.8, colour=0.85,
+    # The second wall (dark, weathered, varied blocks), four courses to the
+    # tile, so three stand in the console's height.
+    "stone": dict(rows=(0, 1254), size=(256, 256), level=38, contrast=0.9, colour=0.9,
                   line=(436, 451), clean=120),
     # Four planks of the painting's seven and a half, and only the stretch
     # between its iron bands (cols), laid out and back so it wraps: in game
@@ -243,7 +245,7 @@ def bay():
 #   classic-<wall>-window.png    the window round At a glance and each page
 #   classic-<wall>-pilaster.png  the pilaster on a pier between plain bays
 # Each painting brought to the wall's darkness.
-FEATURE_SHADE = {"tower": 0.95, "gate": 0.76, "window": 0.7, "pilaster": 0.8}
+FEATURE_SHADE = {"tower": 0.95, "gate": 0.76, "window": 0.95, "pilaster": 0.8, "panel": 0.95, "ring": 0.85}
 
 
 def source(wall, part):
@@ -315,19 +317,92 @@ def gate(wall):
 # The window, in three runs across (left jamb, the head between, right
 # jamb: the console stretches the middle) and three down (the arched head,
 # the jambs, the sill), each brought to its share of the texture.
-WINDOW_COLS = ((50, 180, 64), (180, 1594, 384), (1594, 1724, 64))
-WINDOW_ROWS = ((5, 264, 34), (264, 763, 210), (763, 852, 12))
+WINDOW_COLS = ((133, 400, 64), (400, 1374, 384), (1374, 1641, 64))
+# Fitted to the console's height at its fixed 171 units: the head 24, the
+# sill 12, the reveals between.
+WINDOW_ROWS = ((45, 280, 36), (280, 683, 202), (683, 760, 18))
+
+
+def magenta_clear(im):
+    """The pure magenta ground made clear, with a pixel's soft edge."""
+    a = np.asarray(im.convert("RGB")).astype(float)
+    ground = (a[..., 0] > 170) & (a[..., 1] < 110) & (a[..., 2] > 170)
+    alpha = Image.fromarray(np.where(ground, 0, 255).astype(np.uint8))
+    alpha = alpha.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(0.8))
+    out = im.convert("RGB").convert("RGBA")
+    out.putalpha(alpha)
+    return out
+
+
+def window_shape(im):
+    """The painting is a whole wall with the window in it: only the
+    surround is kept (the arch's stones over the head, the jambs, the
+    sill), so the console's own wall shows round it."""
+    w, h = im.size
+    yy, xx = np.mgrid[0:h, 0:w]
+    # The arch's outer edge: a circle through its springing and its crown.
+    half, rise, crown = (1625 - 150) / 2, 85, 80
+    radius = (half ** 2 + rise ** 2) / (2 * rise)
+    extrados = crown + radius - np.sqrt(np.maximum(radius ** 2 - (xx - 887.5) ** 2, 0))
+    keep = (xx >= 150) & (xx <= 1625) & (yy >= extrados) & (yy < 683)
+    keep |= (xx >= 822) & (xx <= 945) & (yy >= 45) & (yy < 200)
+    keep |= (xx >= 133) & (xx <= 1641) & (yy >= 683) & (yy < 760)
+    alpha = Image.fromarray(np.where(keep, 255, 0).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1))
+    out = im.convert("RGB").convert("RGBA")
+    out.putalpha(alpha)
+    return out
 
 
 def window(wall):
     im = source(wall, "window")
     if im is None:
         return None
+    im = window_shape(im)
     rows = []
     for top, bottom, high in WINDOW_ROWS:
         rows.append(np.concatenate([shrink(im.crop((left, top, right, bottom)), (wide, high), "window")
                                     for left, right, wide in WINDOW_COLS], 1))
     return np.concatenate(rows, 0)
+
+
+PANEL_W, PANEL_H = 512, 128
+
+
+def panel(wall):
+    """The sunken panel behind chat and the bars, sliced in Console.lua
+    (CLASSIC_PANEL_SLICE): its frame keeps its width, the face stretches."""
+    im = source(wall, "panel")
+    if im is None:
+        return None
+    im = magenta_clear(im)
+    im = im.crop(im.split()[3].point(lambda v: 255 if v > 128 else 0).getbbox())
+    return shrink(im, (PANEL_W, PANEL_H), "panel")
+
+
+def ring(wall, centre_row):
+    """The arch over the portrait painted as a ring alone: its opening
+    brought to OPENING and centred where the arch's was, so the seal and
+    the edge strip stay as they are."""
+    im = source(wall, "ring")
+    if im is None:
+        return None
+    im = magenta_clear(im)
+    a = np.asarray(im).astype(float)
+    dark = (a[..., :3].mean(2) < 14) & (a[..., 3] > 128)
+    ys, xs = np.where(dark)
+    cx, cy = xs.mean(), ys.mean()
+    opening = np.sqrt(dark.sum() / np.pi)
+    scale = OPENING / opening
+    small = shrink(im, (round(im.width * scale), round(im.height * scale)), "ring")
+    canvas = np.zeros((ARCH_H, ARCH_W, 4))
+    ox = round((ARCH_W / 2 - 0.5) - cx * scale)
+    oy = round(centre_row - cy * scale)
+    h, w = small.shape[:2]
+    y0, x0 = max(oy, 0), max(ox, 0)
+    y1, x1 = min(oy + h, ARCH_H), min(ox + w, ARCH_W)
+    canvas[y0:y1, x0:x1] = small[y0 - oy:y1 - oy, x0 - ox:x1 - ox]
+    print("%s: ring opening %.1f at (%.1f, %.1f)" % (wall, opening, cx, cy))
+    return canvas
 
 
 # The pilaster's capital and base keep their shape; the shaft takes up
@@ -353,12 +428,13 @@ def main():
         save(wall_tile, "Classic" + name)
         save(course(wall_tile), "Classic" + name + "Course")
         art, edge, centre = arch(wall, spec)
+        art = ring(wall, centre) if source(wall, "ring") else art
         save(art, "Classic" + name + "Arch")
         save(edge, "Classic" + name + "Edge")
         block = post(wall)
         if block is not None:
             save(block, "Classic" + name + "Post")
-        for part, cut in (("Tower", tower), ("Gate", gate), ("Window", window), ("Pilaster", pilaster)):
+        for part, cut in (("Tower", tower), ("Gate", gate), ("Window", window), ("Pilaster", pilaster), ("Panel", panel)):
             piece = cut(wall)
             if piece is not None:
                 save(piece, "Classic" + name + part)

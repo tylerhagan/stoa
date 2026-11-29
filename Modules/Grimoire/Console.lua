@@ -110,7 +110,13 @@ local CLASSIC_TOWER_W, CLASSIC_TOWER_RISE, CLASSIC_TOWER_INSET = 40, 60, 24
 local CLASSIC_GATE_W, CLASSIC_GATE_H, CLASSIC_GATE_SINK = 310, 62, 3
 -- The window's texture is 512 across: a jamb in each outer eighth. A jamb
 -- stands JAMB wide in its pier and laps LAP over the opening.
-local CLASSIC_JAMB, CLASSIC_JAMB_LAP, CLASSIC_WINDOW_TOP, CLASSIC_WINDOW_FILL_TOP, CLASSIC_WINDOW_FILL_BOTTOM = 12, 1.5, -5, -8, 4
+-- The window is painted deep, its reveals stepping back into the dark:
+-- each side's run (surround and reveal) is JAMB + LAP wide.
+local CLASSIC_JAMB, CLASSIC_JAMB_LAP, CLASSIC_WINDOW_TOP = 12, 10, -5
+-- Where painted, chat and the bars sit in a sunken panel (a stone frame
+-- round a dark face), sliced so the frame keeps its width; it stands from
+-- under the cornice to the plinth and pads its content a little more.
+local CLASSIC_PANEL_SLICE, CLASSIC_PANEL_TOP, CLASSIC_PANEL_BOTTOM, CLASSIC_PANEL_PAD = 15, -11, 8, 16
 local CLASSIC_PILASTER_W = 14
 -- The most page columns the right side holds (the slots and This week).
 local CLASSIC_COLUMNS = 5
@@ -119,7 +125,8 @@ local CLASSIC_COLUMNS = 5
 local CLASSIC_TOWER_SHADE_W, CLASSIC_TOWER_SHADE = 22, 0.6
 local CLASSIC_FILES = {
 	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, post = "ClassicStonePost", course = "ClassicStoneCourse",
-		tower = "ClassicStoneTower", gate = "ClassicStoneGate", window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster" },
+		tower = "ClassicStoneTower", gate = "ClassicStoneGate", window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster",
+		panel = "ClassicStonePanel" },
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
 -- How far either side of centre the medallion's shoulders reach.
@@ -632,7 +639,9 @@ function Console:PlaceBays(zones)
 	local rects, used = {}, {}
 	for i, zone in ipairs(spans) do
 		if zone and zone[2] - zone[1] > 40 then
-			rects[#rects + 1] = { bay = self.bays[i], window = windows and i ~= 1 and i ~= 3, left = zone[1] - CLASSIC_BAY_PAD, right = zone[2] + CLASSIC_BAY_PAD }
+			local bay = self.bays[i]
+			local pad = bay and bay.stoaPanel and CLASSIC_PANEL_PAD or CLASSIC_BAY_PAD
+			rects[#rects + 1] = { bay = bay, window = windows and i ~= 1 and i ~= 3, left = zone[1] - pad, right = zone[2] + pad }
 		end
 	end
 	table.sort(rects, function(a, b) return a.left < b.left end)
@@ -667,11 +676,16 @@ function Console:PlaceBays(zones)
 	for _, rect in ipairs(rects) do
 		local bay = rect.bay
 		local left, right = math.floor(rect.left + 0.5), math.floor(rect.right + 0.5)
-		used[bay] = true
-		bay:ClearAllPoints()
-		bay:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, rect.window and CLASSIC_WINDOW_FILL_TOP or CLASSIC_BAY_TOP)
-		bay:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", right, rect.window and CLASSIC_WINDOW_FILL_BOTTOM or CLASSIC_BAY_BOTTOM)
-		bay:Show()
+		-- A window is painted with its own dark opening: no recess behind it.
+		if not rect.window then
+			used[bay] = true
+			bay:ClearAllPoints()
+			local top, bottom = CLASSIC_BAY_TOP, CLASSIC_BAY_BOTTOM
+			if bay.stoaPanel then top, bottom = CLASSIC_PANEL_TOP, CLASSIC_PANEL_BOTTOM end
+			bay:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, top)
+			bay:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", right, bottom)
+			bay:Show()
+		end
 		if rect.window then
 			framed = framed + 1
 			local parts = windows[framed]
@@ -818,9 +832,13 @@ function Console:BuildArt(frame)
 		-- Chat, At a glance, the bars, and up to five page columns.
 		for i = 1, 3 + CLASSIC_COLUMNS do
 			local bay = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
-			bay:SetTexture(UI.MEDIA .. "Textures\\ClassicBay")
+			-- Chat (1) and the bars (3) are panels where the wall has them.
+			local panel = files.panel and (i == 1 or i == 3)
+			bay:SetTexture(UI.MEDIA .. "Textures\\" .. (panel and files.panel or "ClassicBay"))
+			bay.stoaPanel = panel
+			local slice = panel and CLASSIC_PANEL_SLICE or 12
 			if bay.SetTextureSliceMargins then
-				bay:SetTextureSliceMargins(12, 12, 12, 12)
+				bay:SetTextureSliceMargins(slice, slice, slice, slice)
 				if bay.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
 					bay:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
 				end
