@@ -1978,10 +1978,16 @@ end
 local function column(col, label)
 	-- Slate: captions stay quiet, so the accent is left for where you are
 	-- and what wants doing.
+	-- Classic: the heading centred over its window, like a carved title.
 	local heading = UI.caption(col, label)
-	heading:SetPoint("TOPLEFT", col, "TOPLEFT", 0, 0)
 	local rule = line(col)
-	rule:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
+	if UI.classic() then
+		heading:SetPoint("TOP", col, "TOPLEFT", COLUMN_WIDTH / 2, 0)
+		rule:SetPoint("TOP", heading, "BOTTOM", 0, -6)
+	else
+		heading:SetPoint("TOPLEFT", col, "TOPLEFT", 0, 0)
+		rule:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
+	end
 	rule:SetWidth(COLUMN_WIDTH)
 	-- Slate: the card is the section, so no rule under its heading.
 	if UI.slate() then rule:SetAlpha(0) end
@@ -3743,6 +3749,15 @@ function Console:PickSlot(handle)
 	window.OpenMenu(handle, picker, true)
 end
 
+-- A slot's caption at its column's top: left, or centred in Classic.
+function Console:PlaceSlotHeading(heading, page, x, w)
+	if UI.classic() then
+		heading:SetPoint("TOP", page, "TOPLEFT", x + w / 2, 0)
+	else
+		heading:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
+	end
+end
+
 -- An empty slot keeps a quiet handle where its caption would be, seen
 -- only under the mouse.
 function Console:EmptyHandle(n)
@@ -3910,7 +3925,7 @@ function Console:FitPages()
 			usedEmpty[i] = true
 			local handle = self:EmptyHandle(i)
 			handle.heading:ClearAllPoints()
-			handle.heading:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
+			self:PlaceSlotHeading(handle.heading, page, x, w)
 		else
 			docks[key] = { right = inset + total - x - w, top = self:OpenHeight() + pageTop, width = w, height = page:GetHeight() }
 			-- A slot kept for a window that isn't there (no second meter
@@ -3919,7 +3934,7 @@ function Console:FitPages()
 			usedEmpty[i] = key
 			local handle = self:EmptyHandle(i)
 			handle.heading:ClearAllPoints()
-			handle.heading:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
+			self:PlaceSlotHeading(handle.heading, page, x, w)
 		end
 		x = x + w + gap
 	end
