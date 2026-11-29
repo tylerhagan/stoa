@@ -432,6 +432,10 @@ def pilaster(wall):
 #       line runs; the arch's ring draws the opening's lower half.
 WALK_COLS, WALK_ROWS, WALK_LINE, BLEND = (562, 1960), (186, 630), 550, 48
 GATE_ROWS, GATE_CENTRE = (63, 667), 667
+# Seen from a little lower than painted: everything over the gate's brass
+# band (the parapet, the turrets' tops) is pressed to GATE_FLAT of its
+# height; the gate's ring below keeps its shape round the portrait.
+GATE_BAND, GATE_FLAT = 345, 0.5
 FEATURE_W, FEATURE_H = 512, 256
 
 
@@ -468,9 +472,13 @@ def gatehouse(wall):
         return None
     im = magenta_clear(im)
     top, bottom = GATE_ROWS
-    piece = im.crop((0, top, im.width, bottom))
     scale = FEATURE_W / im.width
-    small = shrink(piece, (FEATURE_W, round(piece.height * scale)), "gatehouse")
+    upper = im.crop((0, top, im.width, GATE_BAND))
+    lower = im.crop((0, GATE_BAND, im.width, bottom))
+    small = np.concatenate([
+        shrink(upper, (FEATURE_W, round(upper.height * scale * GATE_FLAT)), "gatehouse"),
+        shrink(lower, (FEATURE_W, round(lower.height * scale)), "gatehouse"),
+    ], 0)
     print("%s: gatehouse %d texels high" % (wall, small.shape[0]))
     return bottom_canvas(small)
 
