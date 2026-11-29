@@ -41,11 +41,9 @@ end
 
 -- Times -------------------------------------------------------------------------
 
-local function gameStamps()
-	local get = (C_CVar and C_CVar.GetCVar) or GetCVar
-	local value = get and get("showTimestamps")
-	return value and value ~= "none" and value ~= ""
-end
+-- The game's own timestamps (and Prat's) are written into the line before
+-- it gets here, so a line that already starts with a time is left be;
+-- the game's setting alone says nothing, as Prat sets it without stamping.
 
 -- Another addon (Prat, say) may stamp the line itself: a time in its first
 -- few characters, colour codes aside, means it's stamped already.
@@ -60,7 +58,7 @@ local function stamp(frame)
 	local original = frame.AddMessage
 	frame.AddMessage = function(own, text, ...)
 		if ChatLook.db.times and not Stoa.chatQuiet and type(text) == "string" and not Stoa:IsSecret(text)
-			and not gameStamps() and not stamped(text) then
+			and not stamped(text) then
 			local mr, mg, mb = Stoa:Color("muted")
 			local hr, hg, hb = Stoa:Color("hairline")
 			text = hex(mr, mg, mb) .. date("%H:%M") .. "|r " .. hex(hr, hg, hb) .. "||" .. "|r " .. text
