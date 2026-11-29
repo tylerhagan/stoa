@@ -20,6 +20,8 @@ local CHAT_TAB_HEIGHT = 22
 -- its tabs stand on that border. The gap gives the top line some air;
 -- the tabs sit on their own strip, so it never moves them.
 local ART_CHAT_GAP = 24
+-- Classic's chat stands this far inside its recess on every side.
+local CLASSIC_CHAT_PAD = 10
 
 -- Tab art, in texture pixels (drawn at the console art's scale): the tab's
 -- sides at X0 and 128 - X0, its top at TOP and the console's top edge at
@@ -106,9 +108,12 @@ local function placeChat()
 		bottom = Console.RIDE_HEIGHT + SLATE_RIDE_AIR + (typing and SLATE_RIDE_INPUT or 6)
 	end
 	local top = (pillsOn() and SLATE_CHAT_TOP) or (artOn() and ART_CHAT_GAP) or CHAT_TOP_PAD + CHAT_TAB_HEIGHT
+	-- Classic: the messages sit well inside their recess, clear of its
+	-- sunken edges, rather than over them.
+	local pad = (UI.classic() and not Console.riding) and CLASSIC_CHAT_PAD or 0
 	chat:ClearAllPoints()
-	chat:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", (Console:PageInset()), bottom)
-	chat:SetSize(Console:ChatWidth(), Console:OpenHeight() - bottom - top)
+	chat:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", Console:PageInset() + pad, bottom + pad)
+	chat:SetSize(Console:ChatWidth() - 2 * pad, Console:OpenHeight() - bottom - top - 2 * pad)
 	-- The ink panel is the background, so the chat window's own goes.
 	if FCF_SetWindowAlpha then FCF_SetWindowAlpha(chat, 0) end
 	-- Blizzard fades that background (a flat black block) back in under
