@@ -1185,16 +1185,22 @@ function Welcome:GatherAddons()
 			local them = Conflicts.names(entry.loaded)
 			local look = #entry.loaded == 1 and lookFor(entry.loaded[1][1])
 			local row = { name = them, note = "Both look after " .. entry.rule.job .. ".", entry = entry, look = look or nil, options = {} }
-			if look then
+			if entry.rule.look then
+				row.note = them .. " stays on either way. Whose look should the chat wear?"
+				row.options[1] = { "ours", "STOA's look" }
+				row.options[2] = { "theirs", them .. "'s look" }
+			elseif look then
 				covered[look.key] = true
 				row.options[1] = { "look", them .. ", in STOA's look" }
 				row.options[2] = { "theirs", them .. " as it is" }
 			else
 				row.options[1] = { "theirs", "Keep " .. them }
 			end
-			row.options[#row.options + 1] = { "ours", "Use STOA's" }
+			if not entry.rule.look then row.options[#row.options + 1] = { "ours", "Use STOA's" } end
 			local saved = Conflicts:Saved(entry)
-			if saved == "theirs" then
+			if entry.rule.look and saved then
+				row.choice = saved
+			elseif saved == "theirs" then
 				row.choice = (look and Stoa.Looks:IsOn(look)) and "look" or "theirs"
 			else
 				row.choice = row.options[1][1]

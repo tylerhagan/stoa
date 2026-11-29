@@ -945,11 +945,16 @@ local function build()
 		local rule = found.rule
 		if not rule.suite then
 			local them = Conflicts.names(found.loaded)
-			choice(nil, "addons_" .. rule.key, rule.job:gsub("^%l", string.upper), ("%s and STOA both look after %s. Keep theirs and STOA's part steps aside. Use STOA's turns %s off. Until you choose, STOA's part waits."):format(them, rule.job, them), "ask", {
-				{ "ask", "Not chosen" }, { "theirs", "Keep theirs" }, { "ours", "Use STOA's" },
+			local desc = rule.look and ("%s and STOA can both dress the chat. %s stays on and keeps its own tools either way; pick whose look the chat wears. Until you choose, STOA's look waits."):format(them, them)
+				or ("%s and STOA both look after %s. Keep theirs and STOA's part steps aside. Use STOA's turns %s off. Until you choose, STOA's part waits."):format(them, rule.job, them)
+			choice(nil, "addons_" .. rule.key, rule.job:gsub("^%l", string.upper), desc, "ask", {
+				{ "ask", "Not chosen" }, { "theirs", rule.look and (them .. "'s look") or "Keep theirs" }, { "ours", rule.look and "STOA's look" or "Use STOA's" },
 			}, {
 				id = "addons_" .. rule.key, everyday = true, reload = true, words = "conflicts other addons daylight " .. them:lower(),
-				get = function() return found.picked or (Conflicts:Saved(found) == "theirs" and "theirs" or "ask") end,
+				get = function()
+					local saved = Conflicts:Saved(found)
+					return found.picked or ((saved == "theirs" or rule.look and saved == "ours") and saved or "ask")
+				end,
 				set = function(v) Conflicts:Pick(found, v) end,
 			})
 		end

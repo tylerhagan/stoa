@@ -47,13 +47,20 @@ local function gameStamps()
 	return value and value ~= "none" and value ~= ""
 end
 
+-- Another addon (Prat, say) may stamp the line itself: a time in its first
+-- few characters, colour codes aside, means it's stamped already.
+local function stamped(text)
+	local head = text:sub(1, 40):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+	return head:find("^%s*[%[%(]?%d%d?:%d%d") ~= nil
+end
+
 local function stamp(frame)
 	if frame.stoaStamped then return end
 	frame.stoaStamped = true
 	local original = frame.AddMessage
 	frame.AddMessage = function(own, text, ...)
 		if ChatLook.db.times and not Stoa.chatQuiet and type(text) == "string" and not Stoa:IsSecret(text)
-			and not gameStamps() then
+			and not gameStamps() and not stamped(text) then
 			local mr, mg, mb = Stoa:Color("muted")
 			local hr, hg, hb = Stoa:Color("hairline")
 			text = hex(mr, mg, mb) .. date("%H:%M") .. "|r " .. hex(hr, hg, hb) .. "||" .. "|r " .. text
@@ -157,7 +164,22 @@ end
 
 -- -----------------------------------------------------------------------------
 
+-- Prat sets its own font on each chat window; with STOA's look chosen
+-- (Core/Conflicts.lua), the windows take the game's chat font back, which
+-- STOA dresses, at the size the window has.
+function ChatLook:Font()
+	if not (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Prat-3.0")) then return end
+	local base = _G.ChatFontNormal
+	local file, _, flags = base and base.GetFont and base:GetFont()
+	if not file then return end
+	for _, frame in ipairs(chatFrames()) do
+		local _, size = frame:GetFont()
+		if size then frame:SetFont(file, size, flags) end
+	end
+end
+
 function ChatLook:Apply()
+	xpcall(self.Font, Stoa.catch, self)
 	xpcall(self.Air, Stoa.catch, self)
 	xpcall(self.PlaceRail, Stoa.catch, self)
 	xpcall(self.Input, Stoa.catch, self)
@@ -176,7 +198,11 @@ function ChatLook:OnEnable()
 	for _, name in ipairs({ "FCF_UpdateButtonSide", "FCF_DockUpdate" }) do
 		if _G[name] then hooksecurefunc(name, apply) end
 	end
-	Stoa:On("PLAYER_ENTERING_WORLD", apply)
+	Stoa:On("PLAYER_ENTERING_WORLD", function()
+		apply()
+		-- Prat sets its font and typing box a moment after login.
+		C_Timer.After(2, apply)
+	end)
 	-- Blizzard can put the buttons back during a fight by a path not hooked
 	-- above; the column is set again once the fight's own tidying is done.
 	Stoa:On("PLAYER_REGEN_ENABLED", function() C_Timer.After(0.5, apply) end)
