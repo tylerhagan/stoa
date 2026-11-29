@@ -864,6 +864,8 @@ end
 -- windows up from the screen's bottom-right corner; the ones it pins to the
 -- screen are lifted clear of the console, and the rest follow them.
 local BAG_LIFT_GAP = 16
+-- Classic's Menu and Bags banners (menuWord, below).
+local BANNER_W, BANNER_H, BANNER_SINK, BANNER_FIGHT = 140, 70, 2, 0.6
 
 local function liftBags()
 	local floor = Console:OpenHeight() + BAG_LIFT_GAP
@@ -873,6 +875,8 @@ local function liftBags()
 	if Console.db.houseMenu and row and row:IsShown() then
 		local height = Stoa:PlainNumber(row:GetHeight())
 		if height then floor = floor + MENU_LIFT + height * MENU_SCALE end
+		-- Classic: clear of the banners standing there, too.
+		if merlonsOn() then floor = math.max(floor, Console:OpenHeight() + BANNER_H + BAG_LIFT_GAP) end
 	end
 	local frames = { ContainerFrameCombinedBags }
 	for i = 1, 13 do frames[#frames + 1] = _G["ContainerFrame" .. i] end
@@ -895,12 +899,23 @@ end
 -- backpack does; MENU takes no clicks, so the button under it has them.
 -- Slate: each word is a small chip of its own (the panel colour, rounded),
 -- so it doesn't float loose over the world above the cards.
+-- Classic: each word is a banner instead, a cloth on a rod between two
+-- short iron posts standing on the rampart, its emblem (a book, a satchel)
+-- painted in; it rests fully seen, as the merlon tabs do.
 local CHIP_PAD, CHIP_H = 9, 18
 local function menuWord(row, label, click)
 	local word = CreateFrame("Button", nil, UIParent)
 	local text = UI.caption(word, label)
 	word.text = text
-	if Console:Slate() then
+	if merlonsOn() then
+		local art = word:CreateTexture(nil, "ARTWORK")
+		art:SetTexture(UI.MEDIA .. "Textures\\ClassicBanner" .. label)
+		art:SetAllPoints()
+		text:Hide()
+		word.banner = art
+		word:SetSize(BANNER_W, BANNER_H)
+		word:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, -MENU_LIFT - BANNER_SINK)
+	elseif Console:Slate() then
 		text:SetPoint("CENTER")
 		local fill = UI.pillFill(word, 0)
 		UI.tint(fill, "panel", 0.94)
@@ -910,7 +925,9 @@ local function menuWord(row, label, click)
 		text:SetPoint("RIGHT")
 		word:SetSize(math.max(text:GetStringWidth() or 0, 24) + 4, MENU_WORD_ROOM - 4)
 	end
-	if Console:Slate() and not Console.db.slim then
+	if word.banner then
+		-- (Placed with its art above.)
+	elseif Console:Slate() and not Console.db.slim then
 		-- Standing just over the cards' top edge, level with the chat's
 		-- tab chips, rather than floating at the row's middle.
 		word:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, (Console.SLATE_TOP or 0) + PILL_LIFT - MENU_LIFT)
@@ -945,8 +962,9 @@ local function watchMenu()
 				row:SetAlpha(over and 1 or 0)
 				word.text:SetTextColor(Stoa:Color(over and "accent" or "muted"))
 				-- (A Slate chip keeps its panel solid; its word is muted.)
-				local rest = Console:Slate() and 1 or MENU_WORD_REST
-				word:SetAlpha(over and 0 or (fight and MENU_WORD_FIGHT or rest))
+				local rest = (Console:Slate() or word.banner) and 1 or MENU_WORD_REST
+				local inFight = word.banner and BANNER_FIGHT or MENU_WORD_FIGHT
+				word:SetAlpha(over and 0 or (fight and inFight or rest))
 			end
 		end
 	end

@@ -246,7 +246,7 @@ def bay():
 #   classic-<wall>-pilaster.png  the pilaster on a pier between plain bays
 # Each painting brought to the wall's darkness.
 FEATURE_SHADE = {"tower": 0.95, "gate": 0.76, "window": 0.95, "pilaster": 0.8, "panel": 0.95, "ring": 0.85,
-                 "walkway": 0.8, "gatehouse": 0.8}
+                 "walkway": 0.8, "gatehouse": 0.8, "banner": 0.85}
 
 
 def source(wall, part):
@@ -476,8 +476,32 @@ def gatehouse(wall):
     return bottom_canvas(small)
 
 
+# The Menu and Bags banners (classic-banner-menu.png, -bags.png): a cloth
+# on a rod between two short iron posts, painted on magenta, the same for
+# every wall. Cut to their painting's edges and laid on the foot of a
+# 256x128 canvas, so the posts stand on the console's top.
+BANNER_W, BANNER_H = 256, 128
+
+
+def banner(kind):
+    path = os.path.join(SOURCE, "classic-banner-%s.png" % kind)
+    if not os.path.exists(path):
+        return None
+    im = magenta_clear(Image.open(path).convert("RGBA"))
+    piece = im.crop(im.getchannel("A").getbbox())
+    small = shrink(piece, (BANNER_W, round(piece.height * BANNER_W / piece.width)), "banner")
+    canvas = np.zeros((BANNER_H, BANNER_W, 4))
+    canvas[BANNER_H - small.shape[0]:] = small
+    print("banner %s: %d texels high" % (kind, small.shape[0]))
+    return canvas
+
+
 def main():
     save(bay(), "ClassicBay")
+    for kind in ("menu", "bags"):
+        art = banner(kind)
+        if art is not None:
+            save(art, "ClassicBanner" + kind.capitalize())
     for wall, spec in WALLS.items():
         name = wall.capitalize()
         wall_tile = tile(wall, spec)
