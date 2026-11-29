@@ -174,7 +174,7 @@ function ChatLook:Font()
 	if not file then return end
 	for _, frame in ipairs(chatFrames()) do
 		local _, size = frame:GetFont()
-		if size then frame:SetFont(file, size, flags) end
+		if size then frame:SetFont(file, size, flags or "") end
 	end
 end
 
