@@ -99,14 +99,12 @@ local CLASSIC_COURSE_W, CLASSIC_COURSE_H = 256, 16
 local CLASSIC_CORNICE_TOP, CLASSIC_PLINTH = -5, 8
 local CLASSIC_BAY_TOP, CLASSIC_BAY_BOTTOM, CLASSIC_BAY_PAD, CLASSIC_PIER = -19, 13, 12, 16
 -- The features that give the wall its levels, where the wall has them
--- painted (classic_cut.py): a tower at each end, standing the console's
--- full height and TOWER_RISE over it, so its band meets the trim line; the
--- gatehouse parapet over health and mana, a turret at each end, in two
+-- painted (classic_cut.py): the gatehouse parapet over health and mana, a turret at each end, in two
 -- mirrored halves that meet behind the arch; a window round At a glance
 -- and each page (jambs in the piers, an arched head under the trim line, a
 -- sill on the plinth); and a pilaster on each pier between two plain bays.
--- The pages stand clear of the towers (PageInset).
-local CLASSIC_TOWER_W, CLASSIC_TOWER_RISE, CLASSIC_TOWER_INSET = 40, 60, 24
+-- The outermost recesses stop this short of the screen's edges.
+local CLASSIC_END = 6
 local CLASSIC_GATE_W, CLASSIC_GATE_H, CLASSIC_GATE_SINK = 310, 62, 3
 -- The window's texture is 512 across: a jamb in each outer eighth. A jamb
 -- stands JAMB wide in its pier and laps LAP over the opening.
@@ -120,12 +118,9 @@ local CLASSIC_PANEL_SLICE, CLASSIC_PANEL_TOP, CLASSIC_PANEL_BOTTOM, CLASSIC_PANE
 local CLASSIC_PILASTER_W = 14
 -- The most page columns the right side holds (the slots and This week).
 local CLASSIC_COLUMNS = 5
--- The shadow each tower throws across the wall beside it, light coming
--- from over the console.
-local CLASSIC_TOWER_SHADE_W, CLASSIC_TOWER_SHADE = 22, 0.6
 local CLASSIC_FILES = {
-	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, post = "ClassicStonePost", course = "ClassicStoneCourse",
-		tower = "ClassicStoneTower", gate = "ClassicStoneGate", window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster",
+	stone = { tile = "ClassicStone", tileW = 256, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, course = "ClassicStoneCourse",
+		gate = "ClassicStoneGate", window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster",
 		panel = "ClassicStonePanel" },
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
@@ -241,10 +236,7 @@ end
 
 -- Where the pages start: below the leather's gold top border when it's on.
 function Console:PageInset()
-	if self:Art() then
-		local files = UI.classic() and CLASSIC_FILES[UI.classicWall()]
-		return Stoa.space.xxl + (files and files.tower and CLASSIC_TOWER_INSET or 0), -26, 20
-	end
+	if self:Art() then return Stoa.space.xxl, -26, 20 end
 	return Stoa.space.xxl, -Stoa.space.xl, 20
 end
 
@@ -645,12 +637,12 @@ function Console:PlaceBays(zones)
 		end
 	end
 	table.sort(rects, function(a, b) return a.left < b.left end)
-	-- The ends stop at the towers.
+	-- The ends stay on the screen, a window's jamb and all.
 	local width = Stoa:PlainNumber(self.frame:GetWidth())
-	if width and self.windows and #rects > 0 then
+	if width and #rects > 0 then
 		local first, last = rects[1], rects[#rects]
-		first.left = math.max(first.left, CLASSIC_TOWER_W + (first.window and CLASSIC_JAMB or 4))
-		last.right = math.min(last.right, width - CLASSIC_TOWER_W - (last.window and CLASSIC_JAMB or 4))
+		first.left = math.max(first.left, CLASSIC_END + (first.window and CLASSIC_JAMB or 0))
+		last.right = math.min(last.right, width - CLASSIC_END - (last.window and CLASSIC_JAMB or 0))
 	end
 	local stood = 0
 	for n = 2, #rects do
@@ -885,33 +877,7 @@ function Console:BuildArt(frame)
 		end
 	end
 
-	if files.tower then
-		for i = 1, 2 do
-			local tower = layer(files.tower, -2)
-			tower:SetSize(CLASSIC_TOWER_W, ART_HEIGHT + CLASSIC_TOWER_RISE)
-			tower:SetPoint(i == 1 and "BOTTOMLEFT" or "BOTTOMRIGHT")
-			local shade = layer(nil, -2)
-			shade:SetColorTexture(1, 1, 1, 1)
-			shade:SetWidth(CLASSIC_TOWER_SHADE_W)
-			shade:SetPoint("TOP", frame, "TOP", 0, CLASSIC_CORNICE_TOP)
-			shade:SetPoint("BOTTOM")
-			if i == 1 then
-				shade:SetPoint("LEFT", tower, "RIGHT")
-			else
-				shade:SetPoint("RIGHT", tower, "LEFT")
-			end
-			if CreateColor and shade.SetGradient then
-				local dark, clear = CreateColor(0, 0, 0, CLASSIC_TOWER_SHADE), CreateColor(0, 0, 0, 0)
-				if i == 1 then
-					shade:SetGradient("HORIZONTAL", dark, clear)
-				else
-					shade:SetGradient("HORIZONTAL", clear, dark)
-				end
-			else
-				shade:Hide()
-			end
-		end
-	elseif files.post then
+	if files.post then
 		for i = 1, 2 do
 			local post = layer(files.post, -2)
 			post:SetSize(CLASSIC_POST, CLASSIC_POST)
