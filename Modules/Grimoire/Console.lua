@@ -117,6 +117,7 @@ local CLASSIC = {
 	WALK_LINE = 2.4,
 	GATEHOUSE_W = 364.5,
 	GATEHOUSE_H = 182.3,
+	GATEHOUSE_DROP = 52,
 	JAMB = 12,
 	JAMB_LAP = 10,
 	WINDOW_TOP = -5,
@@ -141,7 +142,7 @@ local CLASSIC = {
 	GAUGE_Y = -38,
 	GAUGE_SINK = 9,
 	PLAQUE_W = 64,
-	PLAQUE_H = 38,
+	PLAQUE_H = 48,
 	PLAQUE_GAP = 8,
 	LINTEL = 6,
 }
@@ -983,7 +984,11 @@ function Console:BuildArt(frame)
 	end
 	if files.gatehouse then
 		local gatehouse = layer(files.gatehouse, -1)
-		gatehouse:SetSize(CLASSIC.GATEHOUSE_W, CLASSIC.GATEHOUSE_H)
+		-- Built lower than painted, so the medallion rises out of its top:
+		-- the foot stays put and the painting's lower courses are left out.
+		local drop = CLASSIC.GATEHOUSE_DROP
+		gatehouse:SetSize(CLASSIC.GATEHOUSE_W, CLASSIC.GATEHOUSE_H - drop)
+		gatehouse:SetTexCoord(0, 1, 0, 1 - drop / CLASSIC.GATEHOUSE_H)
 		gatehouse:SetPoint("BOTTOM", frame, "TOP", 0, (MEDALLION_LINE - files.centre) * MEDALLION_SCALE)
 	end
 	if files.gate then
@@ -1549,9 +1554,10 @@ function Console:CarveGauge(frame, side, barFrame, number, cap)
 	end
 	number:ClearAllPoints()
 	number:SetJustifyH("CENTER")
-	number:SetPoint("BOTTOM", signFrame, "BOTTOM", 0, 6)
+	number:SetPoint("BOTTOM", signFrame, "BOTTOM", 0, 5)
 	cap:ClearAllPoints()
-	cap:SetPoint("TOP", signFrame, "TOP", 0, -7)
+	cap:SetJustifyH("CENTER")
+	cap:SetPoint("TOP", signFrame, "TOP", 0, -6)
 	if side == "left" then self.healthSign = signFrame else self.manaSign = signFrame end
 	local parts = self.resourceParts
 	for _, part in ipairs({ channel, rim, lintel, lit, shade, signFrame, cast, tablet, unpack(bevels) }) do parts[#parts + 1] = part end

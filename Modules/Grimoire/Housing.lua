@@ -222,8 +222,7 @@ end
 -- their foot. Its words read in the accent and the rest in muted bone.
 local TAB_GAP = 2
 -- Classic: each tab is a merlon of the parapet, a stone block with a
--- capstone and its name cut in; the open one stands proud and lit, with a
--- brass line along its foot.
+-- capstone and its name cut in; the open one stands proud and lit.
 local MERLON_H, MERLON_OPEN, MERLON_CAP, MERLON_PAD, MERLON_GAP, MERLON_SINK = 22, 28, 4, 15, 10, 2
 local function merlonsOn()
 	return UI.classic() and Console:Art() and not Console.db.slim
@@ -317,7 +316,6 @@ local function paintMerlon(tab)
 	tab.block:SetVertexColor(light, light, light)
 	local c = tab.selected and 0.36 or (hover and 0.3 or 0.27)
 	tab.cap:SetColorTexture(c, c * 0.98, c * 0.94, 1)
-	tab.brass:SetShown(tab.selected)
 	if tab.selected then
 		tab.label:SetTextColor(0.91, 0.84, 0.67)
 	elseif waiting or hover then
@@ -414,12 +412,6 @@ local function makeTab()
 		edge:SetPoint("TOPLEFT", block, "TOPLEFT")
 		edge:SetPoint("BOTTOMLEFT", block, "BOTTOMLEFT")
 		edge:SetWidth(1)
-		local brass = tab:CreateTexture(nil, "ARTWORK")
-		brass:SetColorTexture(UI.classicTrim())
-		brass:SetPoint("BOTTOMLEFT", block, "BOTTOMLEFT", 4, MERLON_SINK + 3)
-		brass:SetPoint("BOTTOMRIGHT", block, "BOTTOMRIGHT", -4, MERLON_SINK + 3)
-		brass:SetHeight(2)
-		tab.brass = brass
 	else
 		tab:SetHeight(tabRise())
 		tab.base = capped(tab, 1)
@@ -865,7 +857,7 @@ end
 -- screen are lifted clear of the console, and the rest follow them.
 local BAG_LIFT_GAP = 16
 -- Classic's Menu and Bags banners (menuWord, below).
-local BANNER_W, BANNER_H, BANNER_SINK, BANNER_FIGHT = 140, 70, 2, 0.6
+local BANNER_W, BANNER_H, BANNER_SINK, BANNER_FIGHT = 76, 38, 1, 0.6
 
 local function liftBags()
 	local floor = Console:OpenHeight() + BAG_LIFT_GAP

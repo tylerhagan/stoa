@@ -473,7 +473,22 @@ def gatehouse(wall):
     piece = im.crop((left, top, right, bottom))
     small = shrink(piece, (FEATURE_W, round(piece.height * FEATURE_W / piece.width)), "gatehouse")
     print("%s: gatehouse %d texels high" % (wall, small.shape[0]))
-    return bottom_canvas(small)
+    return wall_up_arch(bottom_canvas(small))
+
+
+# The gatehouse is built lower than painted (Console.lua, GATEHOUSE_DROP),
+# with the medallion standing in front of it, so its arch is walled up:
+# the merlons and the coursed stone carried across from the left, a
+# merlon's or a block's step at a time.
+ARCH_COLS = (160, 352)
+ARCH_STEPS = (((140, 160), 48), ((160, 256), 70))
+
+
+def wall_up_arch(canvas):
+    for (top, bottom), step in ARCH_STEPS:
+        for x in range(*ARCH_COLS):
+            canvas[top:bottom, x] = canvas[top:bottom, x - step]
+    return canvas
 
 
 # The Menu and Bags banners (classic-banner-menu.png, -bags.png): a cloth
