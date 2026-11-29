@@ -403,6 +403,30 @@ def ring(wall, centre_row):
     y1, x1 = min(oy + h, ARCH_H), min(ox + w, ARCH_W)
     canvas[y0:y1, x0:x1] = small[y0 - oy:y1 - oy, x0 - ox:x1 - ox]
     print("%s: ring opening %.1f at (%.1f, %.1f)" % (wall, opening, cx, cy))
+    return widen_ring(canvas, centre_row)
+
+
+# The ring's stone band, painted RING_BAND[0] texels wide, is drawn out to
+# RING_BAND[1] (the opening kept), so the level ring's ticks cover only
+# its inner half.
+RING_BAND = (20, 28)
+
+
+def widen_ring(canvas, centre_row):
+    painted, wide = RING_BAND
+    cx = ARCH_W / 2 - 0.5
+    ys, xs = np.mgrid[0:ARCH_H, 0:ARCH_W].astype(float)
+    dx, dy = xs - cx, ys - centre_row
+    r = np.hypot(dx, dy)
+    band = (r > OPENING) & (r < OPENING + wide + 2)
+    scale = np.where(band, (OPENING + (r - OPENING) * painted / wide) / np.maximum(r, 1), 1)
+    sx, sy = cx + dx * scale, centre_row + dy * scale
+    x0, y0 = np.clip(np.floor(sx).astype(int), 0, ARCH_W - 2), np.clip(np.floor(sy).astype(int), 0, ARCH_H - 2)
+    fx, fy = (sx - x0)[..., None], (sy - y0)[..., None]
+    out = (canvas[y0, x0] * (1 - fx) * (1 - fy) + canvas[y0, x0 + 1] * fx * (1 - fy)
+           + canvas[y0 + 1, x0] * (1 - fx) * fy + canvas[y0 + 1, x0 + 1] * fx * fy)
+    canvas = canvas.copy()
+    canvas[band] = out[band]
     return canvas
 
 
