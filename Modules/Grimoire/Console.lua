@@ -592,12 +592,12 @@ end
 -- classic_cut.py): a tile of stone or timber, the trim line along the top,
 -- and the arch over the portrait, half the medallion's width. Its gold and
 -- iron are as painted, so there are no lines for the theme to colour.
--- `centre` is the row of the arch's opening: the portrait sits in it,
--- higher over the console's edge than in Leather's medallion.
+-- `centre` is the row of the arch's opening, where the portrait sits: on
+-- the trim line, as in Leather's medallion.
 local CLASSIC_ARCH_W = 512
 local CLASSIC_FILES = {
-	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 240.4 },
-	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 213.9 },
+	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5 },
+	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3 },
 }
 local LEATHER_FILES = { tile = "ConsoleLeather", edge = "ConsoleEdge", edgeLines = "ConsoleEdgeLines", medallion = "ConsoleMedallion", medallionLines = "ConsoleMedallionLines" }
 
@@ -726,7 +726,7 @@ function Console:BuildSeal(frame)
 	local seal = CreateFrame("Frame", nil, frame)
 	seal:SetSize(size + 12, size + 12)
 	-- Slim: the seal sits in the line, its head just over the top edge.
-	-- Classic's arch holds the portrait higher than Leather's medallion.
+	-- Classic's arch has its own centre row.
 	local centre = art and UI.classic() and CLASSIC_FILES[UI.classicWall()].centre or MEDALLION_CENTRE
 	local sealY = slim and -14 or art and (MEDALLION_LINE - centre) * MEDALLION_SCALE or matteSeal and MATTE_SEAL_Y or you and YOU_Y or self:Slate() and SLATE_SEAL_Y or 6
 	local sealX = 0
