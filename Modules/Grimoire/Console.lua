@@ -669,7 +669,9 @@ function Console:PlaceBays(zones)
 				pilaster:Show()
 			end
 		end
-		a.right, b.left = mid - pier / 2, mid + pier / 2
+		-- Bays meet at the pier only when they'd crowd it; a wider gap
+		-- stays plain wall, so each bay keeps to its content.
+		if b.left - a.right < pier then a.right, b.left = mid - pier / 2, mid + pier / 2 end
 	end
 	for n = stood + 1, #pilasters do pilasters[n]:Hide() end
 	local framed = 0
