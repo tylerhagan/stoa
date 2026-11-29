@@ -600,7 +600,7 @@ local CLASSIC_ARCH_W = 512
 local CLASSIC_POST, CLASSIC_POST_SINK = 32, 3
 local CLASSIC_FILES = {
 	stone = { tile = "ClassicStone", tileW = 512, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, post = "ClassicStonePost" },
-	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3 },
+	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost" },
 }
 local LEATHER_FILES = { tile = "ConsoleLeather", edge = "ConsoleEdge", edgeLines = "ConsoleEdgeLines", medallion = "ConsoleMedallion", medallionLines = "ConsoleMedallionLines" }
 

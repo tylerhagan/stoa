@@ -155,7 +155,8 @@ def arch(wall, spec):
 
 
 POST = 128
-POST_SHADE = 0.62   # the block's light against the darkened wall
+# The block's light against its darkened wall.
+POST_SHADE = {"stone": 0.62, "timber": 0.85}
 
 
 def post(wall):
@@ -167,7 +168,7 @@ def post(wall):
     alpha = alpha.filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(0.8))
     box = alpha.point(lambda v: 255 if v > 128 else 0).getbbox()
     a = np.asarray(Image.merge("RGBA", (r, g, b, alpha)).crop(box)).astype(float)
-    a[..., :3] *= POST_SHADE * a[..., 3:] / 255
+    a[..., :3] *= POST_SHADE[wall] * a[..., 3:] / 255
     pm = Image.fromarray(a.astype(np.uint8), "RGBA")
     scale = POST / max(pm.width, pm.height)
     small = pm.resize((round(pm.width * scale), round(pm.height * scale)), Image.LANCZOS)
