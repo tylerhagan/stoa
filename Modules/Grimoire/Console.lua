@@ -149,8 +149,9 @@ local CLASSIC = {
 	-- along the foot of each plate (chat, At a glance, the bars, then the
 	-- page columns in order).
 	CROWN_SINK = 3,
-	FOOT_H = 2,
-	FOOT_INSET = 12,
+	FOOT_H = 3,
+	FOOT_INSET = 2,
+	FOOT_GLOW = 10,
 	FEET = {
 		{ 0.42, 0.49, 0.56 }, { 0.45, 0.72, 0.86 }, { 0.42, 0.49, 0.56 },
 		{ 0.62, 0.45, 0.86 }, { 0.86, 0.68, 0.32 }, { 0.45, 0.72, 0.86 }, { 0.42, 0.74, 0.48 }, { 0.82, 0.45, 0.45 },
@@ -184,7 +185,7 @@ local CLASSIC_FILES = {
 		window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster", panel = "ClassicStonePanel",
 		walkway = "ClassicStoneWalkway", gatehouse = "ClassicStoneGatehouse" },
 	basalt = { tile = "ClassicBasalt", tileW = 512, tileH = 512, edge = "ClassicBasaltEdge", medallion = "ClassicBasaltArch", centre = 264.5, course = "ClassicBasaltCourse",
-		pilaster = "ClassicBasaltPilaster", panel = "ClassicBasaltPanel", crown = "ClassicBasaltCrown", allPanels = true },
+		panel = "ClassicBasaltPanel", panelSlice = 3, crown = "ClassicBasaltCrown", allPanels = true },
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
 -- How far either side of centre the medallion's shoulders reach.
@@ -761,7 +762,10 @@ function Console:PlaceBays(zones)
 			bay:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, top)
 			bay:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", right, bottom)
 			bay:Show()
-			if bay.stoaFoot then bay.stoaFoot:Show() end
+			if bay.stoaFoot then
+				bay.stoaFoot:Show()
+				bay.stoaFoot.stoaGlow:Show()
+			end
 		end
 		if rect.window then
 			framed = framed + 1
@@ -780,7 +784,10 @@ function Console:PlaceBays(zones)
 	for _, bay in ipairs(self.bays) do
 		if not used[bay] then
 			bay:Hide()
-			if bay.stoaFoot then bay.stoaFoot:Hide() end
+			if bay.stoaFoot then
+				bay.stoaFoot:Hide()
+				bay.stoaFoot.stoaGlow:Hide()
+			end
 		end
 	end
 	self:PlaceLedges(boardLeft, boardRight)
@@ -917,7 +924,7 @@ function Console:BuildArt(frame)
 			local panel = files.panel and (files.allPanels or i == 1 or i == 3) and true
 			bay:SetTexture(UI.MEDIA .. "Textures\\" .. (panel and files.panel or "ClassicBay"))
 			bay.stoaPanel = panel
-			local slice = panel and CLASSIC.PANEL_SLICE or 12
+			local slice = panel and (files.panelSlice or CLASSIC.PANEL_SLICE) or 12
 			if bay.SetTextureSliceMargins then
 				bay:SetTextureSliceMargins(slice, slice, slice, slice)
 				if bay.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
@@ -930,8 +937,20 @@ function Console:BuildArt(frame)
 				local colour = CLASSIC.FEET[i] or CLASSIC.FEET[1]
 				foot:SetColorTexture(colour[1], colour[2], colour[3], 0.9)
 				foot:SetHeight(CLASSIC.FOOT_H)
-				foot:SetPoint("BOTTOMLEFT", bay, "BOTTOMLEFT", CLASSIC.FOOT_INSET, 3)
-				foot:SetPoint("BOTTOMRIGHT", bay, "BOTTOMRIGHT", -CLASSIC.FOOT_INSET, 3)
+				foot:SetPoint("BOTTOMLEFT", bay, "BOTTOMLEFT", CLASSIC.FOOT_INSET, 2)
+				foot:SetPoint("BOTTOMRIGHT", bay, "BOTTOMRIGHT", -CLASSIC.FOOT_INSET, 2)
+				-- Its light rising a little way up the card.
+				local glow = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -4))
+				glow:SetColorTexture(1, 1, 1, 1)
+				glow:SetHeight(CLASSIC.FOOT_GLOW)
+				glow:SetPoint("BOTTOMLEFT", foot, "TOPLEFT")
+				glow:SetPoint("BOTTOMRIGHT", foot, "TOPRIGHT")
+				if glow.SetGradient and CreateColor then
+					pcall(glow.SetGradient, glow, "VERTICAL", CreateColor(colour[1], colour[2], colour[3], 0.22), CreateColor(colour[1], colour[2], colour[3], 0))
+				else
+					glow:SetVertexColor(colour[1], colour[2], colour[3], 0.08)
+				end
+				foot.stoaGlow = glow
 				bay.stoaFoot = foot
 			end
 		end
@@ -941,7 +960,7 @@ function Console:BuildArt(frame)
 			local filler = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
 			filler:SetTexture(UI.MEDIA .. "Textures\\" .. (files.panel or "ClassicBay"))
 			filler.stoaPanel = files.panel and true
-			local slice = files.panel and CLASSIC.PANEL_SLICE or 12
+			local slice = files.panel and (files.panelSlice or CLASSIC.PANEL_SLICE) or 12
 			if filler.SetTextureSliceMargins then
 				filler:SetTextureSliceMargins(slice, slice, slice, slice)
 				if filler.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then

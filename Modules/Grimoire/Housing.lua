@@ -232,7 +232,7 @@ end
 -- (ClassicBasaltTab, TAB_W x TAB_H texels, SKEW aslant at each end, drawn
 -- H tall), laid so their slants interlock with GAP between; the open one is
 -- lit from its foot in the accent, its word bright.
-local NAV = { TAB_W = 128, TAB_H = 32, SKEW = 12, H = 24, PAD = 14, GAP = 2, SINK = 1, ICON = 16, SEG_W = 46 }
+local NAV = { TAB_W = 128, TAB_H = 32, SKEW = 12, H = 30, PAD = 20, GAP = 0, SINK = 1, ICON = 20, SEG_W = 60 }
 local function navOn()
 	return merlonsOn() and UI.basalt()
 end
@@ -380,16 +380,14 @@ local function paintSlant(tab)
 	if tab.selected and tab.chatFrame then unread[tab.chatFrame] = nil end
 	local waiting = not tab.selected and tab.chatFrame and unread[tab.chatFrame]
 	local hover = tab:IsMouseOver()
-	local light = tab.selected and 1.3 or (hover and 1.12 or 1)
-	tintAll(tab.base, light, light, light, 1)
 	local r, g, b = Stoa:Color("accent")
-	tintAll(tab.glow, r, g, b, tab.selected and 0.85 or (hover and 0.25 or 0))
+	tintAll(tab.glow, r, g, b, tab.selected and 0.9 or (hover and 0.2 or 0))
 	if tab.selected then
 		tab.label:SetTextColor(0.93, 0.95, 0.98)
 	elseif waiting or hover then
 		tab.label:SetTextColor(Stoa:Color("text"))
 	else
-		tab.label:SetTextColor(0.52, 0.58, 0.64)
+		tab.label:SetTextColor(0.51, 0.55, 0.6)
 	end
 	tab:SetFrameLevel(strip:GetFrameLevel() + (tab.selected and 3 or 1))
 	if tab.dot then
@@ -988,7 +986,7 @@ local function menuWord(row, label, click)
 		icon:SetTexture(UI.MEDIA .. "Textures\\ClassicGlyph" .. label)
 		icon:SetSize(NAV.ICON, NAV.ICON)
 		icon:SetPoint("CENTER", 0, -NAV.SINK)
-		icon:SetVertexColor(0.72, 0.78, 0.84)
+		icon:SetVertexColor(0.73, 0.76, 0.82)
 		text:Hide()
 		word.banner = icon
 		word:SetSize(NAV.SEG_W, NAV.H)

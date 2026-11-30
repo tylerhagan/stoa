@@ -59,7 +59,7 @@ WALLS = {
     # rim alone (classic-basalt-ring.png) and its edge a drawn steel line,
     # so it has no arch painting. The whole painting tiles: six courses of
     # slabs to the tile, two and a half in the console's height.
-    "basalt": dict(rows=(0, 1254), size=(512, 512), level=42, contrast=0.9, colour=1.0, rim=True),
+    "basalt": dict(rows=(0, 1254), size=(512, 512), level=40, contrast=1.8, colour=1.0, grit=5, rim=True),
 }
 
 
@@ -81,6 +81,11 @@ def tile(wall, spec):
     if "colour" in spec:
         grey = a.mean(2, keepdims=True)
         a = grey + (a - grey) * spec["colour"]
+    if spec.get("grit"):
+        # Fine grain, blurred a touch with wrap-round so the tile stays seamless.
+        noise = np.random.default_rng(7).normal(0, 1, (h, w))
+        noise = (noise * 2 + np.roll(noise, 1, 0) + np.roll(noise, -1, 0) + np.roll(noise, 1, 1) + np.roll(noise, -1, 1)) / 6
+        a = a + noise[..., None] * spec["grit"] * 2.4
     return np.concatenate([a, np.full((h, w, 1), 255.0)], 2)
 
 
@@ -647,10 +652,9 @@ def tab_shape(fill_rows):
 
 def nav_tab():
     def draw(d, w, h, s, k):
-        d.polygon([(s, 0), (w, 0), (w - s, h), (0, h)], fill=(24, 29, 35, 245))
-        d.line((s, k / 2, w, k / 2), fill=BASALT_EDGE + (255,), width=k)
-        d.line((w - s, h, w, 0), fill=(62, 76, 90, 255), width=k)
-        d.line((w - s - k, h, w - k, 0), fill=(10, 12, 15, 255), width=k)
+        d.polygon([(s, 0), (w, 0), (w - s, h), (0, h)], fill=(12, 15, 19, 215))
+        d.line((0, h - k / 2, w - s, h - k / 2), fill=(70, 82, 96, 255), width=k)
+        d.line((w - s, h, w, 0), fill=(70, 80, 92, 255), width=k)
     return tab_shape(draw)
 
 
@@ -658,9 +662,9 @@ def nav_glow():
     """White, for the theme's accent to colour; strongest at the foot."""
     def draw(d, w, h, s, k):
         for y in range(h):
-            t = (y / h) ** 1.6
+            t = y / h
             x0 = s - s * y / h
-            d.line((x0, y, x0 + w - s, y), fill=(255, 255, 255, round(200 * t)))
+            d.line((x0, y, x0 + w - s, y), fill=(255, 255, 255, round(60 + 130 * t)))
         d.line((0, h - k, w - s, h - k), fill=(255, 255, 255, 255), width=2 * k)
     return tab_shape(draw)
 
@@ -690,9 +694,21 @@ def glyph(kind):
     return out
 
 
+def glossy_card(width=256, height=128):
+    """Basalt's card: square, its face lit from the top and darkening down,
+    a soft sheen over the upper part, a bright hairline along the top, a
+    lit left edge and a shaded right and foot."""
+    t = np.linspace(0, 1, height)[:, None]
+    face = np.stack([62 - 40 * t, 70 - 45 * t, 82 - 52 * t], 2) * np.ones((1, width, 1))
+    face = face + (np.clip(1 - t / 0.45, 0, 1) ** 2 * 22)[..., None]
+    face[0], face[1] = (120, 134, 150), (78, 88, 100)
+    face[:, 0], face[:, -1], face[-1] = (70, 80, 92), (40, 46, 54), (14, 16, 19)
+    return np.concatenate([face, np.full((height, width, 1), 245.0)], 2)
+
+
 def basalt_parts(wall):
     save(steel_edge(), "Classic" + wall.capitalize() + "Edge")
-    save(chamfer_panel(PANEL_W, PANEL_H), "Classic" + wall.capitalize() + "Panel")
+    save(glossy_card(), "Classic" + wall.capitalize() + "Panel")
     save(nav_tab(), "Classic" + wall.capitalize() + "Tab")
     save(nav_glow(), "Classic" + wall.capitalize() + "TabLit")
     for kind in ("menu", "bags"):
