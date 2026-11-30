@@ -183,8 +183,10 @@ local CLASSIC_FILES = {
 	stone = { tile = "ClassicStone", tileW = 256, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, course = "ClassicStoneCourse",
 		window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster", panel = "ClassicStonePanel",
 		walkway = "ClassicStoneWalkway", gatehouse = "ClassicStoneGatehouse" },
-	basalt = { tile = "ClassicBasalt", tileW = 512, tileH = 512, edge = "ClassicBasaltEdge", medallion = "ClassicBasaltArch", centre = 264.5, course = "ClassicBasaltCourse",
-		panel = "ClassicBasaltPanel", panelSlice = 14, foot = "ClassicBasaltFoot", crown = "ClassicBasaltCrown", allPanels = true },
+	-- Iron and slate: slate wall, a riveted iron rail for the cornice, each
+	-- bay a recessed panel in a bevelled iron frame.
+	basalt = { tile = "ClassicBasalt", tileW = 512, tileH = 512, medallion = "ClassicBasaltArch", centre = 264.5, course = "ClassicBasaltCourse",
+		panel = "ClassicBasaltPanel", panelSlice = 12, allPanels = true },
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
 -- How far either side of centre the medallion's shoulders reach.
@@ -931,7 +933,7 @@ function Console:BuildArt(frame)
 				end
 			end
 			self.bays[i] = paged(bay)
-			if files.allPanels then
+			if files.foot then
 				local foot = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -4))
 				local colour = CLASSIC.FEET[i] or CLASSIC.FEET[1]
 				-- A band along the card's rounded foot (classic_cut.py card_foot),

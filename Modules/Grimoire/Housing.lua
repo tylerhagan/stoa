@@ -233,7 +233,7 @@ end
 -- (ClassicBasaltTab, TAB_W x TAB_H texels, SKEW aslant at each end, drawn
 -- H tall), laid so their slants interlock with GAP between; the open one is
 -- lit from its foot in the accent, its word bright.
-local NAV = { TAB_W = 128, TAB_H = 32, SKEW = 0, H = 30, PAD = 20, GAP = 0, SINK = 1, ICON = 20, SEG_W = 60 }
+local NAV = { TAB_W = 128, TAB_H = 32, SKEW = 0, CAP = 8, H = 22, PAD = 12, GAP = 4, SINK = -2, ICON = 16, SEG_W = 34, GOLD = { 0.86, 0.68, 0.3 } }
 local function navOn()
 	return merlonsOn() and UI.basalt()
 end
@@ -242,7 +242,7 @@ end
 -- end), so the ends keep their slant at any width.
 local function slanted(owner, file, layer)
 	local s = NAV.H / NAV.TAB_H
-	local edge = (NAV.SKEW + 2) / NAV.TAB_W
+	local edge = NAV.CAP / NAV.TAB_W
 	local parts = {}
 	for i = 1, 3 do
 		local tex = owner:CreateTexture(nil, layer)
@@ -251,8 +251,8 @@ local function slanted(owner, file, layer)
 		parts[i] = tex
 	end
 	local left, middle, right = parts[1], parts[2], parts[3]
-	left:SetWidth((NAV.SKEW + 2) * s)
-	right:SetWidth((NAV.SKEW + 2) * s)
+	left:SetWidth(NAV.CAP * s)
+	right:SetWidth(NAV.CAP * s)
 	left:SetTexCoord(0, edge, 0, 1)
 	middle:SetTexCoord(0.5, 0.5 + 1 / NAV.TAB_W, 0, 1)
 	right:SetTexCoord(1 - edge, 1, 0, 1)
@@ -381,8 +381,8 @@ local function paintSlant(tab)
 	if tab.selected and tab.chatFrame then unread[tab.chatFrame] = nil end
 	local waiting = not tab.selected and tab.chatFrame and unread[tab.chatFrame]
 	local hover = tab:IsMouseOver()
-	local r, g, b = Stoa:Color("accent")
-	tintAll(tab.glow, r, g, b, tab.selected and 0.9 or (hover and 0.2 or 0))
+	local gold = NAV.GOLD
+	tintAll(tab.glow, gold[1], gold[2], gold[3], tab.selected and 0.95 or (hover and 0.35 or 0))
 	if tab.selected then
 		tab.label:SetTextColor(0.93, 0.95, 0.98)
 	elseif waiting or hover then
@@ -450,7 +450,6 @@ local function makeTab()
 		tab:SetHeight(NAV.H)
 		tab.base = slanted(tab, "ClassicBasaltTab", "BACKGROUND")
 		tab.glow = slanted(tab, "ClassicBasaltTabLit", "BORDER")
-		for _, tex in ipairs(tab.glow) do tex:SetBlendMode("ADD") end
 	elseif merlonsOn() then
 		tab.merlon = true
 		tab:SetHeight(MERLON_OPEN + MERLON_CAP)
@@ -571,7 +570,7 @@ local function refreshTabs()
 			text = (info(chatFrame:GetID()))
 		end
 		if type(text) ~= "string" then text = "" end
-		tab.label:SetText(tab.slant and UI.spaced(text) or text)
+		tab.label:SetText(text)
 		tab.label:Show()
 		local width = tab.label:GetStringWidth()
 		if type(width) ~= "number" then width = 40 end

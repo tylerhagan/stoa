@@ -777,12 +777,99 @@ def card_foot(width=256):
     return np.concatenate([rgb, alpha[..., None]], 2)
 
 
+# Iron and slate (the "basalt" wall since 2026-11-30): stand-ins drawn here
+# until the paintings come; a gunmetal rail with rivets for the cornice
+# course, a recessed panel in a bevelled iron frame with a rivet in each
+# corner, and dark chips for the tabs.
+GUN = np.array([74, 80, 88])
+
+
+def rivet(face, cx, cy, r=2.4):
+    """A round iron rivet head: a dome lit from the top left."""
+    k = 8
+    n = int(r * 2 + 4)
+    x0, y0 = int(cx - n / 2), int(cy - n / 2)
+    yy, xx = (np.mgrid[0:n * k, 0:n * k] + 0.5) / k
+    dx, dy = xx + x0 - cx - 0.5, yy + y0 - cy - 0.5
+    d = np.hypot(dx, dy)
+    layer = np.zeros((n * k, n * k, 4))
+    shadow = (d <= r + 1.1) & (d > r)
+    layer[shadow] = [6, 7, 9, 0.7]
+    head = d <= r
+    lit = np.clip(1 - (dx + dy + r) / (2.4 * r), 0, 1)
+    layer[head, :3] = (np.array([40, 44, 50]) + lit[..., None] * np.array([110, 114, 120]))[head]
+    layer[head, 3] = 1
+    small = layer.reshape(n, k, n, k, 4).mean((1, 3))
+    a = small[..., 3:4]
+    rgb = small[..., :3] / np.maximum(a, 1e-6)
+    region = face[y0:y0 + n, x0:x0 + n, :3]
+    region[:] = region * (1 - a) + rgb * a
+
+
+def iron_rail(width=256, height=16):
+    """The cornice course: a gunmetal rail, its bevelled top lit, rivets
+    every 64 texels, its foot throwing a shadow on the wall."""
+    t = np.linspace(0, 1, height)[:, None, None]
+    face = (GUN * (1.15 - 0.45 * t)) * np.ones((1, width, 1))
+    face[0], face[1] = (150, 156, 164), (112, 118, 126)
+    face[-4] = (18, 20, 23)
+    alpha = np.full((height, width, 1), 255.0)
+    alpha[-3:, :, 0] = [[150], [80], [30]]
+    face[-3:] = 0
+    rgba = np.concatenate([face, alpha], 2)
+    for x in range(32, width, 64):
+        rivet(rgba, x, 6)
+    return rgba
+
+
+def iron_panel(size=128, border=10):
+    """A recessed panel: a bevelled gunmetal frame, lit on its top and left,
+    shaded on its bottom and right, a dark lip, and a near-black centre."""
+    face = np.zeros((size, size, 4))
+    face[..., :3] = GUN
+    face[..., 3] = 255
+    yy, xx = np.mgrid[0:size, 0:size]
+    top = (yy < border) & (yy <= xx) & (yy <= size - 1 - xx)
+    left = (xx < border) & (xx < yy) & (xx <= size - 1 - yy)
+    bottom = (yy >= size - border) & ~top & ~left
+    right = (xx >= size - border) & ~top & ~left & ~bottom
+    face[top, :3] = GUN * 1.3
+    face[left, :3] = GUN * 1.12
+    face[right, :3] = GUN * 0.7
+    face[bottom, :3] = GUN * 0.55
+    inner = (xx >= border) & (xx < size - border) & (yy >= border) & (yy < size - border)
+    face[inner] = [10, 11, 13, 235]
+    lip = inner & ((xx == border) | (yy == border))
+    face[lip, :3] = (2, 2, 3)
+    face[0, :, :3] = (170, 176, 184)
+    face[:, 0, :3] = (120, 126, 134)
+    face[-1, :, :3] = face[:, -1, :3] = (16, 18, 21)
+    c = border / 2
+    for x, y in ((c, c), (size - 1 - c, c), (c, size - 1 - c), (size - 1 - c, size - 1 - c)):
+        rivet(face, x, y, r=2.2)
+    return face
+
+
+def chip():
+    """A dark tab chip with softly rounded corners and a fine grey edge."""
+    def draw(d, w, h, s, k):
+        d.rounded_rectangle((k, k, w - k, h - k), radius=5 * k, fill=(20, 22, 26, 235), outline=(78, 82, 90, 255), width=k)
+    return tab_shape(draw)
+
+
+def chip_lit():
+    """The open chip's outline, white for the code to colour gold."""
+    def draw(d, w, h, s, k):
+        d.rounded_rectangle((k, k, w - k, h - k), radius=5 * k, fill=(255, 255, 255, 26), outline=(255, 255, 255, 255), width=round(1.5 * k))
+    return tab_shape(draw)
+
+
 def basalt_parts(wall):
     save(steel_edge(), "Classic" + wall.capitalize() + "Edge")
-    save(glossy_card(), "Classic" + wall.capitalize() + "Panel")
-    save(card_foot(), "Classic" + wall.capitalize() + "Foot")
-    save(nav_tab(), "Classic" + wall.capitalize() + "Tab")
-    save(nav_glow(), "Classic" + wall.capitalize() + "TabLit")
+    save(iron_panel(), "Classic" + wall.capitalize() + "Panel")
+    save(iron_rail(), "Classic" + wall.capitalize() + "Course")
+    save(chip(), "Classic" + wall.capitalize() + "Tab")
+    save(chip_lit(), "Classic" + wall.capitalize() + "TabLit")
     for kind in ("menu", "bags"):
         art = glyph(kind)
         if art is not None:
