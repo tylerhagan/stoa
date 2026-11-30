@@ -888,13 +888,13 @@ function Console:BuildArt(frame)
 	edge:SetPoint("TOPRIGHT", 0, EDGE_TOP * ART_SCALE)
 	gold(edge, files.edgeLines, -4)
 
-	local medallion = layer(files.medallion, -3)
+	-- Forge: the portrait sits on its plaque, not under an arch (no
+	-- texture at all: the fold shows the console's parts again).
+	local medallion = layer(not UI.forge() and files.medallion or nil, -3)
 	local width = classic and CLASSIC.ARCH_W or MEDALLION_WIDTH
 	medallion:SetSize(width * MEDALLION_SCALE, 512 * MEDALLION_SCALE)
 	medallion:SetPoint("TOP", frame, "TOP", 0, MEDALLION_LINE * MEDALLION_SCALE)
 	gold(medallion, files.medallionLines, -2)
-	-- Forge: the portrait sits on its plaque, not under an arch.
-	if UI.forge() then medallion:Hide() end
 
 	if files.course then
 		local courses = {}
@@ -2746,6 +2746,7 @@ function Console:UpdateResources()
 		self.mana:SetStatusBarColor(Stoa:Color(token))
 		self.manaText:SetTextColor(Stoa:Color(token))
 	end
+	if self.forgeYou then self:ForgeNumbers() end
 end
 
 function Console:UpdateFellowship()
@@ -4247,6 +4248,7 @@ function Console:OnEnable()
 		if unit == "player" then
 			setUnitBar(self.health, "player", "health")
 			self.healthText:SetText(UnitHealth("player"))
+			if self.forgeYou then self:ForgeNumbers() end
 			self:CheckLowHealth()
 		elseif unit and unit:find("^party") then
 			self:UpdateFellowship()
@@ -4259,6 +4261,7 @@ function Console:OnEnable()
 		if unit == "player" then
 			setUnitBar(self.mana, "player", "power")
 			self.manaText:SetText(UnitPower("player"))
+			if self.forgeYou then self:ForgeNumbers() end
 		end
 	end)
 	Stoa:OnUnit("UNIT_MAXPOWER", { "player" }, function(unit)

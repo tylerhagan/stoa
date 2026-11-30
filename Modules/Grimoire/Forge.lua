@@ -14,12 +14,13 @@ local FORGE = {
 	-- The ring's opening is this much of the painting, its centre a touch
 	-- below the middle, the level socket down and to the outside.
 	OPENING = 0.83, RING_DROP = 0.009, SOCKET_X = -0.358, SOCKET_Y = -0.357,
-	PLATE_W = 280, PLATE_H = 70, PLATE_IN = 8,
+	PLATE_W = 330, PLATE_H = 84, PLATE_IN = 8,
+	GREEN = { 0.22, 0.62, 0.24 },
 	-- Where the name and the two bars sit on the plate, as parts of it.
 	NAME = { 0.066, 0.933, 0.08, 0.447 },
 	TOP_BAR = { 0.058, 0.941, 0.511, 0.673 },
 	LOW_BAR = { 0.058, 0.941, 0.727, 0.892 },
-	CAST_W = 360, CAST_H = 45, CAST_Y = 40,
+	CAST_W = 360, CAST_H = 45, CAST_Y = 86,
 	ICON = { 0.009, 0.081, 0.11, 0.85 },
 	CHANNEL = { 0.09, 0.99, 0.13, 0.86 },
 	PIP = 18, PIP_GAP = 2, PIP_Y = 6,
@@ -119,9 +120,15 @@ local function seat(bar, number, plate, box, mirror)
 	bar:SetReverseFill(mirror and true or false)
 	channel(bar)
 	if number then
+		-- White over the bar, as on the concepts: in the bar's own colour
+		-- it vanished into it.
+		UI.unpaint(number)
 		number:SetParent(bar)
 		number:SetDrawLayer("OVERLAY")
 		Stoa:SetFont(number, "sans", Stoa.typeSize.caption)
+		number:SetTextColor(1, 1, 1)
+		number:SetShadowColor(0, 0, 0, 1)
+		number:SetShadowOffset(1, -1)
 		number:ClearAllPoints()
 		number:SetPoint("CENTER", bar, "CENTER", 0, 0)
 		number:SetJustifyH("CENTER")
@@ -138,6 +145,8 @@ function Console:BuildForge(frame)
 	you.name:SetTextColor(UI.classColor("player"))
 	self.forgeYou = you
 	seat(self.health, self.healthText, you.plate, FORGE.TOP_BAR)
+	UI.unpaint(self.health)
+	self.health:SetStatusBarColor(unpack(FORGE.GREEN))
 	seat(self.mana, self.manaText, you.plate, FORGE.LOW_BAR)
 	-- No captions: the plate says what the bars are.
 	local parts = self.resourceParts
@@ -199,6 +208,7 @@ function Console:BuildForgeTarget(frame)
 end
 
 local function short(value)
+	if value == nil then return "" end
 	if Stoa:IsSecret(value) then return value end
 	if AbbreviateLargeNumbers then return AbbreviateLargeNumbers(value) end
 	return value
@@ -208,13 +218,13 @@ function Console:UpdateForgeTargetBars()
 	local t = self.forgeTarget
 	if not (t and UnitExists("target")) then return end
 	UI.setUnitBar(t.health, "target", "health")
-	t.healthText:SetText(short(UnitHealth("target")))
+	t.healthText:SetFormattedText("%s / %s", short(UnitHealth("target")), short(UnitHealthMax("target")))
 	local max = Stoa:PlainNumber(UnitPowerMax("target"))
 	local has = max == nil or max > 0
 	t.power:SetShown(has)
 	if has then
 		UI.setUnitBar(t.power, "target", "power")
-		t.powerText:SetText(short(UnitPower("target")))
+		t.powerText:SetFormattedText("%s / %s", short(UnitPower("target")), short(UnitPowerMax("target")))
 	end
 end
 
@@ -238,7 +248,7 @@ function Console:UpdateForgeTarget()
 	if hostile then
 		t.health:SetStatusBarColor(Stoa:Color("hostile"))
 	else
-		t.health:SetStatusBarColor(Stoa:Color("health"))
+		t.health:SetStatusBarColor(unpack(FORGE.GREEN))
 	end
 	local _, token = UnitPowerType("target")
 	local color = token and not Stoa:IsSecret(token) and PowerBarColor and PowerBarColor[token]
@@ -381,4 +391,11 @@ function Console:UpdateForgePips()
 			pip:Hide()
 		end
 	end
+end
+
+-- Your numbers as "now / most", in the bars.
+function Console:ForgeNumbers()
+	self.healthText:SetFormattedText("%s / %s", short(UnitHealth("player")), short(UnitHealthMax("player")))
+	self.manaText:SetFormattedText("%s / %s", short(UnitPower("player")), short(UnitPowerMax("player")))
+	self.manaText:SetTextColor(1, 1, 1)
 end
