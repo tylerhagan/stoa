@@ -228,11 +228,12 @@ local function merlonsOn()
 	return UI.classic() and Console:Art() and not Console.db.slim
 end
 
--- Basalt: the tabs are slanted segments of a nav bar along the top line
+-- Basalt: the tabs are segments of a nav bar along the top line (straight:
+-- SKEW 0, kept so a slant can come back)
 -- (ClassicBasaltTab, TAB_W x TAB_H texels, SKEW aslant at each end, drawn
 -- H tall), laid so their slants interlock with GAP between; the open one is
 -- lit from its foot in the accent, its word bright.
-local NAV = { TAB_W = 128, TAB_H = 32, SKEW = 12, H = 30, PAD = 20, GAP = 0, SINK = 1, ICON = 20, SEG_W = 60 }
+local NAV = { TAB_W = 128, TAB_H = 32, SKEW = 0, H = 30, PAD = 20, GAP = 0, SINK = 1, ICON = 20, SEG_W = 60 }
 local function navOn()
 	return merlonsOn() and UI.basalt()
 end

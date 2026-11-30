@@ -634,11 +634,11 @@ def crown(wall):
     return bottom_canvas(small)
 
 
-# The slanted segments of Basalt's nav bar along the console's top (chat
+# The segments of Basalt's nav bar (straight since 2026-11-30: SKEW 0) along the console's top (chat
 # tabs, Menu and Bags): a parallelogram SKEW texels aslant at each end,
 # sliced so its ends keep their slant, with a thin divider down its right
 # slant; and the glow that lights the open one from its foot.
-TAB_W, TAB_H, SKEW = 128, 32, 12
+TAB_W, TAB_H, SKEW = 128, 32, 0
 
 
 def tab_shape(fill_rows):
@@ -654,7 +654,7 @@ def nav_tab():
     def draw(d, w, h, s, k):
         d.polygon([(s, 0), (w, 0), (w - s, h), (0, h)], fill=(12, 15, 19, 215))
         d.line((0, h - k / 2, w - s, h - k / 2), fill=(70, 82, 96, 255), width=k)
-        d.line((w - s, h, w, 0), fill=(70, 80, 92, 255), width=k)
+        d.line((w - s - k / 2, h, w - k / 2, 0), fill=(70, 80, 92, 255), width=k)
     return tab_shape(draw)
 
 
