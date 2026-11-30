@@ -864,10 +864,75 @@ def chip_lit():
     return tab_shape(draw)
 
 
+# Iron and slate from Tyler's paintings (2026-12-01): the rail, the joint
+# block that stands on it where two panels meet, the panel's iron frame
+# and the level badge. The rail is cut four rivets long, from midway
+# between two rivets, and its ends cross-faded so it repeats; the joint at
+# the rail's scale, its bar on the canvas's middle row.
+RAIL_ROWS, RAIL_FROM, RAIL_PERIOD = (292, 434), 419, 268.8
+RAIL_W, RAIL_H = 256, 32
+JOINT_BOX, JOINT_BAR = (140, 460, 1114, 793), (591, 730)
+
+
+def premul_resize(im, size):
+    a = np.asarray(im).astype(float)
+    a[..., :3] *= a[..., 3:] / 255
+    small = np.asarray(Image.fromarray(a.astype(np.uint8), "RGBA").resize(size, Image.LANCZOS)).astype(float)
+    al = small[..., 3:]
+    small[..., :3] = np.where(al > 0, small[..., :3] * 255 / np.maximum(al, 1), 0)
+    return small
+
+
+def painted_rail(wall):
+    im = source(wall, "rail")
+    if im is None:
+        return None
+    im = magenta_clear(im)
+    span = round(RAIL_PERIOD * 4)
+    fade = 24
+    a = np.asarray(im.crop((RAIL_FROM - fade, RAIL_ROWS[0], RAIL_FROM + span, RAIL_ROWS[1]))).astype(float)
+    body = a[:, fade:].copy()
+    # The last few columns blend into the run before the start, so the
+    # tile's right edge meets its left.
+    w = np.linspace(0, 1, fade)[None, :, None]
+    body[:, -fade:] = body[:, -fade:] * (1 - w) + a[:, :fade] * w
+    return premul_resize(Image.fromarray(body.astype(np.uint8), "RGBA"), (RAIL_W, RAIL_H))
+
+
+def painted_joint(wall):
+    im = source(wall, "joint")
+    if im is None:
+        return None
+    im = magenta_clear(im).crop(JOINT_BOX)
+    scale = RAIL_H / (RAIL_ROWS[1] - RAIL_ROWS[0])
+    small = premul_resize(im, (round(im.width * scale), round(im.height * scale)))
+    canvas = np.zeros((128, 256, 4))
+    bar = ((JOINT_BAR[0] + JOINT_BAR[1]) / 2 - JOINT_BOX[1]) * scale
+    y0, x0 = round(64 - bar), (256 - small.shape[1]) // 2
+    canvas[y0:y0 + small.shape[0], x0:x0 + small.shape[1]] = small
+    print("%s: joint %dx%d on 256x128" % (wall, small.shape[1], small.shape[0]))
+    return canvas
+
+
+def painted_piece(wall, part, size):
+    im = source(wall, part)
+    if im is None:
+        return None
+    im = magenta_clear(im)
+    im = im.crop(im.split()[3].point(lambda v: 255 if v > 128 else 0).getbbox())
+    return premul_resize(im, size)
+
+
 def basalt_parts(wall):
     save(steel_edge(), "Classic" + wall.capitalize() + "Edge")
-    save(iron_panel(), "Classic" + wall.capitalize() + "Panel")
-    save(iron_rail(), "Classic" + wall.capitalize() + "Course")
+    name = "Classic" + wall.capitalize()
+    for part, art, stand_in in (("Panel", painted_piece(wall, "frame", (256, 128)), iron_panel),
+                                ("Course", painted_rail(wall), iron_rail),
+                                ("Joint", painted_joint(wall), None),
+                                ("Badge", painted_piece(wall, "badge", (128, 128)), None)):
+        art = art if art is not None else (stand_in() if stand_in else None)
+        if art is not None:
+            save(art, name + part)
     save(chip(), "Classic" + wall.capitalize() + "Tab")
     save(chip_lit(), "Classic" + wall.capitalize() + "TabLit")
     for kind in ("menu", "bags"):

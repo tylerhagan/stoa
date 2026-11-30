@@ -186,7 +186,11 @@ local CLASSIC_FILES = {
 	-- Iron and slate: slate wall, a riveted iron rail for the cornice, each
 	-- bay a recessed panel in a bevelled iron frame.
 	basalt = { tile = "ClassicBasalt", tileW = 512, tileH = 512, medallion = "ClassicBasaltArch", centre = 264.5, course = "ClassicBasaltCourse",
-		panel = "ClassicBasaltPanel", panelSlice = 12, allPanels = true },
+		panel = "ClassicBasaltPanel", panelSlice = 14, allPanels = true,
+		-- The rail stands railH tall, a repeat every railW; no plinth; a
+		-- joint block on the rail where two panels meet; a badge under the
+		-- level.
+		railH = 26, railW = 208, railTop = 16, joint = "ClassicBasaltJoint", jointW = 208, badge = "ClassicBasaltBadge" },
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
 -- How far either side of centre the medallion's shoulders reach.
@@ -692,7 +696,7 @@ function Console:PlaceBays(zones)
 	else
 		spans[4] = zones[4] or false
 	end
-	local windows, pilasters = self.windows, self.pilasters or {}
+	local windows, pilasters, joints = self.windows, self.pilasters or {}, self.joints or {}
 	local rects, used = {}, {}
 	for i, zone in ipairs(spans) do
 		if zone and zone[2] - zone[1] > 40 then
@@ -712,6 +716,12 @@ function Console:PlaceBays(zones)
 	local stood, filled, fillers = 0, 0, self.fillers or {}
 	local function stand(x)
 		stood = stood + 1
+		local joint = joints[stood]
+		if joint then
+			joint:ClearAllPoints()
+			joint:SetPoint("CENTER", self.frame, "TOPLEFT", math.floor(x + 0.5), self.jointY)
+			joint:Show()
+		end
 		local pilaster = pilasters[stood]
 		if pilaster then
 			x = math.floor(x + 0.5)
@@ -749,6 +759,7 @@ function Console:PlaceBays(zones)
 	end
 	for n = filled + 1, #fillers do fillers[n]:Hide() end
 	for n = stood + 1, #pilasters do pilasters[n]:Hide() end
+	for n = stood + 1, #joints do joints[n]:Hide() end
 	local framed, boardLeft, boardRight = 0, nil, nil
 	for _, rect in ipairs(rects) do
 		local bay = rect.bay
@@ -906,6 +917,14 @@ function Console:BuildArt(frame)
 			courses[1]:SetTexCoord(0, across, 0, 1)
 			courses[2]:SetHeight(CLASSIC.PLINTH)
 			courses[2]:SetTexCoord(0, across, 0, 0.75)
+			if files.railH then
+				-- Standing on the console's top edge, most of it above.
+				courses[1]:SetPoint("TOPLEFT", 0, files.railTop)
+				courses[1]:SetPoint("TOPRIGHT", 0, files.railTop)
+				courses[1]:SetHeight(files.railH)
+				courses[1]:SetTexCoord(0, width / files.railW, 0, 1)
+				courses[2]:Hide()
+			end
 		end
 		run()
 		frame:HookScript("OnSizeChanged", run)
@@ -1018,6 +1037,16 @@ function Console:BuildArt(frame)
 				pilaster:SetWidth(CLASSIC.PILASTER_W)
 				self.pilasters[i] = paged(pilaster)
 			end
+		end
+		if files.joint then
+			self.joints = {}
+			for i = 1, CLASSIC.PILASTERS do
+				local joint = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
+				joint:SetTexture(UI.MEDIA .. "Textures\\" .. files.joint)
+				joint:SetSize(files.jointW, files.jointW / 2)
+				self.joints[i] = paged(joint)
+			end
+			self.jointY = files.railTop - files.railH / 2
 		end
 		-- Placed with Matte's wells (PlaceDividers).
 		self.wells = self.bays
@@ -2530,6 +2559,19 @@ function Console:BuildRing(seal, portrait, size)
 		plate:SetPoint("CENTER", portrait, "BOTTOM", 0, -TICK_GAP + 1)
 	end
 	self.levelPlate = plate
+	-- Iron and slate: the level on a round iron badge with a gold rim.
+	local badgeFile = UI.classic() and Console:Art() and UI.classicWall() == "basalt" and "ClassicBasaltBadge"
+	if badgeFile then
+		plate.fill:SetVertexColor(0, 0, 0, 0)
+		if plate.wash then plate.wash:Hide() end
+		if plate.edge then plate.edge:Clear() end
+		local disc = plate:CreateTexture(nil, "BACKGROUND", nil, 2)
+		disc:SetTexture(UI.MEDIA .. "Textures\\" .. badgeFile)
+		disc:SetSize(28, 28)
+		disc:SetPoint("CENTER", plate, "CENTER")
+		plate:ClearAllPoints()
+		plate:SetPoint("CENTER", portrait, "BOTTOM", 0, -2)
+	end
 
 	-- A soft halo (Tools/art/ring_glow.py), empty over the face.
 	local glow = seal:CreateTexture(nil, "BORDER", nil, 4)
