@@ -113,7 +113,7 @@ function ChatLook:PlaceRail()
 	rail.stoaRule:SetShown(not classic)
 	if classic and not rail.stoaNiche then
 		local niche = rail:CreateTexture(nil, "BACKGROUND", nil, -2)
-		niche:SetTexture(UI.MEDIA .. "Textures\\" .. (UI.classicWall() == "stone" and "ClassicStonePanel" or "ClassicBay"))
+		niche:SetTexture(UI.MEDIA .. "Textures\\" .. UI.classicPanel())
 		if niche.SetTextureSliceMargins then
 			niche:SetTextureSliceMargins(12, 12, 12, 12)
 			if niche.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then

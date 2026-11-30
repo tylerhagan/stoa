@@ -416,7 +416,7 @@ end
 
 function UI.caption(parent, label)
 	local fs = UI.text(parent, "sans", Stoa.typeSize.caption, "muted")
-	UI.settleText(fs, label:upper())
+	UI.settleText(fs, UI.spaced(label))
 	return fs
 end
 
@@ -1299,6 +1299,7 @@ end
 -- on timber), for the few drawn lines that join it, such as the chat tabs.
 function UI.classicTrim()
 	if UI.classicWall() == "timber" then return 0.42, 0.40, 0.38, 1 end
+	if UI.classicWall() == "basalt" then return 0.59, 0.69, 0.78, 1 end
 	return 0.66, 0.58, 0.42, 1
 end
 
@@ -1309,14 +1310,47 @@ function UI.trimColor()
 	return Stoa:Color("accent")
 end
 
--- Classic's wall, "stone" or "timber", with "faction" settled for this
--- character: timber and iron for the Horde, stone and gold otherwise.
+-- Classic's wall, "stone", "timber" or "basalt", with "faction" settled
+-- for this character: timber and iron for the Horde, stone and gold
+-- otherwise.
 function UI.classicWall()
 	local wall = Stoa.db and Stoa.db.classicWall or "faction"
 	if wall == "faction" then
 		wall = UnitFactionGroup and UnitFactionGroup("player") == "Horde" and "timber" or "stone"
 	end
 	return wall
+end
+
+-- The wall's sunken panel, where it is painted, else the plain recess;
+-- and the wall's own tile.
+function UI.classicPanel()
+	local wall = UI.classicWall()
+	return (wall == "stone" or wall == "basalt") and ("Classic" .. wall:gsub("^%l", string.upper) .. "Panel") or "ClassicBay"
+end
+
+function UI.classicTile()
+	return "Classic" .. (UI.classicWall():gsub("^%l", string.upper))
+end
+
+-- Classic in basalt and steel: slabs, chamfered panels and a slanted nav
+-- bar along the console's top.
+function UI.basalt()
+	return UI.classic() and UI.classicWall() == "basalt"
+end
+
+-- Spaced capitals for Basalt's headings and nav words: a thin space
+-- between the letters (FontStrings have no tracking of their own), a
+-- wider gap between words. Plain capitals elsewhere.
+function UI.spaced(text)
+	text = tostring(text or ""):upper()
+	if not UI.basalt() then return text end
+	local out = {}
+	for word in text:gmatch("%S+") do
+		local letters = {}
+		for ch in word:gmatch("[%z\1-\127\194-\244][\128-\191]*") do letters[#letters + 1] = ch end
+		out[#out + 1] = table.concat(letters, "\226\128\137")
+	end
+	return table.concat(out, "\226\128\137 \226\128\137")
 end
 
 -- Leather and Matte: controls and window parts drawn as if tooled into

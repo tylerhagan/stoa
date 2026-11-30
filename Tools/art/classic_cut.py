@@ -55,6 +55,11 @@ WALLS = {
     "timber": dict(rows=(117, 590), cols=(490, 1285), mirror=True, size=(1024, 256),
                    level=33, contrast=0.85, colour=0.8,
                    line=(470, 497), clean=170),
+    # Basalt: dark blue-grey slabs with a steel line; its medallion is a
+    # rim alone (classic-basalt-ring.png) and its edge a drawn steel line,
+    # so it has no arch painting. The whole painting tiles: six courses of
+    # slabs to the tile, two and a half in the console's height.
+    "basalt": dict(rows=(0, 1254), size=(512, 512), level=42, contrast=0.9, colour=1.0, rim=True),
 }
 
 
@@ -246,7 +251,8 @@ def bay():
 #   classic-<wall>-pilaster.png  the pilaster on a pier between plain bays
 # Each painting brought to the wall's darkness.
 FEATURE_SHADE = {"tower": 0.95, "gate": 0.76, "window": 0.95, "pilaster": 0.8, "panel": 0.95, "ring": 0.85,
-                 "walkway": 0.8, "gatehouse": 0.8, "banner": 0.85}
+                 "walkway": 0.8, "gatehouse": 0.8, "banner": 0.85,
+                 "rim": 0.95, "crown": 0.9}
 
 
 def source(wall, part):
@@ -433,16 +439,20 @@ def widen_ring(canvas, centre_row):
 # The pilaster's capital and base keep their shape; the shaft takes up
 # the console's height.
 PILASTER_ROWS = ((0, 150, 11), (150, 1625, 236), (1625, None, 9))
+# Basalt's pilaster: a wide capital and base on a plain shaft.
+PILASTER_ROWS_BY_WALL = {"basalt": ((0, 132, 14), (132, 1926, 232), (1926, None, 10))}
 
 
 def pilaster(wall):
     im = source(wall, "pilaster")
     if im is None:
         return None
+    if im.split()[3].getextrema() == (255, 255):
+        im = magenta_clear(im)
     alpha = im.split()[3]
     im = im.crop(alpha.point(lambda v: 255 if v > 128 else 0).getbbox())
     return np.concatenate([shrink(im.crop((0, top, im.width, bottom or im.height)), (32, high), "pilaster")
-                           for top, bottom, high in PILASTER_ROWS], 0)
+                           for top, bottom, high in PILASTER_ROWS_BY_WALL.get(wall, PILASTER_ROWS)], 0)
 
 
 # Seen nearly straight on, from a little above (horizontals level):
@@ -535,6 +545,162 @@ def banner(kind):
     return canvas
 
 
+# Basalt's own pieces. Its colours, for what is drawn rather than painted.
+BASALT_FACE = (9, 11, 14)
+BASALT_EDGE = (48, 60, 72)
+BASALT_LIT = (70, 86, 102)
+STEEL = ((150, 175, 198), (104, 124, 142), (60, 72, 84), (14, 16, 19))
+RIM_CENTRE = 264.5   # the opening's row, as the stone arch's
+
+
+def rim(wall):
+    """The medallion's rim alone, painted round a clear opening: the
+    opening fitted from the clear pixels inside the band, brought to
+    OPENING and centred on RIM_CENTRE, and backed dark."""
+    im = source(wall, "ring")
+    if im is None:
+        return None
+    im = magenta_clear(im)
+    a = np.asarray(im).astype(float)
+    h, w = a.shape[:2]
+    yy, xx = np.mgrid[0:h, 0:w]
+    near = np.hypot(xx - w / 2, yy - h / 2) < min(w, h) * 0.42
+    hole = (a[..., 3] < 128) & near
+    cy, cx = yy[hole].mean(), xx[hole].mean()
+    opening = np.sqrt(hole.sum() / np.pi)
+    scale = OPENING / opening
+    small = shrink(im, (round(w * scale), round(h * scale)), "rim")
+    canvas = np.zeros((ARCH_H, ARCH_W, 4))
+    ox = round((ARCH_W / 2 - 0.5) - cx * scale)
+    oy = round(RIM_CENTRE - cy * scale)
+    sh, sw = small.shape[:2]
+    y0, x0 = max(oy, 0), max(ox, 0)
+    y1, x1 = min(oy + sh, ARCH_H), min(ox + sw, ARCH_W)
+    canvas[y0:y1, x0:x1] = small[y0 - oy:y1 - oy, x0 - ox:x1 - ox]
+    gy, gx = np.mgrid[0:ARCH_H, 0:ARCH_W]
+    back = np.clip(OPENING + 4 - np.hypot(gx - (ARCH_W / 2 - 0.5), gy - RIM_CENTRE), 0, 1) * 255
+    al = canvas[..., 3]
+    under = (1 - al / 255)[..., None]
+    canvas[..., :3] = canvas[..., :3] * (1 - under) + np.array(BASALT_FACE, float) * under
+    canvas[..., 3] = np.maximum(al, back)
+    print("%s: rim opening %.1f at (%.1f, %.1f)" % (wall, opening, cx, cy))
+    return canvas
+
+
+def steel_edge():
+    """The steel line along the console's top, on the arch's line row."""
+    edge = np.zeros((EDGE_H, EDGE_W, 4))
+    top = int(LINE - EDGE_TOP) - 1
+    for i, colour in enumerate(STEEL):
+        edge[top + i, :, :3] = colour
+        edge[top + i, :, 3] = 255
+    for i in range(6):
+        edge[top + len(STEEL) + i, :, 3] = 110 * (1 - i / 6)
+    return edge
+
+
+def chamfer_panel(width, height, cut=9, foot=None):
+    """A flat dark plate with its corners cut, a fine edge and a lit line
+    under its top edge; drawn four times over and brought down, so the
+    cuts are smooth."""
+    k = 4
+    im = Image.new("RGBA", (width * k, height * k))
+    d = ImageDraw.Draw(im)
+    c = cut * k
+    x1, y1 = width * k - 1, height * k - 1
+    shape = [(c, 0), (x1 - c, 0), (x1, c), (x1, y1 - c), (x1 - c, y1), (c, y1), (0, y1 - c), (0, c)]
+    d.polygon(shape, fill=BASALT_EDGE + (255,))
+    inset = [(c + k * 0.4, k), (x1 - c - k * 0.4, k), (x1 - k, c + k * 0.4), (x1 - k, y1 - c - k * 0.4),
+             (x1 - c - k * 0.4, y1 - k), (c + k * 0.4, y1 - k), (k, y1 - c - k * 0.4), (k, c + k * 0.4)]
+    d.polygon(inset, fill=BASALT_FACE + (250,))
+    d.line((c + k, 2 * k, x1 - c - k, 2 * k), fill=BASALT_LIT + (255,), width=k)
+    return np.asarray(im.resize((width, height), Image.LANCZOS)).astype(float)
+
+
+def crown(wall):
+    """The low crown piece standing on the top line over the portrait."""
+    im = source(wall, "crown")
+    if im is None:
+        return None
+    im = magenta_clear(im)
+    im = im.crop(im.split()[3].point(lambda v: 255 if v > 128 else 0).getbbox())
+    small = shrink(im, (FEATURE_W, round(im.height * FEATURE_W / im.width)), "crown")
+    print("%s: crown %d texels high" % (wall, small.shape[0]))
+    return bottom_canvas(small)
+
+
+# The slanted segments of Basalt's nav bar along the console's top (chat
+# tabs, Menu and Bags): a parallelogram SKEW texels aslant at each end,
+# sliced so its ends keep their slant, with a thin divider down its right
+# slant; and the glow that lights the open one from its foot.
+TAB_W, TAB_H, SKEW = 128, 32, 12
+
+
+def tab_shape(fill_rows):
+    k = 4
+    im = Image.new("RGBA", (TAB_W * k, TAB_H * k))
+    d = ImageDraw.Draw(im)
+    w, h, s = TAB_W * k, TAB_H * k, SKEW * k
+    fill_rows(d, w, h, s, k)
+    return np.asarray(im.resize((TAB_W, TAB_H), Image.LANCZOS)).astype(float)
+
+
+def nav_tab():
+    def draw(d, w, h, s, k):
+        d.polygon([(s, 0), (w, 0), (w - s, h), (0, h)], fill=(24, 29, 35, 245))
+        d.line((s, k / 2, w, k / 2), fill=BASALT_EDGE + (255,), width=k)
+        d.line((w - s, h, w, 0), fill=(62, 76, 90, 255), width=k)
+        d.line((w - s - k, h, w - k, 0), fill=(10, 12, 15, 255), width=k)
+    return tab_shape(draw)
+
+
+def nav_glow():
+    """White, for the theme's accent to colour; strongest at the foot."""
+    def draw(d, w, h, s, k):
+        for y in range(h):
+            t = (y / h) ** 1.6
+            x0 = s - s * y / h
+            d.line((x0, y, x0 + w - s, y), fill=(255, 255, 255, round(200 * t)))
+        d.line((0, h - k, w - s, h - k), fill=(255, 255, 255, 255), width=2 * k)
+    return tab_shape(draw)
+
+
+GLYPH = 64
+GLYPH_BOXES = {"menu": (700, 300, 1075, 650), "bags": (695, 295, 1090, 638)}
+
+
+def glyph(kind):
+    """Menu's book and Bags' satchel, from the banners' emblems: the brass
+    alone as a light shape, for the nav bar."""
+    path = os.path.join(SOURCE, "classic-banner-%s.png" % kind)
+    if not os.path.exists(path):
+        return None
+    a = np.asarray(Image.open(path).convert("RGB").crop(GLYPH_BOXES[kind])).astype(float)
+    gold = (a[..., 0] > 150) & (a[..., 1] > 100) & (a[..., 2] < 120) & (a[..., 0] - a[..., 2] > 60)
+    mask = Image.fromarray((gold * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(1.2))
+    box = mask.point(lambda v: 255 if v > 60 else 0).getbbox()
+    mask = mask.crop(box)
+    side = max(mask.size)
+    square = Image.new("L", (side, side))
+    square.paste(mask, ((side - mask.width) // 2, (side - mask.height) // 2))
+    square = square.resize((GLYPH, GLYPH), Image.LANCZOS)
+    out = np.zeros((GLYPH, GLYPH, 4))
+    out[..., :3] = 255
+    out[..., 3] = np.asarray(square).astype(float)
+    return out
+
+
+def basalt_parts(wall):
+    save(steel_edge(), "Classic" + wall.capitalize() + "Edge")
+    save(chamfer_panel(PANEL_W, PANEL_H), "Classic" + wall.capitalize() + "Panel")
+    save(nav_tab(), "Classic" + wall.capitalize() + "Tab")
+    save(nav_glow(), "Classic" + wall.capitalize() + "TabLit")
+    for kind in ("menu", "bags"):
+        art = glyph(kind)
+        if art is not None:
+            save(art, "ClassicGlyph" + kind.capitalize())
+
+
 def main():
     save(bay(), "ClassicBay")
     for kind in ("menu", "bags"):
@@ -546,6 +712,14 @@ def main():
         wall_tile = tile(wall, spec)
         save(wall_tile, "Classic" + name)
         save(course(wall_tile), "Classic" + name + "Course")
+        if spec.get("rim"):
+            save(rim(wall), "Classic" + name + "Arch")
+            basalt_parts(wall)
+            for part, cut in (("Pilaster", pilaster), ("Crown", crown)):
+                piece = cut(wall)
+                if piece is not None:
+                    save(piece, "Classic" + name + part)
+            continue
         art, edge, centre = arch(wall, spec)
         art = ring(wall, centre) if source(wall, "ring") else art
         save(art, "Classic" + name + "Arch")

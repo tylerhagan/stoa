@@ -481,8 +481,9 @@ local function lookPreview(parent, kind)
 		rim:SetColorTexture(1, 1, 1, 0.2)
 	elseif kind == "classic" then
 		-- The wall this character would get: stone, or timber for the Horde.
-		hide:SetTexture(UI.MEDIA .. "Textures\\" .. (UI.classicWall() == "timber" and "ClassicTimber" or "ClassicStone"))
-		hide:SetTexCoord(0, UI.classicWall() == "timber" and 0.3 or 0.6, 0, 0.18)
+		local wall = UI.classicWall()
+		hide:SetTexture(UI.MEDIA .. "Textures\\Classic" .. wall:gsub("^%l", string.upper))
+		hide:SetTexCoord(0, wall == "timber" and 0.3 or 0.6, 0, wall == "basalt" and 0.09 or 0.18)
 		rim:SetHeight(1)
 		rim:SetColorTexture(palette.accent[1], palette.accent[2], palette.accent[3], 0.55)
 	else
@@ -513,7 +514,7 @@ local function lookPreview(parent, kind)
 	else
 		local seat
 		local classic = kind == "classic"
-		local arch = classic and (UI.classicWall() == "timber" and "ClassicTimberArch" or "ClassicStoneArch")
+		local arch = classic and ("Classic" .. UI.classicWall():gsub("^%l", string.upper) .. "Arch")
 		for i, file in ipairs(classic and { arch } or { "ConsoleMedallion", "ConsoleMedallionLines" }) do
 			local art = console:CreateTexture(nil, "ARTWORK", nil, i)
 			-- Classic's arch is half the medallion's width, its trim painted in.

@@ -145,6 +145,16 @@ local CLASSIC = {
 	PLAQUE_H = 48,
 	PLAQUE_GAP = 8,
 	LINTEL = 6,
+	-- Basalt: the crown's foot below the top line, and the coloured line
+	-- along the foot of each plate (chat, At a glance, the bars, then the
+	-- page columns in order).
+	CROWN_SINK = 3,
+	FOOT_H = 2,
+	FOOT_INSET = 12,
+	FEET = {
+		{ 0.42, 0.49, 0.56 }, { 0.45, 0.72, 0.86 }, { 0.42, 0.49, 0.56 },
+		{ 0.62, 0.45, 0.86 }, { 0.86, 0.68, 0.32 }, { 0.45, 0.72, 0.86 }, { 0.42, 0.74, 0.48 }, { 0.82, 0.45, 0.45 },
+	},
 }
 -- The features that give the wall its levels, where the wall has them
 -- painted (classic_cut.py): the gatehouse parapet over health and mana, a turret at each end, in two
@@ -173,6 +183,8 @@ local CLASSIC_FILES = {
 	stone = { tile = "ClassicStone", tileW = 256, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, course = "ClassicStoneCourse",
 		window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster", panel = "ClassicStonePanel",
 		walkway = "ClassicStoneWalkway", gatehouse = "ClassicStoneGatehouse" },
+	basalt = { tile = "ClassicBasalt", tileW = 512, tileH = 512, edge = "ClassicBasaltEdge", medallion = "ClassicBasaltArch", centre = 264.5, course = "ClassicBasaltCourse",
+		pilaster = "ClassicBasaltPilaster", panel = "ClassicBasaltPanel", crown = "ClassicBasaltCrown", allPanels = true },
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
 -- How far either side of centre the medallion's shoulders reach.
@@ -749,6 +761,7 @@ function Console:PlaceBays(zones)
 			bay:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, top)
 			bay:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", right, bottom)
 			bay:Show()
+			if bay.stoaFoot then bay.stoaFoot:Show() end
 		end
 		if rect.window then
 			framed = framed + 1
@@ -765,7 +778,10 @@ function Console:PlaceBays(zones)
 		end
 	end
 	for _, bay in ipairs(self.bays) do
-		if not used[bay] then bay:Hide() end
+		if not used[bay] then
+			bay:Hide()
+			if bay.stoaFoot then bay.stoaFoot:Hide() end
+		end
 	end
 	self:PlaceLedges(boardLeft, boardRight)
 	for n = framed + 1, windows and #windows or 0 do
@@ -898,7 +914,7 @@ function Console:BuildArt(frame)
 		for i = 1, 3 + CLASSIC.COLUMNS do
 			local bay = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
 			-- Chat (1) and the bars (3) are panels where the wall has them.
-			local panel = files.panel and (i == 1 or i == 3)
+			local panel = files.panel and (files.allPanels or i == 1 or i == 3) and true
 			bay:SetTexture(UI.MEDIA .. "Textures\\" .. (panel and files.panel or "ClassicBay"))
 			bay.stoaPanel = panel
 			local slice = panel and CLASSIC.PANEL_SLICE or 12
@@ -909,6 +925,15 @@ function Console:BuildArt(frame)
 				end
 			end
 			self.bays[i] = paged(bay)
+			if files.allPanels then
+				local foot = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -4))
+				local colour = CLASSIC.FEET[i] or CLASSIC.FEET[1]
+				foot:SetColorTexture(colour[1], colour[2], colour[3], 0.9)
+				foot:SetHeight(CLASSIC.FOOT_H)
+				foot:SetPoint("BOTTOMLEFT", bay, "BOTTOMLEFT", CLASSIC.FOOT_INSET, 3)
+				foot:SetPoint("BOTTOMRIGHT", bay, "BOTTOMRIGHT", -CLASSIC.FOOT_INSET, 3)
+				bay.stoaFoot = foot
+			end
 		end
 		-- Blind panels for the gaps between bays.
 		self.fillers = {}
@@ -990,6 +1015,12 @@ function Console:BuildArt(frame)
 		gatehouse:SetSize(CLASSIC.GATEHOUSE_W, CLASSIC.GATEHOUSE_H - drop)
 		gatehouse:SetTexCoord(0, 1, 0, 1 - drop / CLASSIC.GATEHOUSE_H)
 		gatehouse:SetPoint("BOTTOM", frame, "TOP", 0, (MEDALLION_LINE - files.centre) * MEDALLION_SCALE)
+	end
+	if files.crown then
+		-- Basalt's low crown over the portrait, its foot on the top line.
+		local crown = layer(files.crown, -4)
+		crown:SetSize(CLASSIC.GATEHOUSE_W, CLASSIC.GATEHOUSE_H)
+		crown:SetPoint("BOTTOM", frame, "TOP", 0, -CLASSIC.CROWN_SINK)
 	end
 	if files.gate then
 		for i = 1, 2 do
@@ -1477,7 +1508,7 @@ function Console:CarveGauge(frame, side, barFrame, number, cap)
 	local outer = side == "left" and "LEFT" or "RIGHT"
 	local sign = side == "left" and -1 or 1
 	local brassR, brassG, brassB = UI.classicTrim()
-	local panel = UI.classicWall() == "stone" and "ClassicStonePanel" or "ClassicBay"
+	local panel = UI.classicPanel()
 	local function sunk(slice)
 		local tex = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
 		tex:SetTexture(UI.MEDIA .. "Textures\\" .. panel)
@@ -1520,7 +1551,7 @@ function Console:CarveGauge(frame, side, barFrame, number, cap)
 	shade:SetHeight(2)
 	-- The sign, at the channel's outer end: a raised stone tablet with the
 	-- word and the number cut into it.
-	local wall = UI.classicWall() == "stone" and "ClassicStone" or "ClassicTimber"
+	local wall = UI.classicTile()
 	local signFrame = CreateFrame("Frame", nil, frame)
 	signFrame:SetSize(CLASSIC.PLAQUE_W, CLASSIC.PLAQUE_H)
 	signFrame:SetPoint(inner, channel, outer, sign * CLASSIC.PLAQUE_GAP, 0)
@@ -1834,8 +1865,8 @@ function Console:BuildManaPlay(mana, manaCap)
 		end,
 		form = {
 			bar = form,
-			show = function(current) manaCap:SetText(current and ("MANA " .. current) or "MANA") end,
-			hide = function() manaCap:SetText("MANA") end,
+			show = function(current) manaCap:SetText(UI.spaced(current and ("Mana " .. current) or "Mana")) end,
+			hide = function() manaCap:SetText(UI.spaced("Mana")) end,
 		},
 	})
 end
@@ -3791,7 +3822,7 @@ function Console:SettleDockHandles()
 				if entry[1] == kind then label = entry[2] end
 			end
 		end
-		handle.heading:SetText(label:upper())
+		handle.heading:SetText(UI.spaced(label))
 		handle.empty = not kind or dockWindow(kind) or false
 		if not handle:IsMouseOver() then handle.heading:SetAlpha(handle.empty and 0 or 1) end
 	end
