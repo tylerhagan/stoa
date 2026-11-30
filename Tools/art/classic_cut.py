@@ -694,21 +694,93 @@ def glyph(kind):
     return out
 
 
+CARD_R = 8          # the cards' bottom corners' radius
+FOOT_ROWS, FOOT_BAND = 12, 3
+
+
+def card_mask(width, height, k=4):
+    """Coverage of a card square at the top and rounded at the foot."""
+    yy, xx = np.mgrid[0:height * k, 0:width * k] + 0.5
+    r = CARD_R * k
+    cx = np.clip(xx, r, width * k - r)
+    cy = np.minimum(yy, height * k - r)
+    inside = np.hypot(xx - cx, np.maximum(yy - cy, 0)) <= r
+    inside |= yy < height * k - r
+    edge = np.hypot(xx - cx, np.maximum(yy - cy, 0))
+    return inside, edge, k
+
+
+def shrink_mask(m, k):
+    h, w = m.shape[0] // k, m.shape[1] // k
+    return m.reshape(h, k, w, k).mean((1, 3))
+
+
 def glossy_card(width=256, height=128):
-    """Basalt's card: square, its face lit from the top and darkening down,
-    a soft sheen over the upper part, a bright hairline along the top, a
-    lit left edge and a shaded right and foot."""
+    """Basalt's card: square at the top, rounded at the foot; its face lit
+    from the top and darkening down, a soft sheen over the upper part, a
+    bright hairline along the top, a lit left edge and a shaded right."""
     t = np.linspace(0, 1, height)[:, None]
     face = np.stack([62 - 40 * t, 70 - 45 * t, 82 - 52 * t], 2) * np.ones((1, width, 1))
     face = face + (np.clip(1 - t / 0.45, 0, 1) ** 2 * 22)[..., None]
     face[0], face[1] = (120, 134, 150), (78, 88, 100)
-    face[:, 0], face[:, -1], face[-1] = (70, 80, 92), (40, 46, 54), (14, 16, 19)
-    return np.concatenate([face, np.full((height, width, 1), 245.0)], 2)
+    face[:, 0], face[:, -1] = (70, 80, 92), (40, 46, 54)
+    for x, y in ((7, 7), (width - 8, 7), (9, height - 10), (width - 10, height - 10)):
+        screw(face, x, y)
+    inside, _, k = card_mask(width, height)
+    alpha = shrink_mask(inside.astype(float), k) * 245
+    return np.concatenate([face, alpha[..., None]], 2)
+
+
+def screw(face, cx, cy, r=2.6):
+    """A small screw set flush in a shallow hole: the hole's rim shaded at
+    the top left and caught by the light at the bottom right, the head a
+    dull steel dome with a slot across it."""
+    k = 8
+    n = int(r * 2 + 4)
+    x0, y0 = int(cx - n / 2), int(cy - n / 2)
+    yy, xx = (np.mgrid[0:n * k, 0:n * k] + 0.5) / k
+    dx, dy = xx + x0 - cx - 0.5, yy + y0 - cy - 0.5
+    d = np.hypot(dx, dy)
+    layer = np.zeros((n * k, n * k, 4))
+    # The hole: a ring a little wider than the head, dark above, lit below.
+    ring = (d <= r + 1.0) & (d > r - 0.2)
+    light = np.clip((dx + dy) / (r * 1.4), -1, 1)
+    hole = np.where(light[..., None] > 0, [96, 108, 124], [8, 10, 13])
+    layer[ring, :3] = hole[ring]
+    layer[ring, 3] = 0.85
+    head = d <= r - 0.2
+    shade = np.clip(1 - (dx + dy + r) / (2.6 * r), 0, 1)
+    layer[head, :3] = (np.array([46, 52, 60]) + shade[..., None] * np.array([58, 62, 68]))[head]
+    layer[head, 3] = 1
+    slot = head & (np.abs(dx - dy) < 0.45)
+    layer[slot, :3] = [14, 16, 19]
+    small = layer.reshape(n, k, n, k, 4).mean((1, 3))
+    a = small[..., 3:4]
+    rgb = small[..., :3] / np.maximum(a, 1e-6)
+    region = face[y0:y0 + n, x0:x0 + n]
+    region[:] = region * (1 - a) + rgb * a
+
+
+def card_foot(width=256):
+    """The coloured foot bar, white for the code to tint: a band FOOT_BAND
+    deep along the card's rounded foot, the bottom FOOT_ROWS of the card."""
+    height = 64
+    inside, edge, k = card_mask(width, height)
+    r = CARD_R * k
+    yy = np.mgrid[0:height * k, 0:width * k][0] + 0.5
+    # Depth inside the outline: from the bottom edge, or round the corner.
+    depth = np.where(yy > height * k - r, r - edge, height * k - yy)
+    depth = np.minimum(depth, height * k - yy)
+    band = inside & (depth <= FOOT_BAND * k)
+    alpha = shrink_mask(band.astype(float), k)[-FOOT_ROWS:] * 255
+    rgb = np.full((FOOT_ROWS, width, 3), 255.0)
+    return np.concatenate([rgb, alpha[..., None]], 2)
 
 
 def basalt_parts(wall):
     save(steel_edge(), "Classic" + wall.capitalize() + "Edge")
     save(glossy_card(), "Classic" + wall.capitalize() + "Panel")
+    save(card_foot(), "Classic" + wall.capitalize() + "Foot")
     save(nav_tab(), "Classic" + wall.capitalize() + "Tab")
     save(nav_glow(), "Classic" + wall.capitalize() + "TabLit")
     for kind in ("menu", "bags"):

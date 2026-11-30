@@ -149,8 +149,7 @@ local CLASSIC = {
 	-- along the foot of each plate (chat, At a glance, the bars, then the
 	-- page columns in order).
 	CROWN_SINK = 3,
-	FOOT_H = 3,
-	FOOT_INSET = 2,
+	FOOT_H = 12,
 	FOOT_GLOW = 10,
 	FEET = {
 		{ 0.42, 0.49, 0.56 }, { 0.45, 0.72, 0.86 }, { 0.42, 0.49, 0.56 },
@@ -185,7 +184,7 @@ local CLASSIC_FILES = {
 		window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster", panel = "ClassicStonePanel",
 		walkway = "ClassicStoneWalkway", gatehouse = "ClassicStoneGatehouse" },
 	basalt = { tile = "ClassicBasalt", tileW = 512, tileH = 512, edge = "ClassicBasaltEdge", medallion = "ClassicBasaltArch", centre = 264.5, course = "ClassicBasaltCourse",
-		panel = "ClassicBasaltPanel", panelSlice = 3, crown = "ClassicBasaltCrown", allPanels = true },
+		panel = "ClassicBasaltPanel", panelSlice = 14, foot = "ClassicBasaltFoot", crown = "ClassicBasaltCrown", allPanels = true },
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
 -- How far either side of centre the medallion's shoulders reach.
@@ -935,16 +934,25 @@ function Console:BuildArt(frame)
 			if files.allPanels then
 				local foot = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -4))
 				local colour = CLASSIC.FEET[i] or CLASSIC.FEET[1]
-				foot:SetColorTexture(colour[1], colour[2], colour[3], 0.9)
+				-- A band along the card's rounded foot (classic_cut.py card_foot),
+				-- its ends sliced so the corners keep their curve.
+				foot:SetTexture(UI.MEDIA .. "Textures\\" .. files.foot)
+				if foot.SetTextureSliceMargins then
+					foot:SetTextureSliceMargins(12, 0, 12, 0)
+					if foot.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
+						foot:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+					end
+				end
+				foot:SetVertexColor(colour[1], colour[2], colour[3], 0.9)
 				foot:SetHeight(CLASSIC.FOOT_H)
-				foot:SetPoint("BOTTOMLEFT", bay, "BOTTOMLEFT", CLASSIC.FOOT_INSET, 2)
-				foot:SetPoint("BOTTOMRIGHT", bay, "BOTTOMRIGHT", -CLASSIC.FOOT_INSET, 2)
+				foot:SetPoint("BOTTOMLEFT", bay, "BOTTOMLEFT")
+				foot:SetPoint("BOTTOMRIGHT", bay, "BOTTOMRIGHT")
 				-- Its light rising a little way up the card.
 				local glow = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -4))
 				glow:SetColorTexture(1, 1, 1, 1)
 				glow:SetHeight(CLASSIC.FOOT_GLOW)
-				glow:SetPoint("BOTTOMLEFT", foot, "TOPLEFT")
-				glow:SetPoint("BOTTOMRIGHT", foot, "TOPRIGHT")
+				glow:SetPoint("BOTTOMLEFT", foot, "BOTTOMLEFT", 4, 3)
+				glow:SetPoint("BOTTOMRIGHT", foot, "BOTTOMRIGHT", -4, 3)
 				if glow.SetGradient and CreateColor then
 					pcall(glow.SetGradient, glow, "VERTICAL", CreateColor(colour[1], colour[2], colour[3], 0.22), CreateColor(colour[1], colour[2], colour[3], 0))
 				else
