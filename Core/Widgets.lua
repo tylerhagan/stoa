@@ -150,7 +150,7 @@ function UI.ornate()
 	-- moulded pieces, Slate only flat panels and fine lines.
 	-- Classic keeps Leather's brass frames for its gold.
 	local material = Stoa.db and Stoa.db.material or "leather"
-	return Stoa.db and Stoa.db.ornament == "painted" and (material == "leather" or material == "classic")
+	return Stoa.db and Stoa.db.ornament == "painted" and (material == "leather" or material == "classic" or material == "forge")
 end
 
 -- Draws a texture exactly where it lies rather than on the nearest pixel,
@@ -1292,7 +1292,15 @@ end
 -- the portrait under a raised arch (Console:BuildArt), and the headings,
 -- which take the game's own font (Tokens.lua; no file of ours).
 function UI.classic()
-	return Stoa.db ~= nil and Stoa.db.material == "classic"
+	return Stoa.db ~= nil and (Stoa.db.material == "classic" or Stoa.db.material == "forge")
+end
+
+-- Forge: Classic's machinery with plaques for you and your target either
+-- side of a cast bar over the bars, in one of two looks (Stoa.db.forgeLook):
+-- gilded (dark stone, a gold-edged rim rising in wings at the centre) or
+-- riveted (slate under an iron rail).
+function UI.forge()
+	return Stoa.db ~= nil and Stoa.db.material == "forge"
 end
 
 -- The colour of Classic's painted trim (dull brass on stone, forged iron
@@ -1300,6 +1308,7 @@ end
 function UI.classicTrim()
 	if UI.classicWall() == "timber" then return 0.42, 0.40, 0.38, 1 end
 	if UI.classicWall() == "basalt" then return 0.59, 0.69, 0.78, 1 end
+	if UI.classicWall() == "gilded" then return 0.8, 0.62, 0.3, 1 end
 	return 0.66, 0.58, 0.42, 1
 end
 
@@ -1314,6 +1323,7 @@ end
 -- for this character: timber and iron for the Horde, stone and gold
 -- otherwise.
 function UI.classicWall()
+	if UI.forge() then return Stoa.db.forgeLook == "riveted" and "basalt" or "gilded" end
 	local wall = Stoa.db and Stoa.db.classicWall or "faction"
 	if wall == "faction" then
 		wall = UnitFactionGroup and UnitFactionGroup("player") == "Horde" and "timber" or "stone"
@@ -1325,10 +1335,12 @@ end
 -- and the wall's own tile.
 function UI.classicPanel()
 	local wall = UI.classicWall()
+	if wall == "gilded" then return "ForgePanel" end
 	return (wall == "stone" or wall == "basalt") and ("Classic" .. wall:gsub("^%l", string.upper) .. "Panel") or "ClassicBay"
 end
 
 function UI.classicTile()
+	if UI.classicWall() == "gilded" then return "ClassicBasalt" end
 	return "Classic" .. (UI.classicWall():gsub("^%l", string.upper))
 end
 

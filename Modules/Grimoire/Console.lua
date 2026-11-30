@@ -191,6 +191,11 @@ local CLASSIC_FILES = {
 		-- joint block on the rail where two panels meet; a badge under the
 		-- level.
 		railH = 26, railW = 208, railTop = 16, joint = "ClassicBasaltJoint", jointW = 208, badge = "ClassicBasaltBadge" },
+	-- Forge, gilded: dark stone, each bay in the gilded panel, the gold-
+	-- edged rim along the top rising in wings at the centre (ForgeWing, a
+	-- half: mirrored for the right); no cornice or plinth of its own.
+	gilded = { tile = "ClassicBasalt", tileW = 512, tileH = 512, centre = 264.5, course = "ClassicBasaltCourse", noCourse = true,
+		panel = "ForgePanel", panelSlice = 16, allPanels = true, wing = "ForgeWing" },
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
 -- How far either side of centre the medallion's shoulders reach.
@@ -888,6 +893,8 @@ function Console:BuildArt(frame)
 	medallion:SetSize(width * MEDALLION_SCALE, 512 * MEDALLION_SCALE)
 	medallion:SetPoint("TOP", frame, "TOP", 0, MEDALLION_LINE * MEDALLION_SCALE)
 	gold(medallion, files.medallionLines, -2)
+	-- Forge: the portrait sits on its plaque, not under an arch.
+	if UI.forge() then medallion:Hide() end
 
 	if files.course then
 		local courses = {}
@@ -917,6 +924,10 @@ function Console:BuildArt(frame)
 			courses[1]:SetTexCoord(0, across, 0, 1)
 			courses[2]:SetHeight(CLASSIC.PLINTH)
 			courses[2]:SetTexCoord(0, across, 0, 0.75)
+			if files.noCourse then
+				courses[1]:Hide()
+				courses[2]:Hide()
+			end
 			if files.railH then
 				-- Standing on the console's top edge, most of it above.
 				courses[1]:SetPoint("TOPLEFT", 0, files.railTop)
@@ -1074,6 +1085,7 @@ function Console:BuildArt(frame)
 		gatehouse:SetTexCoord(0, 1, 0, 1 - drop / CLASSIC.GATEHOUSE_H)
 		gatehouse:SetPoint("BOTTOM", frame, "TOP", 0, (MEDALLION_LINE - files.centre) * MEDALLION_SCALE)
 	end
+	if files.wing then self:BuildForgeWing(frame, layer, files.wing) end
 	if files.crown then
 		-- Basalt's low crown over the portrait, its foot on the top line.
 		local crown = layer(files.crown, -4)
@@ -1215,7 +1227,8 @@ function Console:BuildSeal(frame)
 	-- Classic's arch has its own centre row.
 	local centre = art and UI.classic() and CLASSIC_FILES[UI.classicWall()].centre or MEDALLION_CENTRE
 	local sealY = slim and -14 or art and (MEDALLION_LINE - centre) * MEDALLION_SCALE or matteSeal and MATTE_SEAL_Y or you and YOU_Y or self:Slate() and SLATE_SEAL_Y or 6
-	local sealX = 0
+	local sealX = UI.forge() and art and -self.FORGE.SEAL_X or 0
+	if UI.forge() and art then sealY = self.FORGE.SEAL_Y end
 	seal:SetPoint("CENTER", frame, "TOP", sealX, sealY)
 	if card then seal:SetFrameLevel(card:GetFrameLevel() + 1) end
 	self.seal = seal
@@ -1549,7 +1562,9 @@ function Console:BuildResources(frame)
 	self.health, self.healthText = health, healthText
 	self.mana, self.manaText = mana, manaText
 	self.resourceParts = { health, healthText, healthCap, mana, manaText, manaCap }
-	if UI.classic() then
+	if UI.forge() then
+		self:BuildForge(frame)
+	elseif UI.classic() then
 		self:CarveGauge(frame, "left", health, healthText, healthCap)
 		self:CarveGauge(frame, "right", mana, manaText, manaCap)
 	end
@@ -2560,7 +2575,7 @@ function Console:BuildRing(seal, portrait, size)
 	end
 	self.levelPlate = plate
 	-- Iron and slate: the level on a round iron badge with a gold rim.
-	local badgeFile = UI.classic() and Console:Art() and UI.classicWall() == "basalt" and "ClassicBasaltBadge"
+	local badgeFile = UI.classic() and not UI.forge() and Console:Art() and UI.classicWall() == "basalt" and "ClassicBasaltBadge"
 	if badgeFile then
 		plate.fill:SetVertexColor(0, 0, 0, 0)
 		if plate.wash then plate.wash:Hide() end
@@ -4147,7 +4162,7 @@ function Console:UpdateDaylight()
 	local light = nil
 	-- The sky lights Leather's and Classic's trim; Matte black and Slate have none.
 	local material = Stoa.db and (Stoa.db.material or "leather")
-	local leather = material == "leather" or material == "classic"
+	local leather = material == "leather" or material == "classic" or material == "forge"
 	if leather and self.db.daylight ~= false and GetGameTime then
 		local hour, minute = GetGameTime()
 		if self.previewHour then hour, minute = self.previewHour, 0 end

@@ -235,7 +235,7 @@ end
 -- lit from its foot in the accent, its word bright.
 local NAV = { TAB_W = 128, TAB_H = 32, SKEW = 0, CAP = 8, H = 22, PAD = 12, GAP = 4, SINK = -2, ICON = 16, SEG_W = 34, GOLD = { 0.86, 0.68, 0.3 } }
 local function navOn()
-	return merlonsOn() and UI.basalt()
+	return merlonsOn() and (UI.basalt() or UI.forge())
 end
 
 -- A slanted segment in three pieces (left end, stretched middle, right

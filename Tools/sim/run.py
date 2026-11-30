@@ -69,7 +69,7 @@ if os.environ.get("SIM_EXTRA"):  # a scratch Lua file run after the toc, to try 
 for f in files:
     loader(open(os.path.join(ROOT, f), encoding="utf-8").read(), f, ns)
 
-# STOA_SIM_SETUP=slim, minimal, classic, classictimber, classicbasalt, matte, matteslim, slate, slatecompact, slateline, slatenumbers, slaterail, leatherline, slateslim, matteminimal or pages (the level 60 slot pages) starts the run on that console setting (as a
+# STOA_SIM_SETUP=slim, minimal, classic, classictimber, classicbasalt, forge, forgeriveted, matte, matteslim, slate, slatecompact, slateline, slatenumbers, slaterail, leatherline, slateslim, matteminimal or pages (the level 60 slot pages) starts the run on that console setting (as a
 # saved account would), so those builds are exercised too.
 if os.environ.get("STOA_SIM_SETUP") == "slim":
     lua.execute("StoaDB = { modules = { Grimoire = { slim = true } } }")
@@ -79,6 +79,10 @@ elif os.environ.get("STOA_SIM_SETUP") == "classictimber":
     lua.execute("StoaDB = { material = 'classic', classicWall = 'timber', ornament = 'painted' }")
 elif os.environ.get("STOA_SIM_SETUP") == "classicbasalt":
     lua.execute("StoaDB = { material = 'classic', classicWall = 'basalt' }")
+elif os.environ.get("STOA_SIM_SETUP") == "forge":
+    lua.execute("StoaDB = { material = 'forge' }")
+elif os.environ.get("STOA_SIM_SETUP") == "forgeriveted":
+    lua.execute("StoaDB = { material = 'forge', forgeLook = 'riveted' }")
 elif os.environ.get("STOA_SIM_SETUP") == "matte":
     lua.execute("StoaDB = { theme = 'Matte', material = 'matte', grain = 'satin', modules = { Halo = { arcStyle = 'visor' } } }")
 elif os.environ.get("STOA_SIM_SETUP") == "slate":
@@ -520,7 +524,7 @@ do
 		console.previewHour = 1
 		console:UpdateDaylight()
 		-- Only Leather and Classic have trim for the sky to light.
-		local leather = (Stoa.db.material or "leather") == "leather" or Stoa.db.material == "classic"
+		local leather = (Stoa.db.material or "leather") == "leather" or Stoa.db.material == "classic" or Stoa.db.material == "forge"
 		if leather and not (Stoa.daylight and Stoa.daylight.mix > 0.3) then SIM_ERRORS[#SIM_ERRORS + 1] = "Daylight: preview hour not shown" end
 		if not leather and Stoa.daylight then SIM_ERRORS[#SIM_ERRORS + 1] = "Daylight: lit outside Leather" end
 		console.previewHour = nil
@@ -805,7 +809,11 @@ do
 		assert(not Stoa.db.settingsMore.combat, "More shut")
 		for _, page in ipairs(O.PAGES) do
 			if page[1] ~= "changed" and page[1] ~= "parts" then
-				local everyday = O.onPage(page[1])
+				-- As a player sees them: a Style's own settings show only under it.
+				local everyday = {}
+				for _, entry in ipairs((O.onPage(page[1]))) do
+					if O.shown(entry) then everyday[#everyday + 1] = entry end
+				end
 				assert(#everyday >= 3 and #everyday <= 9, page[1] .. " everyday settings: " .. #everyday)
 			end
 		end

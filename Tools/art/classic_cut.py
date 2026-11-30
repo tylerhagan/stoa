@@ -941,7 +941,66 @@ def basalt_parts(wall):
             save(art, "ClassicGlyph" + kind.capitalize())
 
 
+# Forge (the fifth Style, 2026-12-01): its plaques, cast bar and pips from
+# Tyler's paintings, shared by both looks (gilded and riveted) until the
+# riveted ones come; the gilded console edge with its wing at the centre,
+# and its panel cut from the edge's straight run.
+def forge_source(name):
+    path = os.path.join(SOURCE, "forge-%s.png" % name)
+    return magenta_clear(Image.open(path).convert("RGBA")) if os.path.exists(path) else None
+
+
+def on_canvas(art, w, h, bottom=False):
+    canvas = np.zeros((h, w, 4))
+    y0 = h - art.shape[0] if bottom else (h - art.shape[0]) // 2
+    x0 = (w - art.shape[1]) // 2
+    canvas[y0:y0 + art.shape[0], x0:x0 + art.shape[1]] = art
+    return canvas
+
+
+FORGE_BOXES = {
+    "wing": (48, 108, 2447, 525),
+    "ring": (98, 75, 1147, 1143),
+    "plate": (78, 91, 2095, 653),
+    "cast": (42, 270, 2129, 453),
+    "lit": (242, 78, 736, 803),
+    "dark": (1040, 78, 1533, 803),
+    "minimap": (62, 36, 1192, 1200),
+}
+
+
+def forge_parts():
+    out = {}
+    wing = forge_source("gilded-wing")
+    if wing is not None:
+        piece = wing.crop(FORGE_BOXES["wing"])
+        small = premul_resize(piece, (1024, round(piece.height * 1024 / piece.width)))
+        out["ForgeWing"] = on_canvas(small, 1024, 256, bottom=True)
+        # The panel: the straight run's left end, its middle, and the left
+        # end again mirrored for the right.
+        run = wing.crop((48, 240, 1500, 425))
+        end = run.crop((0, 0, 150, run.height))
+        mid = run.crop((150, 0, 400, run.height))
+        panel = Image.new("RGBA", (550, run.height))
+        panel.paste(end, (0, 0)); panel.paste(mid, (150, 0)); panel.paste(end.transpose(Image.FLIP_LEFT_RIGHT), (400, 0))
+        out["ForgePanel"] = premul_resize(panel, (256, 128))
+    for name, src, box, size in (("ForgeRing", "gilded-ring", "ring", (256, 256)),
+                                 ("ForgePlate", "gilded-plate", "plate", (512, 128)),
+                                 ("ForgeCast", "gilded-cast", "cast", (512, 64)),
+                                 ("ForgePipLit", "gilded-pips", "lit", (44, 64)),
+                                 ("ForgePipDark", "gilded-pips", "dark", (44, 64)),
+                                 ("ForgeMinimap", "riveted-minimap", "minimap", (256, 256))):
+        im = forge_source(src)
+        if im is None:
+            continue
+        art = premul_resize(im.crop(FORGE_BOXES[box]), size)
+        out[name] = on_canvas(art, 64, 64) if name.startswith("ForgePip") else art
+    return out
+
+
 def main():
+    for name, art in forge_parts().items():
+        save(art, name)
     save(bay(), "ClassicBay")
     for kind in ("menu", "bags"):
         art = banner(kind)

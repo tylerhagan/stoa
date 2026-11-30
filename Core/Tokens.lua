@@ -354,7 +354,7 @@ function Stoa:SetFont(fontString, kind, size, flags)
 	-- Slate sets every word in Inter, headings too.
 	if (kind == "serif" or kind == "italic" or kind == "mark") and self.db and self.db.material == "slate" then kind = "sans" end
 	-- Classic letters its headings in the game's own font.
-	if (kind == "serif" or kind == "italic" or kind == "mark") and self.db and self.db.material == "classic" then kind = "classic" end
+	if (kind == "serif" or kind == "italic" or kind == "mark") and self.db and (self.db.material == "classic" or self.db.material == "forge") then kind = "classic" end
 	for _, candidate in ipairs(self.fonts[kind] or self.fonts.sans) do
 		local path, scale = candidate[1], candidate[2]
 		local ok, loaded = pcall(fontString.SetFont, fontString, path, size * scale, flags or "")
