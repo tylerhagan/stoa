@@ -232,6 +232,9 @@ function Console:SetRiding(on)
 		if self.ride then self.ride:Hide() end
 		if self.rideTicker then self.rideTicker:Cancel() self.rideTicker = nil end
 	end
+	-- The form chips (Forms.lua) go with the medallion.
+	local forms = Stoa.Forms
+	if forms and forms.SetChipsAway then xpcall(forms.SetChipsAway, Stoa.catch, forms, on) end
 	-- A meter window in one of the console's slots goes with the cards.
 	local meters = Stoa.modules.Meters
 	if meters and meters.enabled and meters.SetRiding then xpcall(meters.SetRiding, Stoa.catch, meters, on) end
