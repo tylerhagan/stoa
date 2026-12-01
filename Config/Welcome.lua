@@ -636,9 +636,12 @@ function builders.look(self, step)
 		end)
 		button:SetHeight(28)
 		button:SetPoint("TOPLEFT", (i - 1) * (wide + 8), top - 18)
-		-- A dot of the theme's accent, as the class themes have.
+		-- A dot of the theme's accent, as the class themes have, beside the
+		-- word as one centred pair, so a long name never runs into it.
 		local dot = UI.circle(button, "ARTWORK", 1, 8)
-		dot:SetPoint("LEFT", 12, 0)
+		button.text:ClearAllPoints()
+		button.text:SetPoint("CENTER", 7, 0)
+		dot:SetPoint("RIGHT", button.text, "LEFT", -6, 0)
 		local accent = Stoa.themes[name] and Stoa.themes[name].accent
 		if name == "Class" then
 			local _, class = UnitClass("player")
@@ -658,7 +661,9 @@ function builders.look(self, step)
 		local column, line = (i - 1) % 5, math.floor((i - 1) / 5)
 		button:SetPoint("TOPLEFT", column * (small + 6), top - 52 - line * 30)
 		local dot = UI.circle(button, "ARTWORK", 1, 8)
-		dot:SetPoint("LEFT", 12, 0)
+		button.text:ClearAllPoints()
+		button.text:SetPoint("CENTER", 7, 0)
+		dot:SetPoint("RIGHT", button.text, "LEFT", -6, 0)
 		local accent = Stoa.themes[name] and Stoa.themes[name].accent
 		if accent then dot:SetColorTexture(accent[1], accent[2], accent[3], 1) end
 		self.themeButtons[name] = button
