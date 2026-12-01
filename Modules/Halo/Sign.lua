@@ -309,8 +309,11 @@ function Sign.lineCaption(caption, halo)
 	end
 	local line = groundLine()
 	if not line then return false end
+	-- Out at the line's right end, past the power number and level with
+	-- it, so nothing stands over the line but the coins (a healer's cast
+	-- bar sits above them, Halo:PlaceCast).
 	caption:SetJustifyH("LEFT")
-	caption:SetPoint("BOTTOMLEFT", halo, "BOTTOM", coinRowX(line), coinRowY(line) + Sign.COIN + 6)
+	caption:SetPoint("LEFT", halo, "BOTTOM", line.gap + line.width + (line.numbers and 14 or 76) + 6, line.y)
 	return true
 end
 

@@ -35,6 +35,8 @@ local SAMPLE_ROLE = { TANK = { "Tank", "accent" }, HEALER = { "Healer", "health"
 local GROUPS = 4
 
 local active = false
+-- What /stoa test was given, so a change of role can draw it again.
+local previewKind
 local raidPreview
 
 -- Fills a card with a sample the same way Party:UpdateCard fills a real one.
@@ -273,6 +275,7 @@ function Stoa:TogglePreview(kind)
 	local raid = kind == "raid" or kind == "raid10" or kind == "raid40"
 	self.previewing = raid and "raid" or "party"
 	self:Fire("STOA_PREVIEW_CHANGED")
+	previewKind = kind
 	if raid then
 		showRaid(kind == "raid10", kind == "raid40")
 		self:Print("Showing a sample raid. /stoa test raid10 or raid40 for ten or forty players, /stoa test to hide it; /stoa unlock to move it.")
@@ -293,4 +296,17 @@ Stoa:On("PLAYER_REGEN_DISABLED", function()
 	Stoa:Fire("STOA_PREVIEW_CHANGED")
 	hideRaid()
 	Stoa:AfterCombat(hideParty)
+end)
+
+-- A change of role moves the raid (a healer's rows under the Halo, everyone
+-- else's columns on the left): the sample follows, drawn for the new role.
+Stoa:On("STOA_ROLE_CHANGED", function()
+	if not (active and Stoa.previewing == "raid") then return end
+	Stoa:AfterCombat(function()
+		C_Timer.After(0, function()
+			if not (active and Stoa.previewing == "raid") or InCombatLockdown() then return end
+			showRaid(previewKind == "raid10", previewKind == "raid40")
+			Stoa:Fire("STOA_PREVIEW_CHANGED")
+		end)
+	end)
 end)

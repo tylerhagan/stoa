@@ -74,6 +74,10 @@ function UI.unpaint(region)
 end
 
 function paintOne(entry)
+	-- The game can lock a part away (a nameplate in an instance); touching
+	-- it then is a taint error, so it waits until it is ours to paint again.
+	local region = entry.region
+	if region.IsForbidden and region:IsForbidden() then return end
 	local r, g, b, a = Stoa:Color(entry.token)
 	a = entry.alpha or a
 	if entry.gradient then
