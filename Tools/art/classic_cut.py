@@ -1043,6 +1043,28 @@ def forge_parts():
         # to the canvas so the slice margins (55, 45, 18, 13) stay as cut.
         small = premul_resize(chat, (333, 194))
         out["ForgeRivetChat"] = stretch_middle(small, (512, 256), (55, 45, 18, 13))
+        # A plain well for the other windows: the chat frame's right and
+        # bottom edges, mirrored for the left and top, round a dark opening.
+        src = np.asarray(chat).astype(float)
+        h, w = src.shape[:2]
+        e = 30
+        right = src[:, w - e:]
+        bottom = src[h - e:, :]
+        well = np.zeros((200, 300, 4))
+        well[:, :] = (6, 7, 8, 228)
+        mid_rows = np.linspace(80, h - e - 1, 200).round().astype(int)
+        mid_cols = np.linspace(100, w - e - 1, 300).round().astype(int)
+        well[:, 300 - e:] = right[mid_rows]
+        well[:, :e] = right[mid_rows][:, ::-1]
+        well[200 - e:, :] = bottom[:, mid_cols]
+        well[:e, :] = bottom[:, mid_cols][::-1]
+        corner = src[h - e:, w - e:]
+        well[200 - e:, 300 - e:] = corner
+        well[200 - e:, :e] = corner[:, ::-1]
+        well[:e, 300 - e:] = corner[::-1]
+        well[:e, :e] = corner[::-1, ::-1]
+        small = premul_resize(Image.fromarray(well.astype(np.uint8), "RGBA"), (210, 140))
+        out["ForgeRivetWell"] = stretch_middle(small, (256, 128), (21, 21, 21, 21))
         # The rail: the riveted bar's middle, one stud, end caps left off
         # so it repeats.
         rail = kit.crop(FORGE_BOXES["rivet-rail"])

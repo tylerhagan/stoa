@@ -201,7 +201,9 @@ local CLASSIC_FILES = {
 -- Forge, riveted: the iron rail and joints, each window a screwed slate plate.
 -- Chat sits in the kit's chat frame, the console's left end: its
 -- crenellated top risen to the rail, sliced at the margins it was cut with.
-CLASSIC_FILES.riveted = setmetatable({ panel = "ForgeRivetPanel", panelSlice = 16, course = "ForgeRivetRail", railW = 712,
+-- The slate is darkened to iron; every other bay a dark well in the
+-- chat frame's iron edge.
+CLASSIC_FILES.riveted = setmetatable({ panel = "ForgeRivetWell", panelSlice = 21, tint = { 0.42, 0.42, 0.45 }, course = "ForgeRivetRail", railW = 712,
 	chat = "ForgeRivetChat", chatSlice = { 55, 45, 18, 13 }, chatRise = 30 }, { __index = CLASSIC_FILES.basalt })
 -- How far either side of centre the medallion's shoulders reach.
 local FOLD_SECONDS = 0.3
@@ -864,6 +866,7 @@ function Console:BuildArt(frame)
 	leather:SetTexture(UI.MEDIA .. "Textures\\" .. files.tile, "REPEAT", "REPEAT")
 	leather:SetPoint("TOPLEFT", 0, -LEATHER_TOP * ART_SCALE)
 	leather:SetPoint("BOTTOMRIGHT")
+	if files.tint then leather:SetVertexColor(files.tint[1], files.tint[2], files.tint[3]) end
 	local function tileLeather()
 		local width, height = leather:GetWidth(), leather:GetHeight()
 		if not width or width <= 0 then return end
@@ -1123,7 +1126,8 @@ function Console:BuildArt(frame)
 			local pier = layer(nil, 1)
 			pier:SetTexture(UI.MEDIA .. "Textures\\" .. files.tile, "REPEAT", "REPEAT")
 			pier:SetTexCoord(left and 0.1 or 0.6, (left and 0.1 or 0.6) + CLASSIC.BUTTRESS / files.tileW, 0, (ART_HEIGHT + CLASSIC.BUTTRESS_RISE) / files.tileH)
-			pier:SetVertexColor(1.18, 1.16, 1.12)
+			local tint = files.tint or { 1, 1, 1 }
+			pier:SetVertexColor(1.18 * tint[1], 1.16 * tint[2], 1.12 * tint[3])
 			pier:SetWidth(CLASSIC.BUTTRESS)
 			local side = left and "LEFT" or "RIGHT"
 			pier:SetPoint("TOP" .. side, frame, "TOP" .. side, 0, CLASSIC.BUTTRESS_RISE)
