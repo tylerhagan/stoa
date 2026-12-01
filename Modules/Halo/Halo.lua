@@ -1720,7 +1720,14 @@ function Halo:UpdateTarget()
 	-- enemy the game would mark your own magic and disease effects there.
 	-- By alpha, never Show or Hide: the box holds the game's own protected
 	-- marks, and showing or hiding it in a fight is a blocked action.
-	if target.dispelBox then target.dispelBox:SetAlpha(Stoa.safe.plain(UnitCanAttack("player", "target")) == false and 1 or 0) end
+	if target.dispelBox then
+		local friend = Stoa.safe.plain(UnitCanAttack("player", "target")) == false
+		target.dispelBox:SetAlpha(friend and 1 or 0)
+		local party = Stoa.modules.Party
+		if party and party.AnchorDispel then
+			if friend then party:AnchorDispel(target) else party:UnanchorDispel(target) end
+		end
+	end
 	local name = UnitName("target")
 	target.name:SetText(name)
 	-- The first time the serif face is drawn the game may not have loaded

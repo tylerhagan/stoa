@@ -38,6 +38,7 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
   - `/stoa taint` keeps the taint log on, and reports note the game's unnamed "action failed" line.
   - Opening the guild window for a guild with no perks no longer causes an error about the page words at the top.
   - Nameplates in instances and the game's damage meter in a fight no longer cause a SetTextColor error: parts the game locks away are left alone until they are free again.
+  - An enemy target no longer causes a "Dispel name mismatch" error from the game when one of your damage over time effects ends and another takes its place. The removable-debuff marks are only set up for a target you can help.
 
 ## 2.1.2
 
