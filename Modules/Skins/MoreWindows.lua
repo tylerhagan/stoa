@@ -458,10 +458,13 @@ local function guildTabWord(tab, label)
 end
 
 -- The words sit right to left from the minimise button, the shown ones
--- only, level with the close cross.
+-- only, level with the close cross. Each is hung from the button itself at
+-- a running offset, never from the tab beside it: Blizzard anchors the
+-- Info tab under the Roster tab when a guild has no perks, and a chain
+-- through the tabs turned that into a loop it refused with an error.
 local function placeGuildTabs(frame)
 	if not frame.stoaHeader or InCombatLockdown() then return end
-	local anchor, gap = frame.MaximizeMinimizeFrame or frame.CloseButton, 12
+	local anchor, offset = frame.MaximizeMinimizeFrame or frame.CloseButton, 12
 	frame.stoaFirstGuildTab = nil
 	for i = #GUILD_TABS, 1, -1 do
 		local tab = frame[GUILD_TABS[i][1]]
@@ -476,10 +479,11 @@ local function placeGuildTabs(frame)
 				local strip = frame.TitleContainer
 				if strip and strip.GetFrameLevel then level = math.max(level, strip:GetFrameLevel() + 5) end
 				tab:SetFrameLevel(level)
-				tab:SetSize(math.ceil(tab.stoaGuildWord:GetStringWidth()) + 8, 26)
+				local width = math.ceil(tab.stoaGuildWord:GetStringWidth()) + 8
+				tab:SetSize(width, 26)
 				tab:ClearAllPoints()
-				tab:SetPoint("RIGHT", anchor, "LEFT", -gap, 0)
-				anchor, gap = tab, TAB_GAP
+				tab:SetPoint("RIGHT", anchor, "LEFT", -offset, 0)
+				offset = offset + width + TAB_GAP
 				frame.stoaFirstGuildTab = tab
 			end
 		end
