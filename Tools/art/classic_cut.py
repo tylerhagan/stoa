@@ -959,6 +959,7 @@ def on_canvas(art, w, h, bottom=False):
 
 
 FORGE_BOXES = {
+    "crown": (519, 247, 1652, 410),
     "wing": (48, 108, 2447, 525),
     "ring": (98, 75, 1147, 1143),
     "plate": (78, 91, 2095, 653),
@@ -1001,6 +1002,26 @@ def forge_parts():
     if plate is not None:
         plate = plate.crop(plate.split()[3].point(lambda v: 255 if v > 128 else 0).getbbox())
         out["ForgeRivetPanel"] = premul_resize(plate, (256, 128))
+    # The crown: the centre of the console painting, its two pods (ring,
+    # name strip, two bar channels) and the cast-bar cradle with its pips.
+    # The bars painted in colour are put out (STOA's own bars fill them),
+    # and the tops of the button slots under it are cleared.
+    # (Painted on a clear ground already, so its own alpha is kept.)
+    path = os.path.join(SOURCE, "forge-gilded-console.png")
+    if os.path.exists(path):
+        console = Image.open(path).convert("RGBA")
+        crown = console.crop(FORGE_BOXES["crown"])
+        px = crown.load()
+        for y in range(crown.height):
+            for x in range(crown.width):
+                r, g, b, a = px[x, y]
+                bar = (g > r + 40 and g > b + 40) or (b > r + 50 and b > g + 25) or (r > 90 and g < 60 and b < 60 and r > g + 50)
+                if bar:
+                    px[x, y] = (12, 12, 13, a)
+                elif y >= 150 and 255 < x < 880:
+                    px[x, y] = (0, 0, 0, 0)
+        small = premul_resize(crown, (1024, round(crown.height * 1024 / crown.width)))
+        out["ForgeCrown"] = on_canvas(small, 1024, 256, bottom=True)
     return out
 
 

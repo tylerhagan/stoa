@@ -9,37 +9,51 @@ local Stoa = ns.Stoa
 local UI = Stoa.UI
 local Console = Stoa.modules.Grimoire
 
+-- Positions are in the crown painting's own pixels (CROWN_PX wide), its
+-- centre line at PX/2; `unit` turns them into console units.
 local FORGE = {
-	SEAL_X = 530, SEAL_Y = 20,
-	-- The ring's opening is this much of the painting, its centre a touch
-	-- below the middle, the level socket down and to the outside.
-	OPENING = 0.83, RING_DROP = 0.009, SOCKET_X = -0.358, SOCKET_Y = -0.357,
-	PLATE_W = 330, PLATE_H = 84, PLATE_IN = 8,
+	CROWN_W = 1000, CROWN_PX = 1133, CROWN_PY = 163,
+	-- The crown's texture rows: the piece fills the canvas's foot.
+	CROWN_V = 109 / 256,
+	-- The row of the pods' rim that sits on the console's top line.
+	CROWN_LINE = 78,
+	RING = { 103, 107 }, OPENING = 47, LEVEL = { 57, 147 },
+	NAME = { 166, 350, 72, 93 },
+	TOP_BAR = { 164, 351, 101, 116 },
+	LOW_BAR = { 164, 351, 124, 139 },
+	CAST = { 404, 726, 10, 42 },
+	PIPS = { 483.5, 525, 566.5, 608, 649.5 }, PIP_Y = 98, PIP = 40,
 	GREEN = { 0.22, 0.62, 0.24 },
-	-- Where the name and the two bars sit on the plate, as parts of it.
-	NAME = { 0.066, 0.933, 0.08, 0.447 },
-	TOP_BAR = { 0.058, 0.941, 0.511, 0.673 },
-	LOW_BAR = { 0.058, 0.941, 0.727, 0.892 },
-	CAST_W = 360, CAST_H = 45, CAST_Y = 86,
-	ICON = { 0.009, 0.081, 0.11, 0.85 },
-	CHANNEL = { 0.09, 0.99, 0.13, 0.86 },
-	PIP = 18, PIP_GAP = 2, PIP_Y = 6,
-	-- The rim: the painting's band (texels 168 to 254 of 256, the wing to
-	-- 82), its cap and its rising end, at this many units a texel.
+	-- The rim: the painting's band (texels 168 to 254 of 256), its cap at
+	-- the outer end, at this many units a texel, running in to the crown.
 	WING_F = 0.45, WING_TOP = 78, WING_CAP = 40, WING_END = 640, WING_DROP = 6,
-	WING_GAP = 170,
+	WING_TUCK = 20,
 }
+FORGE.UNIT = FORGE.CROWN_W / FORGE.CROWN_PX
+FORGE.TOP = FORGE.CROWN_LINE * FORGE.UNIT
+FORGE.SEAL = math.floor(FORGE.OPENING * 2 * FORGE.UNIT)
+FORGE.SEAL_X = (FORGE.CROWN_PX / 2 - FORGE.RING[1]) * FORGE.UNIT
+FORGE.SEAL_Y = FORGE.TOP - FORGE.RING[2] * FORGE.UNIT
 Console.FORGE = FORGE
+
+-- A point of the crown, as an offset from the console's top centre;
+-- `mirror` takes it across to the target's side.
+local function at(px, py, mirror)
+	if mirror then px = FORGE.CROWN_PX - px end
+	return (px - FORGE.CROWN_PX / 2) * FORGE.UNIT, FORGE.TOP - py * FORGE.UNIT
+end
 
 local function tex(file) return UI.MEDIA .. "Textures\\" .. file end
 
--- Pins a region into part of a painted piece, given as fractions of it.
-local function inside(region, piece, w, h, box, mirror)
-	local x0, x1, y0, y1 = box[1], box[2], box[3], box[4]
-	if mirror then x0, x1 = 1 - x1, 1 - x0 end
+-- Pins a region over a box of the crown.
+local function inside(region, frame, box, mirror)
+	local x0, x1 = box[1], box[2]
+	if mirror then x0, x1 = FORGE.CROWN_PX - x1, FORGE.CROWN_PX - x0 end
+	local left, top = at(x0, box[3])
+	local right, bottom = at(x1, box[4])
 	region:ClearAllPoints()
-	region:SetPoint("TOPLEFT", piece, "TOPLEFT", x0 * w, -y0 * h)
-	region:SetPoint("BOTTOMRIGHT", piece, "TOPLEFT", x1 * w, -y1 * h)
+	region:SetPoint("TOPLEFT", frame, "TOP", left, top)
+	region:SetPoint("BOTTOMRIGHT", frame, "TOP", right, bottom)
 end
 
 local function round(owner, layer, sublevel, size)
@@ -56,20 +70,19 @@ local function channel(bar)
 	if bar.track then bar.track:SetColorTexture(0.02, 0.02, 0.02, 0.9) end
 end
 
--- The rim, two mirrored halves of one painting: a cap at the outer end,
--- the straight band stretched, and the wing rising at the inner end.
+-- The rim, two mirrored halves of one painting: a cap at the outer end
+-- and the straight band stretched in to the crown, which covers its end.
 function Console:BuildForgeWing(frame, layer, file)
 	local f = FORGE.WING_F
 	local h = (256 - FORGE.WING_TOP) * f
 	local v0 = FORGE.WING_TOP / 256
 	-- The band's foot sits a little into the console.
-	local y = (256 - FORGE.WING_TOP) * f - FORGE.WING_DROP - (256 - 254) * f
-	local capW, endW = FORGE.WING_CAP * f, (1024 - FORGE.WING_END) * f
+	local y = (254 - FORGE.WING_TOP) * f - FORGE.WING_DROP
+	local capW = FORGE.WING_CAP * f
 	local capU, endU = FORGE.WING_CAP / 1024, FORGE.WING_END / 1024
-	for _, side in ipairs({ "LEFT", "RIGHT" }) do
-		local left = side == "LEFT"
+	local reach = FORGE.CROWN_W / 2 - FORGE.WING_TUCK
+	for _, left in ipairs({ true, false }) do
 		local outer = left and "TOPLEFT" or "TOPRIGHT"
-		local sign = left and 1 or -1
 		local function piece(u0, u1)
 			local t = layer(file, -2)
 			t:SetHeight(h)
@@ -79,44 +92,15 @@ function Console:BuildForgeWing(frame, layer, file)
 		local cap = piece(0, capU)
 		cap:SetWidth(capW)
 		cap:SetPoint(outer, frame, outer, 0, y)
-		local wing = piece(endU, 1)
-		wing:SetWidth(endW)
-		wing:SetPoint(left and "TOPRIGHT" or "TOPLEFT", frame, "TOP", -sign * FORGE.WING_GAP, y)
 		local run = piece(capU, endU)
 		run:SetPoint(left and "TOPLEFT" or "TOPRIGHT", cap, left and "TOPRIGHT" or "TOPLEFT")
-		run:SetPoint(left and "BOTTOMRIGHT" or "BOTTOMLEFT", wing, left and "BOTTOMLEFT" or "BOTTOMRIGHT")
+		run:SetPoint(left and "TOPRIGHT" or "TOPLEFT", frame, "TOP", left and -reach or reach, y)
 	end
 end
 
--- A ring and its plate; `mirror` turns it round for the target.
-function Console:ForgePlaque(owner, anchor, mirror)
-	local size = 110
-	local ringSize = size / FORGE.OPENING
-	local ring = owner:CreateTexture(nil, "OVERLAY", nil, 1)
-	ring:SetTexture(tex("ForgeRing"))
-	ring:SetSize(ringSize, ringSize)
-	ring:SetPoint("CENTER", anchor, "CENTER", 0, FORGE.RING_DROP * ringSize)
-	if mirror then ring:SetTexCoord(1, 0, 0, 1) end
-	local plate = owner:CreateTexture(nil, "BORDER", nil, 1)
-	plate:SetTexture(tex("ForgePlate"))
-	plate:SetSize(FORGE.PLATE_W, FORGE.PLATE_H)
-	local reach = ringSize / 2 - FORGE.PLATE_IN
-	if mirror then
-		plate:SetTexCoord(1, 0, 0, 1)
-		plate:SetPoint("RIGHT", anchor, "CENTER", -reach, 0)
-	else
-		plate:SetPoint("LEFT", anchor, "CENTER", reach, 0)
-	end
-	local name = UI.text(owner, "serif", Stoa.typeSize.label, "text", "CENTER")
-	inside(name, plate, FORGE.PLATE_W, FORGE.PLATE_H, FORGE.NAME, mirror)
-	local sx = (mirror and -FORGE.SOCKET_X or FORGE.SOCKET_X) * ringSize
-	local sy = FORGE.SOCKET_Y * ringSize
-	return { ring = ring, plate = plate, name = name, ringSize = ringSize, socketX = sx, socketY = sy }
-end
-
--- Moves a resource bar and its number into a channel of the plate.
-local function seat(bar, number, plate, box, mirror)
-	inside(bar, plate, FORGE.PLATE_W, FORGE.PLATE_H, box, mirror)
+-- Moves a resource bar and its number into a channel of the crown.
+local function seat(bar, number, frame, box, mirror)
+	inside(bar, frame, box, mirror)
 	bar:SetReverseFill(mirror and true or false)
 	channel(bar)
 	if number then
@@ -135,20 +119,38 @@ local function seat(bar, number, plate, box, mirror)
 	end
 end
 
+-- The crown: one painting across the console's centre, standing on its
+-- top line, over the rim and under the portraits. It stays up through a
+-- fight with the plaques it holds.
 function Console:BuildForge(frame)
 	if not (self:Art() and self.seal and self.portrait) then return end
 	for _, tick in ipairs(self.ringTicks or {}) do tick:Hide() end
+	local crown = CreateFrame("Frame", nil, frame)
+	crown:SetAllPoints()
+	crown:SetFrameLevel(frame:GetFrameLevel() + 1)
+	-- Your portrait over the crown, its level over that.
+	self.seal:SetFrameLevel(crown:GetFrameLevel() + 2)
+	if self.levelPlate then self.levelPlate:SetFrameLevel(crown:GetFrameLevel() + 6) end
+	local art = crown:CreateTexture(nil, "BORDER")
+	art:SetTexture(UI.MEDIA .. "Textures\\ForgeCrown")
+	art:SetTexCoord(0, 1, FORGE.CROWN_V, 1)
+	art:SetSize(FORGE.CROWN_W, FORGE.CROWN_PY * FORGE.UNIT)
+	art:SetPoint("TOP", frame, "TOP", 0, FORGE.TOP)
+	self.forgeCrown = crown
 
 	-- You.
-	local you = self:ForgePlaque(self.seal, self.portrait, false)
-	you.name:SetText(UnitName("player"))
-	you.name:SetTextColor(UI.classColor("player"))
-	self.forgeYou = you
-	seat(self.health, self.healthText, you.plate, FORGE.TOP_BAR)
+	local name = UI.text(crown, "serif", Stoa.typeSize.label, "text", "CENTER")
+	inside(name, frame, FORGE.NAME)
+	name:SetText(UnitName("player"))
+	name:SetTextColor(UI.classColor("player"))
+	self.forgeYou = { name = name }
+	self.health:SetParent(crown)
+	self.mana:SetParent(crown)
+	seat(self.health, self.healthText, frame, FORGE.TOP_BAR)
+	seat(self.mana, self.manaText, frame, FORGE.LOW_BAR)
 	UI.unpaint(self.health)
 	self.health:SetStatusBarColor(unpack(FORGE.GREEN))
-	seat(self.mana, self.manaText, you.plate, FORGE.LOW_BAR)
-	-- No captions: the plate says what the bars are.
+	-- No captions: the crown says what the bars are.
 	local parts = self.resourceParts
 	if parts[3] then parts[3]:SetAlpha(0) end
 	if parts[6] then parts[6]:SetAlpha(0) end
@@ -158,25 +160,23 @@ function Console:BuildForge(frame)
 		if plate.wash then plate.wash:Hide() end
 		if plate.edge then plate.edge:Clear() end
 		plate:ClearAllPoints()
-		plate:SetPoint("CENTER", self.portrait, "CENTER", you.socketX, you.socketY)
+		plate:SetPoint("CENTER", frame, "TOP", at(FORGE.LEVEL[1], FORGE.LEVEL[2]))
 	end
 
-	self:BuildForgeTarget(frame)
-	self:BuildForgeCast(frame)
-	self:BuildForgePips()
+	self:BuildForgeTarget(frame, crown)
+	self:BuildForgeCast(frame, crown)
+	self:BuildForgePips(frame, crown)
 end
 
--- Your target, mirrored at the other side. It stays up through a fight,
--- standing on the folded console as your seal does.
-function Console:BuildForgeTarget(frame)
-	local holder = CreateFrame("Frame", nil, frame)
-	holder:SetSize(1, 1)
-	holder:SetPoint("CENTER", frame, "TOP", FORGE.SEAL_X, FORGE.SEAL_Y)
-	holder:SetFrameLevel(self.seal:GetFrameLevel())
-	local portrait = round(holder, "ARTWORK", 0, 110)
-	portrait:SetPoint("CENTER")
-	local t = self:ForgePlaque(holder, portrait, true)
-	t.holder, t.portrait = holder, portrait
+-- Your target, in the crown's other pod; only its contents come and go.
+function Console:BuildForgeTarget(frame, crown)
+	local holder = CreateFrame("Frame", nil, crown)
+	holder:SetAllPoints()
+	local portrait = round(holder, "ARTWORK", 0, FORGE.SEAL)
+	portrait:SetPoint("CENTER", frame, "TOP", at(FORGE.RING[1], FORGE.RING[2], true))
+	local name = UI.text(holder, "serif", Stoa.typeSize.label, "text", "CENTER")
+	inside(name, frame, FORGE.NAME, true)
+	local t = { holder = holder, portrait = portrait, name = name }
 	t.health = UI.bar(holder, 10, 3, "health")
 	t.power = UI.bar(holder, 10, 3, "mana")
 	UI.unpaint(t.health)
@@ -185,10 +185,10 @@ function Console:BuildForgeTarget(frame)
 	t.powerText = holder:CreateFontString(nil, "OVERLAY")
 	UI.paint(t.healthText, "text")
 	UI.paint(t.powerText, "text")
-	seat(t.health, t.healthText, t.plate, FORGE.TOP_BAR, true)
-	seat(t.power, t.powerText, t.plate, FORGE.LOW_BAR, true)
+	seat(t.health, t.healthText, frame, FORGE.TOP_BAR, true)
+	seat(t.power, t.powerText, frame, FORGE.LOW_BAR, true)
 	t.level = UI.text(holder, "serif", Stoa.typeSize.label, "accent", "CENTER")
-	t.level:SetPoint("CENTER", portrait, "CENTER", t.socketX, t.socketY)
+	t.level:SetPoint("CENTER", frame, "TOP", at(FORGE.LEVEL[1], FORGE.LEVEL[2], true))
 	self.forgeTarget = t
 
 	local function update() self:UpdateForgeTarget() end
@@ -262,22 +262,21 @@ function Console:UpdateForgeTarget()
 	self:UpdateForgeTargetBars()
 end
 
--- The cast bar: always on its plate, the bar filling only while you cast.
--- Blizzard's own cast bar is left as it is.
-function Console:BuildForgeCast(frame)
-	local holder = CreateFrame("Frame", nil, frame)
-	holder:SetSize(FORGE.CAST_W, FORGE.CAST_H)
-	holder:SetPoint("CENTER", frame, "TOP", 0, FORGE.CAST_Y)
-	holder:SetFrameLevel(self.seal:GetFrameLevel())
-	local plate = holder:CreateTexture(nil, "BORDER", nil, 1)
-	plate:SetTexture(tex("ForgeCast"))
-	plate:SetAllPoints()
+-- The cast bar, in the crown's frame at the top, filling only while you
+-- cast, the spell's icon at its left end. Blizzard's own is left as it is.
+function Console:BuildForgeCast(frame, crown)
+	local holder = CreateFrame("Frame", nil, crown)
+	inside(holder, frame, FORGE.CAST)
 	local icon = holder:CreateTexture(nil, "ARTWORK")
-	inside(icon, plate, FORGE.CAST_W, FORGE.CAST_H, FORGE.ICON)
+	icon:SetPoint("TOPLEFT")
+	icon:SetPoint("BOTTOMLEFT")
+	icon:SetWidth((FORGE.CAST[4] - FORGE.CAST[3]) * FORGE.UNIT)
 	icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	local bar = UI.bar(holder, 10, 10, "accent")
-	inside(bar, plate, FORGE.CAST_W, FORGE.CAST_H, FORGE.CHANNEL)
+	bar:SetPoint("TOPLEFT", icon, "TOPRIGHT", 2, 0)
+	bar:SetPoint("BOTTOMRIGHT")
 	channel(bar)
+	bar.track:SetColorTexture(0, 0, 0, 0)
 	local spell = UI.text(bar, "sans", Stoa.typeSize.caption, "text", "LEFT")
 	spell:SetPoint("LEFT", bar, "LEFT", 8, 0)
 	spell:SetPoint("RIGHT", bar, "RIGHT", -44, 0)
@@ -345,14 +344,16 @@ local function pipKind()
 	return nil
 end
 
-function Console:BuildForgePips()
+-- The crown has five sockets; fewer points take the middle ones.
+function Console:BuildForgePips(frame, crown)
 	local kind, powerType = pipKind()
 	if not kind then return end
-	local holder = self.forgeCast.holder
 	local pips = {}
-	for i = 1, 6 do
-		local pip = holder:CreateTexture(nil, "ARTWORK", nil, 2)
+	for i, x in ipairs(FORGE.PIPS) do
+		local pip = crown:CreateTexture(nil, "ARTWORK", nil, 2)
 		pip:SetSize(FORGE.PIP, FORGE.PIP)
+		pip:SetPoint("CENTER", frame, "TOP", at(x, FORGE.PIP_Y))
+		pip:SetTexture(tex("ForgePipLit"))
 		pips[i] = pip
 	end
 	self.forgePips = { list = pips, kind = kind, powerType = powerType }
@@ -379,17 +380,10 @@ function Console:UpdateForgePips()
 	end
 	most = math.min(most and most > 0 and most or 5, #p.list)
 	points = points or 0
-	local step = FORGE.PIP + FORGE.PIP_GAP
-	local holder = self.forgeCast.holder
+	local first = math.floor((#p.list - most) / 2) + 1
 	for i, pip in ipairs(p.list) do
-		if i <= most then
-			pip:SetTexture(tex(i <= points and "ForgePipLit" or "ForgePipDark"))
-			pip:ClearAllPoints()
-			pip:SetPoint("TOP", holder, "BOTTOM", (i - (most + 1) / 2) * step, FORGE.PIP_Y)
-			pip:Show()
-		else
-			pip:Hide()
-		end
+		local n = i - first + 1
+		pip:SetShown(n >= 1 and n <= most and n <= points)
 	end
 end
 
