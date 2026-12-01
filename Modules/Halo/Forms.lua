@@ -95,10 +95,12 @@ local function inForm(spellID)
 	return false
 end
 
--- The look you're wearing now, or nil.
+-- The look you're wearing now, or nil. Being in the form is enough: after
+-- a spec swap the game can be slow to call the spell known again, and the
+-- chip (which asks only whether you're in it) lit while the look stayed off.
 local function currentLook()
 	for spellID, look in pairs(LOOKS) do
-		if knows(spellID) and inForm(spellID) then return spellID, look end
+		if inForm(spellID) then return spellID, look end
 	end
 end
 
@@ -508,7 +510,10 @@ function Forms:OnEnable()
 		xpcall(self.LayoutChips, Stoa.catch, self)
 	end
 	Stoa:On("UPDATE_SHAPESHIFT_FORMS", relayout)
-	Stoa:On("SPELLS_CHANGED", relayout)
+	Stoa:On("SPELLS_CHANGED", function()
+		relayout()
+		xpcall(self.Refresh, Stoa.catch, self, false)
+	end)
 	Stoa:On("PLAYER_REGEN_ENABLED", function()
 		if self.chipsPending then relayout() end
 	end)

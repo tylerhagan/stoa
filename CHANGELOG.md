@@ -6,7 +6,7 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
 
 ## 2.2.0
 
-- **Slate, a third style**: Settings > Look > Style now offers Slate next to Leather and Matte black. It's flat and modern, with rounded panels, one sans font for every word, and the full console split into separate cards. Two themes are made for it: Ice, with a pale frost accent, and Ember, with a warm orange one. Any other theme's accent works as its light too. It needs a reload.
+- **Slate, a third style**: Settings > Look > Style now offers Slate next to Leather and Matte black. It's flat and modern, with rounded panels, one sans font for every word, and the full console split into separate cards. Two themes are made for it: Ice, with a pale frost accent, and Ember, with a warm orange one. Any other theme's accent works as its light too. It needs a reload. If you already use STOA, a card shows all three looks once after you update, with yours marked, and the 2.2 note has a See the three looks button.
   - Your card on the console has the portrait in the middle, with health and mana on its wings. The resting target sits beside it as a twin, with its target as a line inside.
   - Party cards get a thin mana line and a role chip, and the target outline is quieter. Low health shows red, and the accent marks your target.
   - The chat rides in a card of its own on a mount or a flight, with its tabs kept.
@@ -18,19 +18,20 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
   - On the Leather console the shield sits before HEALTH and the class mark after MANA.
   - With a Slim console or none, your pet gets a card of its own at rest, centred over your action bars with the pet row on top of it, in every style. A click targets the pet (with Slim, it feeds it when it's hungry), and nothing sits on the small seal by your numbers any more. In a fight the ring by the Halo takes over.
 - **Shadowform's own look** (priests): the medallion and the Halo's signature turn to pale ash, and black smoke breathes round them (on the Slim line, pale ash close round the small seal). Stepping in sends a wave of smoke along the console and briefly along the bars. A small form chip shifts you in and out with a click, and `/stoa bind` can now put a key on it. Settings > Classes > Forms turns either off.
-- **Character sheet**: the stat tiles follow your role, with short words on narrow tiles, the full name in the tooltip, and a faint mark for each tile's kind (spell, melee, ranged or defence). Regen shows MP5. A hit cap gauge sits under the tiles, in line with the item level. It counts hit from your talents too: talents for every spell or attack (Precision) join the fill, and a school's own talent (Shadow Focus) continues it as a striped stretch in that school's colour, with the gauge then named for the school (SHADOW HIT). Its tooltip lists each talent and what it adds.
+- **Character sheet**: the stat tiles follow your role, with short words on narrow tiles, the full name in the tooltip, and a faint mark for each tile's kind (spell, melee, ranged or defence). Regen shows MP5. A hit cap gauge sits under the tiles, in line with the item level. It counts hit from your talents too: talents for every spell or attack (Precision) join the fill, and a school's own talent (Shadow Focus) continues it as a striped stretch in that school's colour, with the gauge then named for the school (SHADOW HIT). Its tooltip lists each talent and what it adds. Healers, who can't miss, get a regen gauge in its place: how much of your mana regen carries on while you cast.
 - **More windows dressed**: Looking For Group (all three pages), the profession windows and their overview, the guild news filters, right-click and dropdown menus, and the character window's currency, statistics and honour pages now wear STOA's dress. Statistics reads as a tree.
 - **Dispel marks**: party cards show the game's own dispel marks in a fight, larger and inside the card. The target shows one too, but only when it's someone you can help. Marks fade in and out rather than popping. `/stoa dispel` records what happened in a fight and prints it after.
 - **Dungeon card**: click a boss to tick it off, and Next moves past one you skipped.
 - **Travel line**: a Dismount button and an Open console button now sit in the middle of the travel line, above the faded action bars.
-- **Chat with Prat or Chatter**: the chat now stays on the console when either is loaded.
+- **Chat with Prat or Chatter**: the chat now stays on the console when either is loaded, and STOA asks once whose look it should wear. Neither answer turns the other addon off. With STOA's look, the chat keeps STOA's font, line spacing, button rail, typing strip and quiet times, at the size the game keeps for each window, while Prat or Chatter keeps its own tools (its timestamps, copy, links and history). /stoa addons asks again.
+- **Healers get more room under the Halo**: your cast bar and the missing-buff words now sit above the Halo's foot, so your party row or raid rows stand right under the line, clear of the console's cards at rest, with more space between them and the combat bar. A cast bar you moved yourself stays where you put it. `/stoa test raid` also redraws itself when you change spec.
 - **Characters**: rows no longer name the realm, and a character noted under an old realm name is folded into its current self at login.
 - **Fixes**
   - Numbers the game hides in a fight (aura counts and times, cooldown times, nameplate health) are no longer put through maths the game blocks, so they no longer cause errors.
   - After a loading screen, the console's cards draw their words again, so a cold start doesn't leave them blank.
   - Windows first opened in a fight are dressed at once when nothing inside is protected, and finish once the fight ends.
   - Bags answer bursts of events in one pass, so opening and looting is lighter.
-  - Full bags never offer crafting materials unless you marked them as junk.
+  - Full bags offer plain white crafting materials (cloth, ore, herbs, leather) last, after food and drink, and ask twice. Better ones stay unless you marked them as junk.
   - Hunters: NO ASPECT no longer shows while an aspect is up.
   - Patch notes keep their bullet lists tight, so each dot sits beside its line.
   - The game's meter in a console slot fits five rows with no scroll bar, and its caption no longer shows over the meter's title.

@@ -3,9 +3,10 @@
 -- pays, and one click on a row destroys that stack to make room.
 --
 -- Offered, in order: grey junk, then what you marked as junk, then white
--- food and drink of the plain kind (health or mana back and nothing more).
+-- food and drink of the plain kind (health or mana back and nothing more),
+-- then white crafting materials.
 -- Never food with a buff, an elixir or a scroll, a quest item, a spell reagent, a
--- crafting material you haven't marked as junk, gear that
+-- better-than-white crafting material you haven't marked as junk, gear that
 -- isn't junk,
 -- anything you keep in Restock, or anything a vendor won't buy. Grey goes
 -- on one click; anything else turns red and asks for a second.
@@ -138,13 +139,15 @@ local function candidates()
 		if not quality or price <= 0 then return end
 		if REAGENTS[id] or classID == REAGENT_CLASS or (classID == MISC_CLASS and subclassID == MISC_REAGENT) then return end
 		local marked = Items.isMarkedJunk(id)
-		-- Crafting materials stay too, grey or not, unless you marked
-		-- them as junk yourself.
-		if not marked and isCraftingMaterial(id, classID) then return end
-		local tier = quality == POOR and 1 or marked and 2 or quality == COMMON and 3 or nil
+		-- Crafting materials stay unless they are plain white (cloth, ore,
+		-- herbs, leather) or you marked them as junk yourself; white ones
+		-- come last, after food and drink.
+		local craft = not marked and isCraftingMaterial(id, classID)
+		if craft and quality ~= COMMON then return end
+		local tier = quality == POOR and 1 or marked and 2 or craft and 4 or quality == COMMON and 3 or nil
 		if not tier or keep[id] then return end
-		-- Of white items only food, drink and the like are offered: they are
-		-- bought back anywhere. A white rod, tool, cloth or bar may be what a
+		-- Of other white items only food, drink and the like are offered:
+		-- they are bought back anywhere. A white rod or tool may be what a
 		-- profession of yours runs on, and a white sword the one you swing.
 		if tier == 3 and classID ~= CONSUMABLE_CLASS then return end
 		if isQuestItem(bag, slot, id, info.itemName, classID) then return end
@@ -403,7 +406,7 @@ function FullBags:Refresh()
 	if free > 0 then
 		head = free == 1 and "Room for one more now." or ("%d slots free now."):format(free)
 	elseif #list == 0 then
-		head = "Nothing here is safe to destroy. STOA only offers junk and plain white food or drink; open your bags to choose yourself."
+		head = "Nothing here is safe to destroy. STOA only offers junk, plain white food or drink, and white crafting materials; open your bags to choose yourself."
 	elseif quest and name then
 		head = ("You need |cffffffff%s|r for a quest."):format(name)
 	elseif name and value and value < list[1].value then

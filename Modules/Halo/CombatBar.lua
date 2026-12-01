@@ -25,6 +25,8 @@ Stoa:SpecSettings(Bar, { "rows", "healerRows" })
 local SIZE = 38
 local GAP = 8
 local TOP = -74
+-- The space between a healer's group rows and the bar under them.
+local ROWS_GAP = 18
 -- Rows after the main bar: the bar each one mirrors (as its page of action
 -- slots and its key bindings) and its button size.
 local EXTRA_ROWS = {
@@ -175,7 +177,7 @@ function Bar:PlaceAnchor()
 		-- Under the healer's party row or raid grid when it stands under
 		-- the Halo.
 		local under = Stoa.HealerRowBottom and Stoa:HealerRowBottom()
-		local top = under and math.min(TOP, -(under + 12)) or TOP
+		local top = under and -(under + ROWS_GAP) or TOP
 		self.shift = TOP - top
 		anchor:SetPoint("TOP", halo, "BOTTOM", 0, top)
 	else

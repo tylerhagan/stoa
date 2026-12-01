@@ -284,7 +284,9 @@ end
 local builders = {}
 
 local START_WORDS = "A handful of choices and your screen is ready. Each can be changed later in settings, and /stoa welcome brings this back."
-local UPDATE_WORDS = "Version 2 brings a second look. Here are both; yours is marked. Nothing changes unless you pick the other."
+local UPDATE_WORDS = "STOA 2.2 brings a third look, Slate. Here are all three; yours is marked. Nothing changes unless you pick another."
+-- Which release's looks the update card last showed (once per account).
+local LOOKS_EDITION = "2.2"
 -- The two look cards with their pictures (built further down).
 local materialCards
 
@@ -320,8 +322,8 @@ function builders.start(self, step)
 		button.id = id
 		step.cards[#step.cards + 1] = button
 	end
-	-- Version 2, for someone who already plays with STOA: both looks are
-	-- on the first page, so the new one is seen before anything is closed.
+	-- For someone who already plays with STOA: every look is on the first
+	-- page, so a new one is seen before anything is closed.
 	-- Nothing changes unless the other look is picked.
 	step.materialCards = materialCards(self, step, -step.top, function(material)
 		local same = material == self.opened.material
@@ -587,7 +589,7 @@ materialCards = function(self, step, top, picked)
 				local halo = Stoa.modules.Halo and Stoa.modules.Halo.db
 				if halo then
 					halo.arcStyle = "line"
-					if (halo.shape or "arcs") == "arcs" then halo.shape, halo.shapeBySlate = "line", true end
+					if (halo.shape or "arcs") == "arcs" and not halo.arcsOnSlate then halo.shape, halo.shapeBySlate = "line", true end
 				end
 			else
 				-- Another card after Slate takes back the line it brought.
@@ -1183,16 +1185,22 @@ function Welcome:GatherAddons()
 			local them = Conflicts.names(entry.loaded)
 			local look = #entry.loaded == 1 and lookFor(entry.loaded[1][1])
 			local row = { name = them, note = "Both look after " .. entry.rule.job .. ".", entry = entry, look = look or nil, options = {} }
-			if look then
+			if entry.rule.look then
+				row.note = them .. " stays on either way. Whose look should the chat wear?"
+				row.options[1] = { "ours", "STOA's look" }
+				row.options[2] = { "theirs", them .. "'s look" }
+			elseif look then
 				covered[look.key] = true
 				row.options[1] = { "look", them .. ", in STOA's look" }
 				row.options[2] = { "theirs", them .. " as it is" }
 			else
 				row.options[1] = { "theirs", "Keep " .. them }
 			end
-			row.options[#row.options + 1] = { "ours", "Use STOA's" }
+			if not entry.rule.look then row.options[#row.options + 1] = { "ours", "Use STOA's" } end
 			local saved = Conflicts:Saved(entry)
-			if saved == "theirs" then
+			if entry.rule.look and saved then
+				row.choice = saved
+			elseif saved == "theirs" then
 				row.choice = (look and Stoa.Looks:IsOn(look)) and "look" or "theirs"
 			else
 				row.choice = row.options[1][1]
@@ -1379,12 +1387,12 @@ end
 
 function Welcome:RefreshStart(step)
 	local update = self.mode == "update"
-	step.hello:SetText(update and "Welcome to STOA 2" or "Welcome to STOA")
+	step.hello:SetText(update and "Welcome to STOA 2.2" or "Welcome to STOA")
 	step.words:SetText(update and UPDATE_WORDS or START_WORDS)
 	for name, button in pairs(step.materialCards) do
 		button:SetShown(update)
 		button:SetSelected(update and (Stoa.db.material or "leather") == name)
-		button.tag:SetText(self.opened.material == name and "YOURS NOW" or "NEW")
+		button.tag:SetText(self.opened.material == name and "YOURS NOW" or name == "slate" and "NEW" or "")
 	end
 	step.whole:SetShown(update)
 	step.wholeNote:SetShown(update)
@@ -1612,8 +1620,8 @@ function Welcome:Refresh()
 	self.next:SetMain()
 end
 
--- `mode` "update": the version 2 card for someone who already plays with
--- STOA (shown once per account).
+-- `mode` "update": the looks card for someone who already plays with STOA
+-- (shown once per account for each release that adds a look).
 function Welcome:Show(mode)
 	if InCombatLockdown() then
 		Stoa:AfterCombat(function() Welcome:Show(mode) end)
@@ -1621,6 +1629,7 @@ function Welcome:Show(mode)
 	end
 	self.mode = mode
 	Stoa.db.v2Offered = true
+	Stoa.db.looksOffered = LOOKS_EDITION
 	if not self.page then self:Build() end
 	-- The first showing on a character ignores Escape, so a key pressed to
 	-- clear a quest window or a cinematic at login can't close it unseen;
@@ -1679,11 +1688,11 @@ Stoa:On("STOA_PRACTICE", function(on)
 end)
 
 Stoa:On("STOA_READY", function()
-	-- A character already set up, on an account that hasn't been offered
-	-- version 2 yet, gets its card once; a new character gets the setup.
+	-- A character already set up, on an account that hasn't seen this
+	-- release's looks yet, gets the card once; a new character gets the setup.
 	local mode
 	if Stoa.char.welcomed then
-		if Stoa.db.v2Offered then return end
+		if Stoa.db.looksOffered == LOOKS_EDITION then return end
 		mode = "update"
 	end
 	-- Let the world and the rest of the UI settle first.

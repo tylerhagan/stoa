@@ -135,7 +135,7 @@ function Raid:RowBottom()
 	elseif count > 10 then
 		size, rows = RAID_STYLES.cell, 4
 	end
-	return (Stoa.HEALER_ROW_TOP or 74) + rows * size.height + (rows - 1) * size.gap
+	return (Stoa.HEALER_ROW_TOP or 40) + rows * size.height + (rows - 1) * size.gap
 end
 
 -- Healers: rows centred under the Halo, like the party row. Everyone
@@ -184,7 +184,7 @@ function Raid:Place()
 		-- Right under the Halo in and out of combat, like the party row, so
 		-- it never jumps and stays clear of the action bars at rest. The
 		-- combat bar stands below it (Raid:RowBottom).
-		self.holder:SetPoint("TOP", halo, "BOTTOM", 0, -(Stoa.HEALER_ROW_TOP or 74))
+		self.holder:SetPoint("TOP", halo, "BOTTOM", 0, -(Stoa.HEALER_ROW_TOP or 40))
 	elseif healer then
 		self.holder:SetPoint("TOP", UIParent, "CENTER", 0, -260)
 	else

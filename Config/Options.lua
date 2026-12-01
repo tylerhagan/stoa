@@ -262,23 +262,28 @@ local function build()
 	-- Look
 	page = "look"
 	group = "Style"
+	local lastMaterial = Stoa.db and Stoa.db.material or "leather"
 	choice(db, "material", "Style", "The whole design, and the biggest change on this page. It switches the console, windows, target and party frames, nameplates and minimap together. Leather is tooled leather and brass on the console, with warm rounded panels. Matte black is moulded black hardware: sharp corners, flat plates and a fine grain, and it loads far less art. Slate is flat and modern: rounded panels, one sans for every word, and the full console split into separate cards. Theme below then picks the colours; the Matte theme suits Matte black, Ice and Ember suit Slate, and any theme's accent works as its light.", "leather", { { "leather", "Leather" }, { "matte", "Matte black" }, { "slate", "Slate" } }, {
 		reload = true, words = "material look design matte black hardware plastic texture grain leather slate modern flat v2",
 		-- Picking Slate brings its colours and its Halo shape with it, unless
 		-- a theme or shape of your own is already chosen.
 		change = function(_, v)
+			local was = lastMaterial
+			lastMaterial = v
 			local theme = Stoa.db.theme or "Bone"
 			local stock = theme == "Bone" or theme == "Tide" or theme == "Graphite" or theme == "Matte"
 			local halo = Stoa.modules.Halo and Stoa.modules.Halo.db
 			if v == "slate" then
 				if stock then Stoa:SetTheme("Ice") end
 				-- Slate's Halo is the ground line, unless you picked another
-				-- shape than the arcs yourself.
-				if halo and (halo.shape or "arcs") == "arcs" then
+				-- shape than the arcs yourself, or kept the arcs on Slate.
+				if halo and (halo.shape or "arcs") == "arcs" and not halo.arcsOnSlate then
 					halo.shape, halo.shapeBySlate = "line", true
 				end
 			else
 				-- Leaving Slate takes back the line it brought, if it's still on.
+				-- Arcs you kept on Slate stay yours when you come back to it.
+				if halo and was == "slate" and not halo.shapeBySlate and (halo.shape or "arcs") == "arcs" then halo.arcsOnSlate = true end
 				if halo and halo.shapeBySlate and halo.shape == "line" then halo.shape = "arcs" end
 				if halo then halo.shapeBySlate = nil end
 				if v == "leather" and (theme == "Ice" or theme == "Ember") then Stoa:SetTheme("Bone") end
@@ -690,7 +695,7 @@ local function build()
 	group = "Loot"
 	toggle(of("Loot"), "enabled", "Loot feed and gold an hour", "A short fading list of what you loot above the chat, plus gold an hour and loot value for At a glance.", true, { id = "lootFeed", reload = true, cmd = "/stoa loot", words = "gold per hour" })
 	choice(of("Loot"), "show", "Show the loot feed", "When the list above the chat shows. Off by default: the chat already lists your loot.", "NEVER", Stoa.Rules.options({ "WORLD", "ALWAYS", "SOLO", "GROUP", "NEVER" }), { id = "lootShow", list = true, change = rulesChanged })
-	toggle(of("FullBags"), "enabled", "Help when your bags are full", "When the game says your inventory is full, a small card names the two or three least valuable stacks you carry, by what a vendor pays, and a click on one destroys it to make room. Grey junk first, then what you marked as junk, then plain white food and drink (health or mana back and nothing more); never food with a buff, elixirs, scrolls, quest items, spell reagents, gear, trade goods, tools or what you keep in Restock. Anything that isn't grey asks for a second click. While you loot it also says when what's left isn't worth the room. STOA never destroys anything by itself. /stoa fullbags previews the card.", true, { id = "fullBags", reload = true, cmd = "/stoa fullbags", words = "inventory full bags destroy delete junk room loot" })
+	toggle(of("FullBags"), "enabled", "Help when your bags are full", "When the game says your inventory is full, a small card names the two or three least valuable stacks you carry, by what a vendor pays, and a click on one destroys it to make room. Grey junk first, then what you marked as junk, then plain white food and drink (health or mana back and nothing more), then white crafting materials such as cloth, ore and herbs; never food with a buff, elixirs, scrolls, quest items, spell reagents, gear, better crafting materials, tools or what you keep in Restock. Anything that isn't grey asks for a second click. While you loot it also says when what's left isn't worth the room. STOA never destroys anything by itself. /stoa fullbags previews the card.", true, { id = "fullBags", reload = true, cmd = "/stoa fullbags", words = "inventory full bags destroy delete junk room loot" })
 	toggle(of("Rolls"), "enabled", "Loot rolls up off the bars, with who chose what", "The Need, Greed and Pass cards stack from their own spot (Loot rolls in unlock mode) instead of over your bars. Under each card you see who has chosen what; once your card goes, a small card shows every choice, the rolls and the winner for a few seconds. /stoa rolls shows a sample.", true, { id = "lootRolls", reload = true, cmd = "/stoa rolls", words = "need greed pass roll group loot winner" })
 	actions("lootReset", "Totals", "Gold an hour and loot value count from the last time you started them.", { { "Start the totals again", command("loot", "reset") } }, { cmd = "/stoa loot reset" })
 
@@ -940,11 +945,16 @@ local function build()
 		local rule = found.rule
 		if not rule.suite then
 			local them = Conflicts.names(found.loaded)
-			choice(nil, "addons_" .. rule.key, rule.job:gsub("^%l", string.upper), ("%s and STOA both look after %s. Keep theirs and STOA's part steps aside. Use STOA's turns %s off. Until you choose, STOA's part waits."):format(them, rule.job, them), "ask", {
-				{ "ask", "Not chosen" }, { "theirs", "Keep theirs" }, { "ours", "Use STOA's" },
+			local desc = rule.look and ("%s and STOA can both dress the chat. %s stays on and keeps its own tools either way; pick whose look the chat wears. Until you choose, STOA's look waits."):format(them, them)
+				or ("%s and STOA both look after %s. Keep theirs and STOA's part steps aside. Use STOA's turns %s off. Until you choose, STOA's part waits."):format(them, rule.job, them)
+			choice(nil, "addons_" .. rule.key, rule.job:gsub("^%l", string.upper), desc, "ask", {
+				{ "ask", "Not chosen" }, { "theirs", rule.look and (them .. "'s look") or "Keep theirs" }, { "ours", rule.look and "STOA's look" or "Use STOA's" },
 			}, {
 				id = "addons_" .. rule.key, everyday = true, reload = true, words = "conflicts other addons daylight " .. them:lower(),
-				get = function() return found.picked or (Conflicts:Saved(found) == "theirs" and "theirs" or "ask") end,
+				get = function()
+					local saved = Conflicts:Saved(found)
+					return found.picked or ((saved == "theirs" or rule.look and saved == "ours") and saved or "ask")
+				end,
 				set = function(v) Conflicts:Pick(found, v) end,
 			})
 		end

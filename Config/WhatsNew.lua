@@ -25,6 +25,7 @@ local NOTES = {
 	{
 		edition = "2.2.0",
 		title = "New in STOA 2.2",
+		tour = true,
 		lead = "Slate, a third style, and a fresh coat for Leather and Matte",
 		lines = {
 			{ "Slate", "A third style: flat and modern, with rounded panels, one sans for every word and the console split into separate cards. Settings > Look > Style. Ice and Ember are made for it." },
@@ -194,7 +195,7 @@ function WhatsNew:Build()
 		Stoa:OpenSettings()
 	end)
 	settings:SetPoint("BOTTOMLEFT", PAD, PAD - 10)
-	local tour = UI.button(page, "See both looks", 130, function()
+	local tour = UI.button(page, "See the three looks", 160, function()
 		page:Hide()
 		Stoa.commands.welcome("update")
 	end)

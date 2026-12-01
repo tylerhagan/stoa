@@ -52,11 +52,17 @@ local RULES = {
 		key = "chat", job = "the chat", modules = { "ChatLook", "Chat" },
 		addons = {
 			{ "DaylightUI_Chat", "Daylight UI Chat" }, { "EllesmereUIChat", "EllesmereUI Chat" },
-			-- gameWindow: it changes the game's own chat window instead of
-			-- drawing one, so the console can still hold that window.
-			{ "Prat-3.0", "Prat", gameWindow = true }, { "Chattynator", "Chattynator" },
-			{ "Glass", "Glass" }, { "Chatter", "Chatter", gameWindow = true },
+			{ "Chattynator", "Chattynator" }, { "Glass", "Glass" },
 		},
+	},
+	{
+		-- Prat and Chatter change the game's own chat window rather than
+		-- drawing one, so the question is only whose look it wears: either
+		-- way the addon stays on and keeps its tools (timestamps, copy,
+		-- history), and STOA's copies of those step aside (`ours`).
+		key = "chatlook", job = "the chat's look", look = true,
+		modules = { "ChatLook", "Chat" }, ours = { "Chat" },
+		addons = { { "Prat-3.0", "Prat", gameWindow = true }, { "Chatter", "Chatter", gameWindow = true } },
 	},
 	{
 		key = "tooltip", job = "tooltips", modules = { "Tooltip" },
@@ -234,6 +240,18 @@ local function forget(entry)
 	keptFor()[entry.rule.key] = nil
 end
 
+-- STOA's part: the other addon is turned off, or, for a question of
+-- looks, kept on with STOA's look noted.
+local function useOurs(entry)
+	if entry.rule.look then
+		keep(entry)
+		choices()[entry.rule.key] = "ours"
+		return
+	end
+	for _, addon in ipairs(entry.loaded) do turnOff(addon) end
+	forget(entry)
+end
+
 -- "Bagnon", "Bagnon and AdiBags", "Bagnon, AdiBags and Sorted".
 local function names(found)
 	local list = {}
@@ -280,8 +298,7 @@ end
 function Conflicts:Settle(entry, choice)
 	entry.asked = true
 	if choice == "ours" then
-		for _, addon in ipairs(entry.loaded) do turnOff(addon) end
-		forget(entry)
+		useOurs(entry)
 		return true
 	end
 	keep(entry)
@@ -294,6 +311,10 @@ end
 function Conflicts:Pick(entry, choice)
 	entry.asked = true
 	entry.picked = choice
+	if entry.rule.look then
+		if choice == "ours" then useOurs(entry) elseif choice == "theirs" then keep(entry) else forget(entry) end
+		return
+	end
 	for _, addon in ipairs(entry.loaded) do
 		if choice == "ours" then turnOff(addon) else turnOn(addon) end
 	end
@@ -325,7 +346,7 @@ function Conflicts:Check()
 			-- An answer given for other addons doesn't cover a new one. One
 			-- from before answers were tied to addons is taken as given for
 			-- what's here now.
-			if not rule.suite and choices()[rule.key] == "theirs" then
+			if not rule.suite and (choices()[rule.key] == "theirs" or rule.look and choices()[rule.key] == "ours") then
 				local folders = keptFor()[rule.key]
 				if not folders then
 					keep({ rule = rule, loaded = loaded })
@@ -340,7 +361,9 @@ function Conflicts:Check()
 			end
 			found[#found + 1] = { rule = rule, loaded = loaded }
 			if not rule.suite then
-				for _, name in ipairs(rule.modules) do aside[name] = rule end
+				local modules = rule.modules
+				if rule.look and choices()[rule.key] == "ours" then modules = rule.ours or {} end
+				for _, name in ipairs(modules) do aside[name] = rule end
 				-- An addon that does more than the rule's job names the rest.
 				for _, addon in ipairs(loaded) do
 					for _, name in ipairs(addon[3] or {}) do aside[name] = rule end
@@ -414,6 +437,12 @@ function Conflicts:Ask(entry)
 		page.note:SetText("Either button turns that addon off and reloads.")
 		page.theirs.text:SetText("Turn STOA off")
 		page.ours.text:SetText(single and ("Turn " .. them .. " off") or "Turn the others off")
+	elseif rule.look then
+		page.title:SetText("Which look for the chat?")
+		page.body:SetText(("%s and STOA can both dress the chat. Pick the look you like; %s stays on and keeps its own tools either way."):format(them, them))
+		page.theirs.text:SetText(them .. "'s look")
+		page.ours.text:SetText("STOA's look")
+		page.note:SetText("STOA's look reloads; /stoa addons asks again.")
 	else
 		page.title:SetText("Two addons, one job")
 		page.body:SetText(("%s %s look after %s. Pick one so they don't get in each other's way."):format(names(everyone), single and "both" or "all", rule.job))
@@ -437,8 +466,7 @@ function Conflicts:Answer(choice, button)
 	if not own then self.page:Hide() end
 	local rule = entry.rule
 	if choice == "ours" then
-		for _, addon in ipairs(entry.loaded) do turnOff(addon) end
-		forget(entry)
+		useOurs(entry)
 		if not own then Stoa:Reload() end
 	elseif rule.suite then
 		disable("Stoa")
@@ -545,6 +573,9 @@ function Conflicts:AskAll(entries)
 			page.rows[i] = row
 		end
 		entry.choice = entry.choice or "theirs"
+		local look = entry.rule.look
+		row.theirs.text:SetText(look and "Their look" or "Keep theirs")
+		row.ours.text:SetText(look and "STOA's look" or "Use STOA's")
 		row.job:SetText((entry.rule.job:gsub("^%l", string.upper)))
 		row.them:SetText(names(entry.loaded))
 		row:Show()
@@ -606,8 +637,7 @@ function Conflicts:AnswerAll(button)
 	local kept = {}
 	for _, entry in ipairs(entries) do
 		if entry.choice == "ours" then
-			for _, addon in ipairs(entry.loaded) do turnOff(addon) end
-			forget(entry)
+			useOurs(entry)
 		else
 			keep(entry)
 			kept[#kept + 1] = entry.rule.job
@@ -634,7 +664,8 @@ function Conflicts:Next()
 	local welcoming = Stoa.Welcome and Stoa.Welcome:Pending()
 	local waiting = {}
 	for _, entry in ipairs(found) do
-		if not entry.asked and saved[entry.rule.key] ~= "theirs" and (entry.rule.suite or not welcoming) then
+		local settled = saved[entry.rule.key] == "theirs" or entry.rule.look and saved[entry.rule.key] == "ours"
+		if not entry.asked and not settled and (entry.rule.suite or not welcoming) then
 			if entry.rule.suite then
 				entry.asked = true
 				Stoa:AfterCombat(function() self:Ask(entry) end)
