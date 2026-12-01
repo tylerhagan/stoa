@@ -109,6 +109,18 @@ function Stoa:InitializeDatabase()
 		halo.arcTube = true
 	end
 
+	-- A first install starts in Slate, as if Slate had been picked: Ember
+	-- and the Halo's ground line come with it, and picking another look on
+	-- the welcome page takes them back. Saved settings are never changed.
+	if self.freshInstall then
+		StoaDB.material = "slate"
+		StoaDB.theme = "Ember"
+		if halo then
+			halo.arcStyle = "line"
+			halo.shape, halo.shapeBySlate = "line", true
+		end
+	end
+
 	self.db = StoaDB
 	self.char = StoaCharDB
 end

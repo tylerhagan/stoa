@@ -95,7 +95,19 @@ function Party:BuildDispelBox(card, unit, corner, x, y, scale)
 		["power-bar-used-height"] = 0,
 	}
 	for key, value in pairs(settings) do box:SetAttribute(key, value) end
-	local ok, id = pcall(auras.AddPrivateAuraAnchor, {
+	card.dispelBox, card.dispelUnit = box, unit
+	self:AnchorDispel(card)
+end
+
+-- Hands the box to the game, or takes it back. The target's box is only
+-- handed over for a target you can help: on an enemy the game would track
+-- your own damage over time effects there, and its own bookkeeping errors
+-- when one ends and another takes its place.
+function Party:AnchorDispel(card)
+	local box = card.dispelBox
+	if not box or card.dispelAnchor then return end
+	local unit = card.dispelUnit
+	local ok, id = pcall(C_UnitAuras.AddPrivateAuraAnchor, {
 		unitToken = unit, auraIndex = 1, parent = box, isContainer = true,
 		showCooldownFrame = false, showCooldownEdge = false, showCountdownNumbers = false, showDispelIcon = false,
 		iconInfo = {
@@ -103,7 +115,14 @@ function Party:BuildDispelBox(card, unit, corner, x, y, scale)
 			iconWidth = 14, iconHeight = 14, borderScale = 1,
 		},
 	})
-	card.dispelBox, card.dispelAnchor = box, ok and id or nil
+	card.dispelAnchor = ok and id or nil
+end
+
+function Party:UnanchorDispel(card)
+	local id = card.dispelAnchor
+	if not id then return end
+	card.dispelAnchor = nil
+	if C_UnitAuras.RemovePrivateAuraAnchor then pcall(C_UnitAuras.RemovePrivateAuraAnchor, id) end
 end
 
 function Party:BuildCard(index, unit)

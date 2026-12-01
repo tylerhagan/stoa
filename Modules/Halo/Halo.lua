@@ -229,7 +229,7 @@ local function railBar(parent, token, index)
 	sb:SetSize(RAIL.width, RAIL.height)
 	sb:SetOrientation("VERTICAL")
 	sb:SetStatusBarTexture(UI.WHITE)
-	if UI.slate() then UI.barShade(sb) end
+	UI.barShade(sb)
 	UI.paint(sb, token)
 	-- Uprights stand against whatever is behind you (green on jungle,
 	-- blue on sky), so each gets a dark groove with rounded ends.
@@ -244,7 +244,7 @@ local function railBar(parent, token, index)
 	return sb
 end
 
--- Slate's ground line swells toward the signature and ends in a bite that
+-- The ground line swells toward the signature and ends in a bite that
 -- follows it at the gap the flat ends kept (LineFlareLeft/Right.tga,
 -- Tools/art/line_flare.py: a 128x16 space flush with the bar's outer
 -- end). The bar reaches FLARE.reach closer than LINE.gap and stands
@@ -252,15 +252,15 @@ end
 -- numbers stays where it was. A hairline is too thin to flare.
 local FLARE = { tall = 12, reach = 6, art = { 128, 16 }, seat = 128, file = "LineFlare" }
 local function flared()
-	return UI.slate() and LINE.height >= 6
+	return LINE.height >= 6
 end
 Halo.LineFlared = flared
 -- Numbers first's hairlines taper the same way, slimmer: 4 tall for most
 -- of the run, swelling to 8 into the same bite (LineTaperLeft/Right.tga,
 -- the same script).
 local TAPER = { tall = 8, reach = 6, art = { 128, 16 }, file = "LineTaper" }
+-- The same in every style, so the shape you pick looks the same in each.
 local function shaped()
-	if not UI.slate() then return nil end
 	if LINE.numbers then return TAPER end
 	return flared() and FLARE or nil
 end
@@ -271,7 +271,7 @@ local function lineBar(parent, token, reverse)
 	local reach = flare and flare.reach or 0
 	sb:SetSize(LINE.width + reach, flare and flare.tall or LINE.height)
 	sb:SetStatusBarTexture(UI.WHITE)
-	if UI.slate() then UI.barShade(sb) end
+	UI.barShade(sb)
 	UI.paint(sb, token)
 	if reverse and sb.SetReverseFill then sb:SetReverseFill(true) end
 	-- A dark groove a pixel proud of the bar, so it reads over snow and
@@ -1720,7 +1720,14 @@ function Halo:UpdateTarget()
 	-- enemy the game would mark your own magic and disease effects there.
 	-- By alpha, never Show or Hide: the box holds the game's own protected
 	-- marks, and showing or hiding it in a fight is a blocked action.
-	if target.dispelBox then target.dispelBox:SetAlpha(Stoa.safe.plain(UnitCanAttack("player", "target")) == false and 1 or 0) end
+	if target.dispelBox then
+		local friend = Stoa.safe.plain(UnitCanAttack("player", "target")) == false
+		target.dispelBox:SetAlpha(friend and 1 or 0)
+		local party = Stoa.modules.Party
+		if party and party.AnchorDispel then
+			if friend then party:AnchorDispel(target) else party:UnanchorDispel(target) end
+		end
+	end
 	local name = UnitName("target")
 	target.name:SetText(name)
 	-- The first time the serif face is drawn the game may not have loaded
