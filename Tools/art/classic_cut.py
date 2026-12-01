@@ -995,6 +995,12 @@ def forge_parts():
             continue
         art = premul_resize(im.crop(FORGE_BOXES[box]), size)
         out[name] = on_canvas(art, 64, 64) if name.startswith("ForgePip") else art
+    # Riveted's window: a slate plate screwed at its corners, its foot
+    # rounded; cut whole, drawn nine-sliced.
+    plate = forge_source("riveted-panel")
+    if plate is not None:
+        plate = plate.crop(plate.split()[3].point(lambda v: 255 if v > 128 else 0).getbbox())
+        out["ForgeRivetPanel"] = premul_resize(plate, (256, 128))
     return out
 
 

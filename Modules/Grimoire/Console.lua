@@ -198,6 +198,8 @@ local CLASSIC_FILES = {
 		panel = "ForgePanel", panelSlice = 16, allPanels = true, wing = "ForgeWing" },
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
+-- Forge, riveted: the iron rail and joints, each window a screwed slate plate.
+CLASSIC_FILES.riveted = setmetatable({ panel = "ForgeRivetPanel", panelSlice = 16 }, { __index = CLASSIC_FILES.basalt })
 -- How far either side of centre the medallion's shoulders reach.
 local FOLD_SECONDS = 0.3
 local MAX_NOTES = 4
@@ -835,7 +837,7 @@ local LEATHER_FILES = { tile = "ConsoleLeather", edge = "ConsoleEdge", edgeLines
 function Console:BuildArt(frame)
 	local parts = {}
 	local classic = UI.classic()
-	local files = classic and CLASSIC_FILES[UI.classicWall()] or LEATHER_FILES
+	local files = classic and CLASSIC_FILES[UI.forge() and UI.classicWall() == "basalt" and "riveted" or UI.classicWall()] or LEATHER_FILES
 	local tileW, tileH = files.tileW or LEATHER_W, files.tileH or LEATHER_H
 	local function layer(file, sublevel)
 		local tex = frame:CreateTexture(nil, "BACKGROUND", nil, sublevel)
