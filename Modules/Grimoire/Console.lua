@@ -1212,7 +1212,7 @@ function Console:BuildSeal(frame)
 	local art, slim = self:Art(), self.db.slim
 	local matteSeal = self:Matte() and not slim
 	local you = self:Slate() and not slim
-	local size = slim and SLIM_SEAL or art and (UI.forge() and self.FORGE.SEAL or ART_SEAL_SIZE) or matteSeal and MATTE_SEAL or you and YOU_SEAL or SEAL_SIZE
+	local size = slim and SLIM_SEAL or art and (UI.forge() and self:ForgeSetup().SEAL or ART_SEAL_SIZE) or matteSeal and MATTE_SEAL or you and YOU_SEAL or SEAL_SIZE
 	local card
 	if you then
 		card = CreateFrame("Frame", nil, frame)

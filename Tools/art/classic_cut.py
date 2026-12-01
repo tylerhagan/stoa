@@ -960,6 +960,7 @@ def on_canvas(art, w, h, bottom=False):
 
 FORGE_BOXES = {
     "crown": (9, 138, 2163, 579),
+    "rivet-crown": (551, 313, 1405, 432),
     "wing": (48, 108, 2447, 525),
     "ring": (98, 75, 1147, 1143),
     "plate": (78, 91, 2095, 653),
@@ -1010,6 +1011,12 @@ def forge_parts():
         crown = Image.open(path).convert("RGBA").crop(FORGE_BOXES["crown"])
         small = premul_resize(crown, (1024, round(crown.height * 1024 / crown.width)))
         out["ForgeCrown"] = on_canvas(small, 1024, 256, bottom=True)
+    # Riveted's crown, from the iron kit: rings, two bar strips a side
+    # and the cast frame, kept at its painted size on its canvas.
+    path = os.path.join(SOURCE, "forge-riveted-kit.png")
+    if os.path.exists(path):
+        piece = Image.open(path).convert("RGBA").crop(FORGE_BOXES["rivet-crown"])
+        out["ForgeRivetCrown"] = on_canvas(np.asarray(piece).astype(float), 1024, 128, bottom=True)
     return out
 
 
