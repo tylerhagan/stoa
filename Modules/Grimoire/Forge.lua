@@ -12,28 +12,29 @@ local Console = Stoa.modules.Grimoire
 -- Positions are in the crown painting's own pixels (CROWN_PX wide), its
 -- centre line at PX/2; `unit` turns them into console units.
 local FORGE = {
-	CROWN_W = 1000, CROWN_PX = 1133, CROWN_PY = 163,
+	CROWN_W = 840, CROWN_PX = 2154, CROWN_PY = 441,
 	-- The crown's texture rows: the piece fills the canvas's foot.
-	CROWN_V = 109 / 256,
-	-- The row of the pods' rim that sits on the console's top line.
-	CROWN_LINE = 78,
-	RING = { 103, 107 }, OPENING = 47, LEVEL = { 57, 147 },
-	NAME = { 166, 350, 72, 93 },
-	TOP_BAR = { 164, 351, 101, 116 },
-	LOW_BAR = { 164, 351, 124, 139 },
-	CAST = { 404, 726, 10, 42 },
-	PIPS = { 483.5, 525, 566.5, 608, 649.5 }, PIP_Y = 98, PIP = 40,
+	CROWN_V = 46 / 256,
+	-- How far the rings' centres stand over the console's top line.
+	LIFT = 24,
+	RING = { 163.5, 209.5 }, OPENING = 113, LEVEL = { 162, 367 },
+	NAME = { 340, 702, 150, 205 },
+	TOP_BAR = { 311, 723, 234, 272 },
+	LOW_BAR = { 311, 723, 294, 332 },
+	CAST = { 837, 1317, 84, 154 },
+	PIPS = { 860, 968, 1077, 1186, 1294 }, PIP_Y = 255.5, PIP = 104,
 	GREEN = { 0.22, 0.62, 0.24 },
 	-- The rim: the painting's band (texels 168 to 254 of 256), its cap at
 	-- the outer end, at this many units a texel, running in to the crown.
 	WING_F = 0.45, WING_TOP = 78, WING_CAP = 40, WING_END = 640, WING_DROP = 6,
-	WING_TUCK = 20,
+	WING_TUCK = 30,
 }
 FORGE.UNIT = FORGE.CROWN_W / FORGE.CROWN_PX
-FORGE.TOP = FORGE.CROWN_LINE * FORGE.UNIT
+FORGE.TOP = FORGE.LIFT + FORGE.RING[2] * FORGE.UNIT
 FORGE.SEAL = math.floor(FORGE.OPENING * 2 * FORGE.UNIT)
 FORGE.SEAL_X = (FORGE.CROWN_PX / 2 - FORGE.RING[1]) * FORGE.UNIT
-FORGE.SEAL_Y = FORGE.TOP - FORGE.RING[2] * FORGE.UNIT
+FORGE.SEAL_Y = FORGE.LIFT
+FORGE.PIP = FORGE.PIP * FORGE.UNIT
 Console.FORGE = FORGE
 
 -- A point of the crown, as an offset from the console's top centre;
