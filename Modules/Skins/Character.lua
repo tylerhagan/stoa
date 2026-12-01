@@ -856,6 +856,16 @@ local FIGURES = {
 	dodge = { "Dodge", function() return percent((plainOf(rawget(_G, "GetDodgeChance")))) end },
 	parry = { "Parry", function() return percent((plainOf(rawget(_G, "GetParryChance")))) end },
 }
+-- Spell damage for one school (the game's school numbers: 2 Holy, 3 Fire,
+-- 4 Nature, 5 Frost, 6 Shadow, 7 Arcane), for a tile of its own.
+local DAMAGE_SCHOOLS = { { "holy", "Holy", 2 }, { "fire", "Fire", 3 }, { "nature", "Nature", 4 },
+	{ "frost", "Frost", 5 }, { "shadow", "Shadow", 6 }, { "arcane", "Arcane", 7 } }
+for _, school in ipairs(DAMAGE_SCHOOLS) do
+	local n = school[3]
+	FIGURES[school[1] .. "Damage"] = { school[2] .. " damage", function()
+		return whole((plainOf(rawget(_G, "GetSpellBonusDamage"), n)))
+	end }
+end
 -- Every figure a tile can show, in the order its menu lists them.
 local FIGURE_MENU = {
 	{ "spellPower", "Spell power" }, { "healing", "Healing" }, { "spellHit", "Spell hit" },
@@ -864,6 +874,10 @@ local FIGURE_MENU = {
 	{ "ranged", "Ranged power" }, { "rangedHit", "Ranged hit" }, { "rangedCrit", "Ranged crit" },
 	{ "armor", "Armor" }, { "dodge", "Dodge" }, { "parry", "Parry" },
 }
+-- The schools' damage come right after Spell power in the menu.
+for i, school in ipairs(DAMAGE_SCHOOLS) do
+	table.insert(FIGURE_MENU, 1 + i, { school[1] .. "Damage", school[2] .. " damage" })
+end
 local function roleKey()
 	return (Stoa.GetRole and Stoa:GetRole()) or "RANGED"
 end
@@ -1074,6 +1088,10 @@ local TILE_MARK = {
 	ranged = "MarkBow", rangedHit = "MarkBow", rangedCrit = "MarkBow",
 	armor = "MarkShield", dodge = "MarkShield", parry = "MarkShield",
 }
+for _, school in ipairs(DAMAGE_SCHOOLS) do
+	TILE_WORD[school[1] .. "Damage"] = school[2]
+	TILE_MARK[school[1] .. "Damage"] = "MarkBook"
+end
 -- The mark sits large and faint in the tile's bottom right, cut off by
 -- the tile's edge: a watermark, not an icon to read.
 local TILE_MARK_SIZE, TILE_MARK_OUT, TILE_MARK_ALPHA = 54, 14, 0.14
