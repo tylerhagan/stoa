@@ -95,9 +95,18 @@ local function rows(info)
 		if RANK[a.state] ~= RANK[b.state] then return RANK[a.state] < RANK[b.state] end
 		return a.roll > b.roll
 	end)
-	local names, choices = {}, {}
-	for i, row in ipairs(list) do names[i], choices[i] = row.name, row.choice end
-	return table.concat(names, "\n"), table.concat(choices, "\n"), #list
+	local names, choices, counts, order = {}, {}, {}, {}
+	for i, row in ipairs(list) do
+		names[i], choices[i] = row.name, row.choice
+		if not counts[row.state] then order[#order + 1] = row.state end
+		counts[row.state] = (counts[row.state] or 0) + 1
+	end
+	-- One line for a card further up the stack: "Need 1 · Greed 3 · Choosing 1".
+	local summary = {}
+	for i, state in ipairs(order) do
+		summary[i] = hex(TOKEN[state]) .. WORD[state] .. " " .. counts[state] .. "|r"
+	end
+	return table.concat(names, "\n"), table.concat(choices, "\n"), #list, table.concat(summary, "  ·  ")
 end
 
 -- Two columns, names left and choices right, kept on the same lines.
@@ -187,18 +196,23 @@ function Rolls:Layout()
 	if gamepad() then return end
 	local container = _G.GroupLootContainer
 	local frames = container and container.rollFrames
-	local taken, y = {}, 0
+	local taken, y, listed = {}, 0, false
 	if type(frames) == "table" then
 		for i = 1, (container.maxIndex or 0) do
 			local frame = frames[i]
 			if frame and frame.IsShown and frame:IsShown() then
 				local id = dropFor(frame, taken)
 				local panel = self:WhoPanel(frame)
-				local names, choices, count
-				if id then names, choices, count = rows(drops[id].info) end
+				local names, choices, count, summary
+				if id then names, choices, count, summary = rows(drops[id].info) end
 				local extra = 0
 				if count and count > 0 then
 					taken[id] = true
+					-- The card nearest the spot lists everyone; those
+					-- stacked above it sum up in one line, so several rolls
+					-- at once don't climb off the top of the screen.
+					if listed then count, names, choices = 1, summary, "" end
+					listed = true
 					panel.names:SetText(names)
 					panel.choices:SetText(choices)
 					extra = 14 + count * LINE_H
