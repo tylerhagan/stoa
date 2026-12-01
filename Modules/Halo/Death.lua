@@ -4,14 +4,14 @@
 -- low end of the spell's own description, which carries your spell power,
 -- less a safety margin) and shows where that reaches:
 --   Target plaque and the plates of enemies fighting you (or targeted):
---   a fine line on the health bar where Death's hit ends, and once Death
---   will kill, the health left tinted amber.
+--   a faint dark see-through stretch over the health bar out to where
+--   Death's hit ends; once the red ends inside it, Death kills.
 --   Combat bar: a ring round the Death button while it will kill.
 -- The target's health is secret in Forever, so Lua never compares the two:
--- StatusBars do, the same way as the DoT marks (Lethal.lua). The line is a
--- bar scaled to the target's maximum health; the tint and the ring ride
--- the fill end of a long bar scaled to the health left inside a clipped
--- window, so they only come into view once the hit reaches the health.
+-- StatusBars do, the same way as the DoT marks (Lethal.lua). The stretch is
+-- a bar scaled to the target's maximum health; the ring rides the fill end
+-- of a long bar scaled to the health left inside a clipped window, so it
+-- only comes into view once the hit reaches the health.
 local _, ns = ...
 local Stoa = ns.Stoa
 local UI = Stoa.UI
@@ -29,8 +29,7 @@ local WEAVING = 1.10  -- Shadow Weaving at 5 stacks: 10% more shadow damage
 local SHADOW = 6      -- shadow school, for spell power
 local COEFF = 0.429   -- Death's spell power share, for the table below
 local MASK = UI.MEDIA .. "Textures\\ButtonMask"
-local TINT_ALPHA = 0.55
-local LINE_ALPHA = 0.9
+local STRETCH_ALPHA = 0.3
 
 -- Forever's ranks (their own IDs, not the old ones) and their base hit, for
 -- when the description can't be read.
@@ -101,60 +100,30 @@ local function newBar(parent, token, alpha)
 	return bar
 end
 
--- The line and the kill tint on one health bar (the plaque's or a
--- nameplate's). The line always shows where Death's hit ends. The tint
--- covers the health left only once Death will kill: it sits on a holder
--- that rides the fill end of a long bar (max = health, value = hit) and
--- only lines up with the health bar, inside a window clipped to it, once
--- the hit reaches the health.
+-- Death's reach on one health bar (the plaque's or a nameplate's): a faint
+-- dark see-through stretch from the bar's start out to where Death's
+-- smallest hit ends, on the scale of the most health. Once the red ends
+-- inside it, Death kills.
 local function buildMarks(hp)
 	local marks = {}
 	local clip = CreateFrame("Frame", nil, hp)
 	clip:SetAllPoints(hp)
 	clip:SetClipsChildren(true)
 	clip:SetFrameLevel(hp:GetFrameLevel() + 1)
-	-- Kill tint.
-	local slide = CreateFrame("StatusBar", nil, clip)
-	slide:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-	slide:SetStatusBarColor(0, 0, 0, 0)
-	slide:SetPoint("TOPRIGHT", clip, "TOPRIGHT")
-	slide:SetPoint("BOTTOMRIGHT", clip, "BOTTOMRIGHT")
-	slide:SetWidth(SLIDE)
-	slide:SetMinMaxValues(0, 1)
-	local holder = CreateFrame("Frame", nil, slide)
-	holder:SetPoint("TOPRIGHT", slide:GetStatusBarTexture(), "TOPRIGHT")
-	holder:SetPoint("BOTTOMRIGHT", slide:GetStatusBarTexture(), "BOTTOMRIGHT")
-	local tint = newBar(holder, "danger", TINT_ALPHA)
-	tint:SetAllPoints(holder)
-	-- Line: a see-through bar over the whole width scaled to the most
-	-- health, with a pixel line where its fill ends.
 	local reach = CreateFrame("StatusBar", nil, clip)
 	reach:SetAllPoints(clip)
 	reach:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-	reach:SetStatusBarColor(0, 0, 0, 0)
+	reach:SetStatusBarColor(0, 0, 0, STRETCH_ALPHA)
 	reach:SetMinMaxValues(0, 1)
-	reach:SetFrameLevel(slide:GetFrameLevel() + 2)
-	local line = reach:CreateTexture(nil, "OVERLAY")
-	UI.pixel(line, "width", 2)
-	line:SetPoint("TOPRIGHT", reach:GetStatusBarTexture(), "TOPRIGHT")
-	line:SetPoint("BOTTOMRIGHT", reach:GetStatusBarTexture(), "BOTTOMRIGHT")
-	line:SetColorTexture(1, 1, 1, 1)
-	UI.tint(line, "text", LINE_ALPHA)
-	marks.clip, marks.slide, marks.holder, marks.tint, marks.reach = clip, slide, holder, tint, reach
-	marks.hp = hp
+	marks.clip, marks.reach = clip, reach
 	clip:Hide()
 	return marks
 end
 
 local function drawMarks(marks, unit, hit)
 	local ok = pcall(function()
-		marks.holder:SetWidth(marks.hp:GetWidth())
 		marks.reach:SetMinMaxValues(0, UnitHealthMax(unit))
 		marks.reach:SetValue(hit)
-		marks.slide:SetMinMaxValues(0, UnitHealth(unit))
-		marks.slide:SetValue(hit)
-		marks.tint:SetMinMaxValues(0, UnitHealthMax(unit))
-		marks.tint:SetValue(UnitHealth(unit))
 	end)
 	marks.clip:SetShown(ok)
 end
