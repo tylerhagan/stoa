@@ -274,7 +274,7 @@ local function build()
 			local stock = theme == "Bone" or theme == "Tide" or theme == "Graphite" or theme == "Matte"
 			local halo = Stoa.modules.Halo and Stoa.modules.Halo.db
 			if v == "slate" then
-				if stock then Stoa:SetTheme("Ice") end
+				if stock then Stoa:SetTheme("Ember") end
 				-- Slate's Halo is the ground line, unless you picked another
 				-- shape than the arcs yourself, or kept the arcs on Slate.
 				if halo and (halo.shape or "arcs") == "arcs" and not halo.arcsOnSlate then
