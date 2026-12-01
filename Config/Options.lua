@@ -263,8 +263,8 @@ local function build()
 	page = "look"
 	group = "Style"
 	local lastMaterial = Stoa.db and Stoa.db.material or "leather"
-	choice(db, "material", "Style", "The whole design, and the biggest change on this page. It switches the console, windows, target and party frames, nameplates and minimap together. Leather is tooled leather and brass on the console, with warm rounded panels. Matte black is moulded black hardware: sharp corners, flat plates and a fine grain, and it loads far less art. Slate is flat and modern: rounded panels, one sans for every word, and the full console split into separate cards. Theme below then picks the colours; the Matte theme suits Matte black, Ice and Ember suit Slate, and any theme's accent works as its light.", "slate", { { "leather", "Leather" }, { "matte", "Matte black" }, { "slate", "Slate" } }, {
-		reload = true, words = "material look design matte black hardware plastic texture grain leather slate modern flat v2",
+	choice(db, "material", "Style", "The whole design, and the biggest change on this page. It switches the console, windows, target and party frames, nameplates and minimap together. Leather is tooled leather and brass on the console, with warm rounded panels. Matte black is moulded black hardware: sharp corners, flat plates and a fine grain, and it loads far less art. Slate is flat and modern: rounded panels, one sans for every word, and the full console split into separate cards. Classic is the heritage look of Warcraft's own consoles: a carved wall along the bottom with your portrait under an arch, and headings in the game's own lettering; windows stay as Leather's. Forge sets your portrait and your target's on plaques either side of a cast bar, over the bars. Theme below then picks the colours; the Matte theme suits Matte black, Ice and Ember suit Slate, and any theme's accent works as its light.", "slate", { { "leather", "Leather" }, { "matte", "Matte black" }, { "slate", "Slate" }, { "classic", "Classic" }, { "forge", "Forge" } }, {
+		reload = true, words = "material look design matte black hardware plastic texture grain leather slate modern flat v2 classic heritage warcraft stone timber forge plaque target cast",
 		-- Picking Slate brings its colours and its Halo shape with it, unless
 		-- a theme or shape of your own is already chosen.
 		change = function(_, v)
@@ -286,13 +286,16 @@ local function build()
 				if halo and was == "slate" and not halo.shapeBySlate and (halo.shape or "arcs") == "arcs" then halo.arcsOnSlate = true end
 				if halo and halo.shapeBySlate and halo.shape == "line" then halo.shape = "arcs" end
 				if halo then halo.shapeBySlate = nil end
-				if v == "leather" and (theme == "Ice" or theme == "Ember") then Stoa:SetTheme("Bone") end
+				if (v == "leather" or v == "classic") and (theme == "Ice" or theme == "Ember") then Stoa:SetTheme("Bone") end
 			end
 		end,
 	})
 	-- Leather's own choice: Matte black has no painted pieces, so the
 	-- setting is only there under Leather.
-	choice(db, "ornament", "Ornament", "Plain keeps STOA's fine lines. Painted puts leather and brass frames on the one-of-a-kind pieces: the minimap, the portrait coins on your target and tank plaques, and the Halo's signature slot. The brass takes your theme's accent.", "plain", { { "plain", "Plain" }, { "painted", "Painted" } }, { reload = true, under = "material", showWhen = function() return (db().material or "leather") == "leather" end, words = "brass frame leather fancy" })
+	choice(db, "ornament", "Ornament", "Plain keeps STOA's fine lines. Painted puts leather and brass frames on the one-of-a-kind pieces: the minimap, the portrait coins on your target and tank plaques, and the Halo's signature slot. The brass takes your theme's accent.", "plain", { { "plain", "Plain" }, { "painted", "Painted" } }, { reload = true, under = "material", showWhen = function() local m = db().material or "leather" return m == "leather" or m == "classic" or m == "forge" end, words = "brass frame leather fancy" })
+	-- Classic's own choice: what its wall is made of.
+	choice(db, "classicWall", "Wall", "What the Classic console is carved from. By faction gives Alliance characters dressed stone with a gold arch and Horde characters dark timber bound in iron; or pick one for every character.", "faction", { { "faction", "By faction" }, { "stone", "Stone and gold" }, { "timber", "Timber and iron" } }, { reload = true, under = "material", showWhen = function() return db().material == "classic" end, words = "classic wall stone timber wood iron gold horde alliance faction basalt slate steel rivet" })
+	choice(db, "forgeLook", "Look", "How Forge is dressed. Gilded is dark stone with a gold-edged rim that rises in wings either side of the cast bar. Riveted is black iron under a riveted rail: chat in a crenellated frame, every window a dark well.", "gilded", { { "gilded", "Gilded" }, { "riveted", "Riveted" } }, { reload = true, under = "material", showWhen = function() return db().material == "forge" end, words = "forge look gilded gold wings riveted iron rail slate plaque target cast bar" })
 	-- Part of the Style choice: tucked under it, there once Matte black
 	-- is picked (even before the reload that brings the material in).
 	choice(db, "grain", "Matte grain", "How much texture the Matte black surface has. Satin is flat, with no grain, like a matte speaker. Soft is a hint of texture.", "soft", { { "satin", "Satin" }, { "soft", "Soft" }, { "smooth", "Smooth" }, { "fine", "Fine" } }, {
@@ -357,9 +360,9 @@ local function build()
 	})
 	toggle(console, "art", "Leather console", "Tooled leather with lines in your theme's accent. Off gives a plain dark panel.", true, {
 		-- Leather's own choice: Matte black has its moulded console and no leather to switch.
-		id = "consoleArt", reload = true, showWhen = function() return (db().material or "leather") == "leather" end,
+		id = "consoleArt", reload = true, showWhen = function() local m = db().material or "leather" return m == "leather" or m == "classic" or m == "forge" end,
 	})
-	toggle(console, "daylight", "Light from the time of day", "The console's gold catches the sky's colour from above as the game's clock turns: rose at dawn, your own colour at midday, amber at dusk, moonlit blue at night, with a faint glass reflection on your portrait. Off keeps the gold as it is. Leather only: Matte black and Slate have no gold to light. /stoa daylight 23 previews an hour.", true, { under = "consoleArt", showWhen = function() return (db().material or "leather") == "leather" end, words = "time of day daylight night dusk dawn leather", change = function() local c = Stoa.modules.Grimoire; if c and c.UpdateDaylight then c:UpdateDaylight() end end })
+	toggle(console, "daylight", "Light from the time of day", "The console's gold catches the sky's colour from above as the game's clock turns: rose at dawn, your own colour at midday, amber at dusk, moonlit blue at night, with a faint glass reflection on your portrait. Off keeps the gold as it is. Leather and Classic only: Matte black and Slate have no gold to light. /stoa daylight 23 previews an hour.", true, { under = "consoleArt", showWhen = function() local m = db().material or "leather" return m == "leather" or m == "classic" or m == "forge" end, words = "time of day daylight night dusk dawn leather", change = function() local c = Stoa.modules.Grimoire; if c and c.UpdateDaylight then c:UpdateDaylight() end end })
 	toggle(console, "houseChat", "Hold chat in the console", "Chat sits on the console's left page and STOA's notes appear in chat.", true, { reload = true, words = "chat window" })
 	toggle(console, "freeRight", "Leave the console's right side free", "Hides the Ready, Journey and Company pages together, leaving it bare right of the action bars for a window of your own, such as another addon's damage meter. The full console only.", false, { words = "ready journey company hide empty space meter right pages", change = function() local c = Stoa.modules.Grimoire; if c and c.FitPages then c:FitPages() end end })
 	-- The right side's four slots: wells and page tiles (Window's slots
