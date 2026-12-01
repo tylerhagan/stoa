@@ -4,6 +4,11 @@ Each release has a `## <version>` heading matching the `## Version:` line in `St
 
 Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which builds `Stoa-<version>.zip`, publishes a GitHub Release and uploads the same zip to CurseForge (project 1772375, newest WoW Forever game version) when the `CF_API_KEY` secret is set, and to Wago Addons when the `WAGO_API_TOKEN` secret is set.
 
+## 2.2.1
+
+- **Fixes**
+  - Shadowform's form chip (Slate) could sit on top of the travel line's Open console button while mounted. It now always stays just left of your card, by the medallion, and steps away while the travel line is up, in every style.
+
 ## 2.2.0
 
 - **Slate, a third style**: Settings > Look > Style now offers Slate next to Leather and Matte black. It's flat and modern, with rounded panels, one sans font for every word, and the full console split into separate cards. Two themes are made for it: Ember, with a warm orange accent, which Slate takes when you pick it, and Ice, with a pale frost one. Any other theme's accent works as its light too. It needs a reload. Slate, with Ember and the Ground line, is now how STOA starts on a new install; if you already use STOA, your look stays as it is, and a card shows all three looks once after you update, with yours marked, and the 2.2 note has a See the three looks button.
