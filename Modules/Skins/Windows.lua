@@ -1526,6 +1526,7 @@ end
 -- The ready check prompt: the listener frame is the window; the frame
 -- around it only carries events. The Ready and Not ready buttons are dressed
 -- with the rest. Off with the kit's ready check setting.
+local READY_HEIGHT, READY_FOOT, READY_SPLIT, READY_LINE, READY_SIDE = 124, 18, 6, 16, 24
 local function dressReadyCheck()
 	local kit = Stoa.modules.Kit
 	if kit and kit.db and kit.db.readyCheck == false then return end
@@ -1540,11 +1541,35 @@ local function dressReadyCheck()
 		Stoa:SetFont(text, "sans", Stoa.typeSize.body)
 		text:SetTextColor(Stoa:Color("text"))
 	end
+	-- Blizzard shifts the line and the buttons right to clear a portrait
+	-- STOA hides; centre them, the line midway between the title rule and
+	-- the buttons, with a little more room for the line.
+	local yes = frame.YesButton or ReadyCheckFrameYesButton
+	local no = frame.NoButton or ReadyCheckFrameNoButton
+	local function seat()
+		if ReadyCheckFrame and ReadyCheckFrame:GetHeight() < READY_HEIGHT then
+			ReadyCheckFrame:SetHeight(READY_HEIGHT)
+		end
+		if yes and no then
+			yes:ClearAllPoints()
+			yes:SetPoint("BOTTOMRIGHT", frame, "BOTTOM", -READY_SPLIT, READY_FOOT)
+			no:ClearAllPoints()
+			no:SetPoint("BOTTOMLEFT", frame, "BOTTOM", READY_SPLIT, READY_FOOT)
+		end
+		if text then
+			text:ClearAllPoints()
+			text:SetPoint("BOTTOM", frame, "BOTTOM", 0, READY_FOOT + (yes and yes:GetHeight() or 24) + READY_LINE)
+			text:SetWidth(frame:GetWidth() - 2 * READY_SIDE)
+			text:SetJustifyH("CENTER")
+		end
+	end
+	seat()
 	-- The text is set again each time the prompt opens.
 	frame:HookScript("OnShow", function()
 		xpcall(function()
 			if text then text:SetTextColor(Stoa:Color("text")) end
 			dressButtonsIn(frame, 3)
+			seat()
 		end, Stoa.catch)
 	end)
 end

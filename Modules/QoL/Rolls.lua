@@ -20,6 +20,7 @@ local GAP = 8
 local LINE_H = 17
 local HOLD = 6       -- seconds a result card stays after the roll ends
 local MAX_RESULTS = 3
+local MAX_LINES = 8  -- a raid's worth of names would climb off the screen
 
 -- EncounterLootDropRollState: 0 need, 1 off-spec need, 2 transmog, 3 greed,
 -- 4 not chosen yet, 5 pass.
@@ -79,7 +80,9 @@ local function dropFor(frame, taken)
 end
 
 -- One row per player: their name, and what they chose (with the roll once
--- the game shows it). Returns the two columns as text, and the row count.
+-- the game shows it). Past MAX_LINES the last row sums up the rest ("+9 more
+-- / Choosing 9"); those still choosing sort last, so they fold first.
+-- Returns the two columns as text, the row count and a one-line summary.
 local function rows(info)
 	local list = {}
 	for _, roll in ipairs(info.rollInfos) do
@@ -95,18 +98,29 @@ local function rows(info)
 		if RANK[a.state] ~= RANK[b.state] then return RANK[a.state] < RANK[b.state] end
 		return a.roll > b.roll
 	end)
-	local names, choices, counts, order = {}, {}, {}, {}
-	for i, row in ipairs(list) do
-		names[i], choices[i] = row.name, row.choice
-		if not counts[row.state] then order[#order + 1] = row.state end
-		counts[row.state] = (counts[row.state] or 0) + 1
+	-- "Need 1 · Greed 3 · Choosing 1" for rows from..to.
+	local function sum(from, to)
+		local counts, order, out = {}, {}, {}
+		for i = from, to do
+			local state = list[i].state
+			if not counts[state] then order[#order + 1] = state end
+			counts[state] = (counts[state] or 0) + 1
+		end
+		for i, state in ipairs(order) do
+			out[i] = hex(TOKEN[state]) .. WORD[state] .. " " .. counts[state] .. "|r"
+		end
+		return table.concat(out, "  ·  ")
 	end
-	-- One line for a card further up the stack: "Need 1 · Greed 3 · Choosing 1".
-	local summary = {}
-	for i, state in ipairs(order) do
-		summary[i] = hex(TOKEN[state]) .. WORD[state] .. " " .. counts[state] .. "|r"
+	local names, choices = {}, {}
+	local shown = #list > MAX_LINES and MAX_LINES - 1 or #list
+	for i = 1, shown do
+		names[i], choices[i] = list[i].name, list[i].choice
 	end
-	return table.concat(names, "\n"), table.concat(choices, "\n"), #list, table.concat(summary, "  ·  ")
+	if shown < #list then
+		names[MAX_LINES] = hex("muted") .. "+" .. (#list - shown) .. " more|r"
+		choices[MAX_LINES] = sum(shown + 1, #list)
+	end
+	return table.concat(names, "\n"), table.concat(choices, "\n"), #names, #list > 0 and sum(1, #list) or ""
 end
 
 -- Two columns, names left and choices right, kept on the same lines.
@@ -206,21 +220,36 @@ function Rolls:Layout()
 				local names, choices, count, summary
 				if id then names, choices, count, summary = rows(drops[id].info) end
 				local extra = 0
-				if count and count > 0 then
+				if id and (count > 0 or not listed) then
 					taken[id] = true
 					-- The card nearest the spot lists everyone; those
 					-- stacked above it sum up in one line, so several rolls
 					-- at once don't climb off the top of the screen.
-					if listed then count, names, choices = 1, summary, "" end
+					-- The listed card keeps room for the whole group from the
+					-- start, so it doesn't jump as names come in.
+					local room = count
+					if listed then
+						count, names, choices, room = 1, summary, "", 1
+					else
+						local group = call(GetNumGroupMembers) or 0
+						room = math.max(count, math.min(MAX_LINES, group))
+					end
 					listed = true
 					panel.names:SetText(names)
 					panel.choices:SetText(choices)
-					extra = 14 + count * LINE_H
+					extra = 14 + room * LINE_H
 					panel:SetHeight(extra)
 					panel:Show()
 				else
 					if id then taken[id] = true end
 					panel:Hide()
+					-- History not in yet: keep the room anyway, so the
+					-- nearest card doesn't jump when it arrives.
+					if not id and not listed then
+						local group = call(GetNumGroupMembers) or 0
+						if group > 0 then extra = 14 + math.min(MAX_LINES, group) * LINE_H end
+						listed = true
+					end
 				end
 				frame:ClearAllPoints()
 				frame:SetPoint("BOTTOM", self.anchor, "BOTTOM", 0, y + extra)
@@ -361,6 +390,13 @@ Stoa.commands.rolls = function()
 				{ playerName = "Vex", playerClass = "WARLOCK", state = PASS },
 				{ playerName = me, playerClass = class, state = NOT_YET },
 				{ playerName = "Bram", playerClass = "DRUID", state = NOT_YET },
+				-- A raid's worth, to show the list folding past MAX_LINES.
+				{ playerName = "Tal", playerClass = "ROGUE", state = 3 },
+				{ playerName = "Oren", playerClass = "WARRIOR", state = NOT_YET },
+				{ playerName = "Sefa", playerClass = "SHAMAN", state = NOT_YET },
+				{ playerName = "Ilda", playerClass = "PRIEST", state = PASS },
+				{ playerName = "Corr", playerClass = "HUNTER", state = NOT_YET },
+				{ playerName = "Wenn", playerClass = "MAGE", state = NOT_YET },
 			},
 		},
 	}
