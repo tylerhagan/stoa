@@ -794,6 +794,13 @@ end
 -- The name drops a little and the second line steps clear of the band.
 -- The game lays its lines out again each time it shows the card, so this
 -- runs after every Show rather than once.
+-- The icon a tooltip line hangs from, if the game gave it one.
+local function iconOf(fs)
+	local _, relative = fs:GetPoint(1)
+	if Stoa:IsSecret(relative) then return nil end
+	if relative and relative.GetObjectType and relative:GetObjectType() == "Texture" then return relative end
+end
+
 local function placeLines(tip)
 	local name = tip:GetName()
 	local first, second = name and _G[name .. "TextLeft1"], name and _G[name .. "TextLeft2"]
@@ -803,8 +810,17 @@ local function placeLines(tip)
 	-- and a name further in leaves the line under it out of step with them.
 	first:SetPoint("TOPLEFT", tip, "TOPLEFT", 10, -HEADER_TOP)
 	if second then
-		second:ClearAllPoints()
-		second:SetPoint("TOPLEFT", first, "BOTTOMLEFT", 0, -LINE_GAP)
+		-- A line with an icon (AddTexture: the spell schools on the
+		-- character sheet's Spell Damage) hangs from its icon: the icon
+		-- steps down instead, and the line stays beside it.
+		local icon = iconOf(second)
+		if icon then
+			icon:ClearAllPoints()
+			icon:SetPoint("TOPLEFT", first, "BOTTOMLEFT", 0, -LINE_GAP)
+		else
+			second:ClearAllPoints()
+			second:SetPoint("TOPLEFT", first, "BOTTOMLEFT", 0, -LINE_GAP)
+		end
 	end
 end
 
@@ -958,6 +974,12 @@ local function keepHeader(tip)
 	local _, relative, _, _, y = second:GetPoint(1)
 	-- In combat the game can hand back secret positions; leave the card be.
 	if Stoa:IsSecret(y) or Stoa:IsSecret(relative) then return end
+	-- A line with an icon is judged by where its icon hangs.
+	local icon = iconOf(second)
+	if icon then
+		_, relative, _, _, y = icon:GetPoint(1)
+		if Stoa:IsSecret(y) or Stoa:IsSecret(relative) then return end
+	end
 	if relative ~= first or math.abs((y or 0) + LINE_GAP) > 0.5 then
 		note(tip, "lines")
 		settle(tip)
