@@ -89,17 +89,6 @@ end
 
 -- Marks on a health bar ----------------------------------------------------------
 
-local function newBar(parent, token, alpha)
-	local bar = CreateFrame("StatusBar", nil, parent)
-	local fill = bar:CreateTexture(nil, "ARTWORK")
-	fill:SetColorTexture(1, 1, 1, 1)
-	bar:SetStatusBarTexture(fill)
-	UI.tint(bar:GetStatusBarTexture(), token, alpha)
-	bar:SetMinMaxValues(0, 1)
-	bar:SetValue(0)
-	return bar
-end
-
 -- Death's reach on one health bar (the plaque's or a nameplate's): a faint
 -- dark see-through stretch from the bar's start out to where Death's
 -- smallest hit ends, on the scale of the most health. Once the red ends
