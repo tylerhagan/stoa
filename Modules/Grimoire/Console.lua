@@ -90,6 +90,121 @@ local MEDALLION_WIDTH, MEDALLION_LINE = 1024, 257
 -- The ring's centre row in the medallion texture; the seal sits on it.
 local MEDALLION_CENTRE = 267.6
 local MEDALLION_SCALE = ART_SCALE
+-- The structure the sections sit in: a cornice under the trim line, a
+-- plinth along the foot, and between them a recessed bay for each section
+-- (ClassicBay, sliced), with the bare wall left standing as a pier between
+-- neighbours. The course is 256x16 texels: twelve rows of moulding and
+-- four of thrown shadow.
+-- Classic's measures, in one table: the chunk is near its 200 locals.
+local CLASSIC = {
+	COURSE_W = 256,
+	COURSE_H = 16,
+	CORNICE_TOP = -5,
+	PLINTH = 8,
+	BAY_TOP = -19,
+	BAY_BOTTOM = 13,
+	BAY_PAD = 12,
+	PIER = 16,
+	END = 18,
+	BUTTRESS = 14,
+	BUTTRESS_RISE = 16,
+	BUTTRESS_CAP = 4,
+	GATE_W = 310,
+	GATE_H = 62,
+	GATE_SINK = 3,
+	WALK_W = 233,
+	WALK_H = 116.5,
+	WALK_LINE = 2.4,
+	GATEHOUSE_W = 364.5,
+	GATEHOUSE_H = 182.3,
+	GATEHOUSE_DROP = 52,
+	JAMB = 12,
+	JAMB_LAP = 10,
+	WINDOW_TOP = -5,
+	PANEL_SLICE = 15,
+	PANEL_TOP = -11,
+	PANEL_BOTTOM = 8,
+	PANEL_PAD = 16,
+	PILASTER_W = 14,
+	FILL_MIN = 40,
+	FILLERS = 4,
+	PILASTERS = 9,
+	LEDGES = 3,
+	LEDGE_H = 5,
+	LEDGE_DROP = 3,
+	LEDGE_INSET = 8,
+	COLUMNS = 5,
+	ARCH_W = 512,
+	POST = 32,
+	POST_SINK = 3,
+	GAUGE_W = 170,
+	GAUGE_H = 12,
+	GAUGE_Y = -38,
+	GAUGE_SINK = 9,
+	PLAQUE_W = 64,
+	PLAQUE_H = 48,
+	PLAQUE_GAP = 8,
+	LINTEL = 6,
+	-- Basalt: the crown's foot below the top line, and the coloured line
+	-- along the foot of each plate (chat, At a glance, the bars, then the
+	-- page columns in order).
+	CROWN_SINK = 3,
+	FOOT_H = 12,
+	FOOT_GLOW = 10,
+	FEET = {
+		{ 0.42, 0.49, 0.56 }, { 0.45, 0.72, 0.86 }, { 0.42, 0.49, 0.56 },
+		{ 0.62, 0.45, 0.86 }, { 0.86, 0.68, 0.32 }, { 0.45, 0.72, 0.86 }, { 0.42, 0.74, 0.48 }, { 0.82, 0.45, 0.45 },
+	},
+}
+-- The features that give the wall its levels, where the wall has them
+-- painted (classic_cut.py): the gatehouse parapet over health and mana, a turret at each end, in two
+-- mirrored halves that meet behind the arch; a window round At a glance
+-- and each page (jambs in the piers, an arched head under the trim line, a
+-- sill on the plinth); and a pilaster on each pier between two plain bays.
+-- The outermost recesses stop this short of the screen's edges.
+-- Seen from above (where painted): the rampart's top runs along the
+-- console, its brass line on the console's top edge, repeating every
+-- WALK_W; the texture is WALK_H tall and the line stands LINE over its
+-- foot. The gatehouse stands on it over the portrait, GATEHOUSE_W across
+-- and _H tall, its foot on the row of the portrait's centre (the arch's
+-- ring draws the opening's lower half).
+-- The window's texture is 512 across: a jamb in each outer eighth. A jamb
+-- stands JAMB wide in its pier and laps LAP over the opening.
+-- The window is painted deep, its reveals stepping back into the dark:
+-- each side's run (surround and reveal) is JAMB + LAP wide.
+-- Where painted, chat and the bars sit in a sunken panel (a stone frame
+-- round a dark face), sliced so the frame keeps its width; it stands from
+-- under the cornice to the plinth and pads its content a little more.
+-- A gap between bays this much wider than its pier is built up: a blind
+-- panel with a pilaster each side, so no stretch of wall stands bare.
+-- The ledges under the rows of buttons on the bars' board.
+-- The most page columns the right side holds (the slots and This week).
+local CLASSIC_FILES = {
+	stone = { tile = "ClassicStone", tileW = 256, tileH = 256, edge = "ClassicStoneEdge", medallion = "ClassicStoneArch", centre = 264.5, course = "ClassicStoneCourse",
+		window = "ClassicStoneWindow", pilaster = "ClassicStonePilaster", panel = "ClassicStonePanel",
+		walkway = "ClassicStoneWalkway", gatehouse = "ClassicStoneGatehouse" },
+	-- Iron and slate: slate wall, a riveted iron rail for the cornice, each
+	-- bay a recessed panel in a bevelled iron frame.
+	basalt = { tile = "ClassicBasalt", tileW = 512, tileH = 512, medallion = "ClassicBasaltArch", centre = 264.5, course = "ClassicBasaltCourse",
+		panel = "ClassicBasaltPanel", panelSlice = 14, allPanels = true,
+		-- The rail stands railH tall, a repeat every railW; no plinth; a
+		-- joint block on the rail where two panels meet; a badge under the
+		-- level.
+		railH = 26, railW = 208, railTop = 16, joint = "ClassicBasaltJoint", jointW = 208, badge = "ClassicBasaltBadge" },
+	-- Forge, gilded: dark stone, each bay in the gilded panel, the gold-
+	-- edged rim along the top rising in wings at the centre (ForgeWing, a
+	-- half: mirrored for the right); no cornice or plinth of its own.
+	gilded = { tile = "ClassicBasalt", tileW = 512, tileH = 512, centre = 264.5, course = "ClassicBasaltCourse", noCourse = true,
+		panel = "ForgePanel", panelSlice = 16, allPanels = true, wing = "ForgeWing" },
+	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
+}
+-- Forge, riveted: the iron rail and joints, each window a screwed slate plate.
+-- Chat sits in the kit's chat frame, the console's left end: its
+-- crenellated top risen to the rail, sliced at the margins it was cut with.
+-- The slate is darkened near black; every other bay a dark well in the
+-- chat frame's iron edge.
+CLASSIC_FILES.riveted = setmetatable({ panel = "ForgeRivetWell", panelSlice = 21, tint = { 0.2, 0.2, 0.22 }, course = "ForgeRivetRail", railW = 712,
+	chat = "ForgeRivetChat", chatSlice = { 55, 45, 18, 13 }, chatRise = 30 }, { __index = CLASSIC_FILES.basalt })
 -- How far either side of centre the medallion's shoulders reach.
 local FOLD_SECONDS = 0.3
 local MAX_NOTES = 4
@@ -510,6 +625,7 @@ local SLATE_BARS_TOP = -62
 local SLATE_AIR, SLATE_PAD_LEAST, SLATE_AIR_LEAST = 20, 6, 10
 function Console:PlaceWells(zones, top)
 	if not self.wells then return end
+	if self.bays then return self:PlaceBays(zones) end
 	if self.slateCard then
 		-- Zones first, then the page columns, each its own card.
 		local spans = {}
@@ -579,6 +695,131 @@ function Console:PlaceWells(zones, top)
 	end
 end
 
+-- Classic: a bay for each zone, from under the cornice to over the plinth.
+-- Neighbours grow towards each other until a pier of bare wall, PIER wide,
+-- is all that stands between them.
+function Console:PlaceBays(zones)
+	-- Chat and the bars are plain bays; At a glance and each page column
+	-- (the whole right side where the columns aren't known) are windows.
+	local spans = { zones[1] or false, zones[2] or false, zones[3] or false }
+	local columns = self.columnSpans
+	if zones[4] and columns and #columns > 0 then
+		for n = 1, math.min(CLASSIC.COLUMNS, #columns) do spans[3 + n] = columns[n] end
+	else
+		spans[4] = zones[4] or false
+	end
+	local windows, pilasters, joints = self.windows, self.pilasters or {}, self.joints or {}
+	local rects, used = {}, {}
+	for i, zone in ipairs(spans) do
+		if zone and zone[2] - zone[1] > 40 then
+			local bay = self.bays[i]
+			local pad = bay and bay.stoaPanel and CLASSIC.PANEL_PAD or CLASSIC.BAY_PAD
+			rects[#rects + 1] = { bay = bay, window = windows and i ~= 1 and i ~= 3, left = zone[1] - pad, right = zone[2] + pad }
+		end
+	end
+	table.sort(rects, function(a, b) return a.left < b.left end)
+	-- The ends stay on the screen, a window's jamb and all.
+	local width = Stoa:PlainNumber(self.frame:GetWidth())
+	if width and #rects > 0 then
+		local first, last = rects[1], rects[#rects]
+		first.left = math.max(first.left, CLASSIC.END + (first.window and CLASSIC.JAMB or 0))
+		last.right = math.min(last.right, width - CLASSIC.END - (last.window and CLASSIC.JAMB or 0))
+	end
+	local stood, filled, fillers = 0, 0, self.fillers or {}
+	local function stand(x)
+		stood = stood + 1
+		local joint = joints[stood]
+		if joint then
+			joint:ClearAllPoints()
+			joint:SetPoint("CENTER", self.frame, "TOPLEFT", math.floor(x + 0.5), self.jointY)
+			joint:Show()
+		end
+		local pilaster = pilasters[stood]
+		if pilaster then
+			x = math.floor(x + 0.5)
+			pilaster:ClearAllPoints()
+			pilaster:SetPoint("TOP", self.frame, "TOPLEFT", x, CLASSIC.WINDOW_TOP)
+			pilaster:SetPoint("BOTTOM", self.frame, "BOTTOMLEFT", x, 0)
+			pilaster:Show()
+		end
+	end
+	for n = 2, #rects do
+		local a, b = rects[n - 1], rects[n]
+		-- A window's jamb is its pier; two windows stand jamb to jamb.
+		local pier = (a.window and CLASSIC.JAMB or 0) + (b.window and CLASSIC.JAMB or 0)
+		local plain = pier == 0
+		if plain then pier = CLASSIC.PIER end
+		local filler = fillers[filled + 1]
+		if filler and b.left - a.right >= pier + CLASSIC.FILL_MIN + 2 * CLASSIC.PIER then
+			-- Wide: a blind panel between two pilasters.
+			local from = a.right + (a.window and CLASSIC.JAMB or 0) + CLASSIC.PIER
+			local to = b.left - (b.window and CLASSIC.JAMB or 0) - CLASSIC.PIER
+			stand(from - CLASSIC.PIER / 2)
+			stand(to + CLASSIC.PIER / 2)
+			filled = filled + 1
+			local top, bottom = CLASSIC.BAY_TOP, CLASSIC.BAY_BOTTOM
+			if filler.stoaPanel then top, bottom = CLASSIC.PANEL_TOP, CLASSIC.PANEL_BOTTOM end
+			filler:ClearAllPoints()
+			filler:SetPoint("TOPLEFT", self.frame, "TOPLEFT", math.floor(from + 0.5), top)
+			filler:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", math.floor(to + 0.5), bottom)
+			filler:Show()
+		else
+			local mid = (a.right + b.left) / 2
+			if plain then stand(mid) end
+			a.right, b.left = mid - pier / 2, mid + pier / 2
+		end
+	end
+	for n = filled + 1, #fillers do fillers[n]:Hide() end
+	for n = stood + 1, #pilasters do pilasters[n]:Hide() end
+	for n = stood + 1, #joints do joints[n]:Hide() end
+	local framed, boardLeft, boardRight = 0, nil, nil
+	for _, rect in ipairs(rects) do
+		local bay = rect.bay
+		local left, right = math.floor(rect.left + 0.5), math.floor(rect.right + 0.5)
+		-- A window is painted with its own dark opening: no recess behind it.
+		if not rect.window then
+			used[bay] = true
+			if bay == self.bays[3] then boardLeft, boardRight = left, right end
+			bay:ClearAllPoints()
+			local top, bottom = CLASSIC.BAY_TOP, CLASSIC.BAY_BOTTOM
+			if bay.stoaPanel then top, bottom = CLASSIC.PANEL_TOP, CLASSIC.PANEL_BOTTOM end
+			bay:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, top + (bay.stoaRise or 0))
+			bay:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", right, bottom)
+			bay:Show()
+			if bay.stoaFoot then
+				bay.stoaFoot:Show()
+				bay.stoaFoot.stoaGlow:Show()
+			end
+		end
+		if rect.window then
+			framed = framed + 1
+			local parts = windows[framed]
+			if parts then
+				local edges = { left - CLASSIC.JAMB, left + CLASSIC.JAMB_LAP, right - CLASSIC.JAMB_LAP, right + CLASSIC.JAMB }
+				for n, part in ipairs(parts) do
+					part:ClearAllPoints()
+					part:SetPoint("TOPLEFT", self.frame, "TOPLEFT", edges[n], CLASSIC.WINDOW_TOP)
+					part:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", edges[n + 1], 0)
+					part:Show()
+				end
+			end
+		end
+	end
+	for _, bay in ipairs(self.bays) do
+		if not used[bay] then
+			bay:Hide()
+			if bay.stoaFoot then
+				bay.stoaFoot:Hide()
+				bay.stoaFoot.stoaGlow:Hide()
+			end
+		end
+	end
+	self:PlaceLedges(boardLeft, boardRight)
+	for n = framed + 1, windows and #windows or 0 do
+		for _, part in ipairs(windows[n]) do part:Hide() end
+	end
+end
+
 -- The grain's strength (the Grain setting).
 function Console:PaintMatte()
 	local alpha = UI.grainAlpha()
@@ -588,15 +829,30 @@ end
 -- Lays the leather along the console: the tile repeating edge to edge
 -- (not stretched, so the grain keeps its size), the gold edge on top and
 -- the medallion over the centre. Gold layers take the theme accent.
+-- Classic: the same pieces cut from the heritage paintings (Tools/art/
+-- classic_cut.py): a tile of stone or timber, the trim line along the top,
+-- and the arch over the portrait, half the medallion's width. Its gold and
+-- iron are as painted, so there are no lines for the theme to colour.
+-- `centre` is the row of the arch's opening, where the portrait sits: on
+-- the trim line, as in Leather's medallion.
+-- `post` is the small block standing on the wall at each end of the
+-- console, clear of the chat tabs, which start at the page inset.
+local LEATHER_FILES = { tile = "ConsoleLeather", edge = "ConsoleEdge", edgeLines = "ConsoleEdgeLines", medallion = "ConsoleMedallion", medallionLines = "ConsoleMedallionLines" }
+
 function Console:BuildArt(frame)
 	local parts = {}
+	local classic = UI.classic()
+	local files = classic and CLASSIC_FILES[UI.forge() and UI.classicWall() == "basalt" and "riveted" or UI.classicWall()] or LEATHER_FILES
+	local tileW, tileH = files.tileW or LEATHER_W, files.tileH or LEATHER_H
 	local function layer(file, sublevel)
 		local tex = frame:CreateTexture(nil, "BACKGROUND", nil, sublevel)
-		tex:SetTexture(UI.MEDIA .. "Textures\\Console" .. file)
+		if file then tex:SetTexture(UI.MEDIA .. "Textures\\" .. file) end
 		parts[#parts + 1] = tex
 		return tex
 	end
 	local function gold(base, file, sublevel)
+		-- Classic's trim is painted into its pieces.
+		if not file then return end
 		local lines = layer(file, sublevel)
 		lines:SetAllPoints(base)
 		-- Painted by PaintDaylit: the theme's gold, lit from above.
@@ -606,10 +862,11 @@ function Console:BuildArt(frame)
 		table.insert(self.daylitParts, part)
 	end
 
-	local leather = layer("Leather", -6)
-	leather:SetTexture(UI.MEDIA .. "Textures\\ConsoleLeather", "REPEAT", "REPEAT")
+	local leather = layer(files.tile, -6)
+	leather:SetTexture(UI.MEDIA .. "Textures\\" .. files.tile, "REPEAT", "REPEAT")
 	leather:SetPoint("TOPLEFT", 0, -LEATHER_TOP * ART_SCALE)
 	leather:SetPoint("BOTTOMRIGHT")
+	if files.tint then leather:SetVertexColor(files.tint[1], files.tint[2], files.tint[3]) end
 	local function tileLeather()
 		local width, height = leather:GetWidth(), leather:GetHeight()
 		if not width or width <= 0 then return end
@@ -622,7 +879,7 @@ function Console:BuildArt(frame)
 		if screenHeight and screenHeight > 0 and scale and scale > 0 then
 			perUnit = scale * screenHeight / 768
 		end
-		leather:SetTexCoord(0, width * perUnit / LEATHER_W, 0, height * perUnit / LEATHER_H)
+		leather:SetTexCoord(0, width * perUnit / tileW, 0, height * perUnit / tileH)
 	end
 	tileLeather()
 	frame:HookScript("OnSizeChanged", tileLeather)
@@ -631,16 +888,288 @@ function Console:BuildArt(frame)
 		Stoa:On(event, tileLeather)
 	end
 
-	local edge = layer("Edge", -5)
+	local edge = layer(files.edge, -5)
+	-- The walkway carries its own line.
+	if files.walkway then edge:Hide() end
 	edge:SetHeight(EDGE_H * ART_SCALE)
 	edge:SetPoint("TOPLEFT", 0, EDGE_TOP * ART_SCALE)
 	edge:SetPoint("TOPRIGHT", 0, EDGE_TOP * ART_SCALE)
-	gold(edge, "EdgeLines", -4)
+	gold(edge, files.edgeLines, -4)
 
-	local medallion = layer("Medallion", -3)
-	medallion:SetSize(MEDALLION_WIDTH * MEDALLION_SCALE, 512 * MEDALLION_SCALE)
+	-- Forge: the portrait sits on its plaque, not under an arch (no
+	-- texture at all: the fold shows the console's parts again).
+	local medallion = layer(not UI.forge() and files.medallion or nil, -3)
+	local width = classic and CLASSIC.ARCH_W or MEDALLION_WIDTH
+	medallion:SetSize(width * MEDALLION_SCALE, 512 * MEDALLION_SCALE)
 	medallion:SetPoint("TOP", frame, "TOP", 0, MEDALLION_LINE * MEDALLION_SCALE)
-	gold(medallion, "MedallionLines", -2)
+	gold(medallion, files.medallionLines, -2)
+
+	if files.course then
+		local courses = {}
+		for i = 1, 2 do
+			local course = layer(files.course, -4)
+			course:SetTexture(UI.MEDIA .. "Textures\\" .. files.course, "REPEAT", "CLAMP")
+			courses[i] = course
+		end
+		courses[1]:SetPoint("TOPLEFT", 0, CLASSIC.CORNICE_TOP)
+		courses[1]:SetPoint("TOPRIGHT", 0, CLASSIC.CORNICE_TOP)
+		courses[2]:SetPoint("BOTTOMLEFT")
+		courses[2]:SetPoint("BOTTOMRIGHT")
+		-- One texel to one pixel along its run, as the wall.
+		local function run()
+			local width = frame:GetWidth()
+			if not width or width <= 0 then return end
+			local perUnit = 1 / ART_SCALE
+			local screenHeight = GetPhysicalScreenSize and select(2, GetPhysicalScreenSize())
+			local scale = frame:GetEffectiveScale()
+			if screenHeight and screenHeight > 0 and scale and scale > 0 then
+				perUnit = scale * screenHeight / 768
+			end
+			local across = width * perUnit / CLASSIC.COURSE_W
+			-- The cornice throws its shadow down the wall; the plinth is
+			-- the moulding alone, its shadow rows left off.
+			courses[1]:SetHeight(CLASSIC.COURSE_H / perUnit)
+			courses[1]:SetTexCoord(0, across, 0, 1)
+			courses[2]:SetHeight(CLASSIC.PLINTH)
+			courses[2]:SetTexCoord(0, across, 0, 0.75)
+			if files.noCourse then
+				courses[1]:Hide()
+				courses[2]:Hide()
+			end
+			if files.railH then
+				-- Standing on the console's top edge, most of it above.
+				courses[1]:SetPoint("TOPLEFT", 0, files.railTop)
+				courses[1]:SetPoint("TOPRIGHT", 0, files.railTop)
+				courses[1]:SetHeight(files.railH)
+				courses[1]:SetTexCoord(0, width / files.railW, 0, 1)
+				courses[2]:Hide()
+			end
+		end
+		run()
+		frame:HookScript("OnSizeChanged", run)
+		for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "UI_SCALE_CHANGED", "DISPLAY_SIZE_CHANGED" }) do
+			Stoa:On(event, run)
+		end
+		self.bays = {}
+		local function paged(tex)
+			tex:Hide()
+			self:AddPage(tex)
+			return tex
+		end
+		-- Chat, At a glance, the bars, and up to five page columns.
+		for i = 1, 3 + CLASSIC.COLUMNS do
+			local bay = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
+			-- Chat (1) and the bars (3) are panels where the wall has them.
+			local panel = files.panel and (files.allPanels or i == 1 or i == 3) and true
+			local chat = i == 1 and files.chat
+			bay:SetTexture(UI.MEDIA .. "Textures\\" .. (chat or panel and files.panel or "ClassicBay"))
+			bay.stoaPanel = panel
+			bay.stoaRise = chat and files.chatRise
+			local slice = panel and (files.panelSlice or CLASSIC.PANEL_SLICE) or 12
+			local margins = chat and files.chatSlice or { slice, slice, slice, slice }
+			if bay.SetTextureSliceMargins then
+				bay:SetTextureSliceMargins(margins[1], margins[2], margins[3], margins[4])
+				if bay.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
+					bay:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+				end
+			end
+			self.bays[i] = paged(bay)
+			if files.foot then
+				local foot = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -4))
+				local colour = CLASSIC.FEET[i] or CLASSIC.FEET[1]
+				-- A band along the card's rounded foot (classic_cut.py card_foot),
+				-- its ends sliced so the corners keep their curve.
+				foot:SetTexture(UI.MEDIA .. "Textures\\" .. files.foot)
+				if foot.SetTextureSliceMargins then
+					foot:SetTextureSliceMargins(12, 0, 12, 0)
+					if foot.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
+						foot:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+					end
+				end
+				foot:SetVertexColor(colour[1], colour[2], colour[3], 0.9)
+				foot:SetHeight(CLASSIC.FOOT_H)
+				foot:SetPoint("BOTTOMLEFT", bay, "BOTTOMLEFT")
+				foot:SetPoint("BOTTOMRIGHT", bay, "BOTTOMRIGHT")
+				-- Its light rising a little way up the card.
+				local glow = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -4))
+				glow:SetColorTexture(1, 1, 1, 1)
+				glow:SetHeight(CLASSIC.FOOT_GLOW)
+				glow:SetPoint("BOTTOMLEFT", foot, "BOTTOMLEFT", 4, 3)
+				glow:SetPoint("BOTTOMRIGHT", foot, "BOTTOMRIGHT", -4, 3)
+				if glow.SetGradient and CreateColor then
+					pcall(glow.SetGradient, glow, "VERTICAL", CreateColor(colour[1], colour[2], colour[3], 0.22), CreateColor(colour[1], colour[2], colour[3], 0))
+				else
+					glow:SetVertexColor(colour[1], colour[2], colour[3], 0.08)
+				end
+				foot.stoaGlow = glow
+				bay.stoaFoot = foot
+			end
+		end
+		-- Blind panels for the gaps between bays.
+		self.fillers = {}
+		for i = 1, CLASSIC.FILLERS do
+			local filler = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
+			filler:SetTexture(UI.MEDIA .. "Textures\\" .. (files.panel or "ClassicBay"))
+			filler.stoaPanel = files.panel and true
+			local slice = files.panel and (files.panelSlice or CLASSIC.PANEL_SLICE) or 12
+			if filler.SetTextureSliceMargins then
+				filler:SetTextureSliceMargins(slice, slice, slice, slice)
+				if filler.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
+					filler:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+				end
+			end
+			self.fillers[i] = paged(filler)
+		end
+		-- A stone ledge under each row of buttons, so they stand on a shelf.
+		self.ledges = {}
+		for i = 1, CLASSIC.LEDGES do
+			local face = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -2))
+			face:SetColorTexture(0.24, 0.23, 0.22, 1)
+			face:SetHeight(CLASSIC.LEDGE_H)
+			local lit = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -1))
+			lit:SetColorTexture(0.44, 0.42, 0.39, 1)
+			lit:SetHeight(1)
+			lit:SetPoint("TOPLEFT", face, "TOPLEFT")
+			lit:SetPoint("TOPRIGHT", face, "TOPRIGHT")
+			local shade = paged(frame:CreateTexture(nil, "BACKGROUND", nil, -1))
+			shade:SetColorTexture(0, 0, 0, 0.8)
+			shade:SetHeight(2)
+			shade:SetPoint("TOPLEFT", face, "BOTTOMLEFT")
+			shade:SetPoint("TOPRIGHT", face, "BOTTOMRIGHT")
+			self.ledges[i] = { face, lit, shade }
+		end
+		if files.window then
+			self.windows = {}
+			for i = 1, 1 + CLASSIC.COLUMNS do
+				local runs = {}
+				for n, from in ipairs({ 0, 0.125, 0.875 }) do
+					local part = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
+					part:SetTexture(UI.MEDIA .. "Textures\\" .. files.window)
+					part:SetTexCoord(from, n == 2 and 0.875 or from + 0.125, 0, 1)
+					runs[n] = paged(part)
+				end
+				self.windows[i] = runs
+			end
+		end
+		if files.pilaster then
+			self.pilasters = {}
+			for i = 1, CLASSIC.PILASTERS do
+				local pilaster = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
+				pilaster:SetTexture(UI.MEDIA .. "Textures\\" .. files.pilaster)
+				pilaster:SetWidth(CLASSIC.PILASTER_W)
+				self.pilasters[i] = paged(pilaster)
+			end
+		end
+		if files.joint then
+			self.joints = {}
+			for i = 1, CLASSIC.PILASTERS do
+				local joint = frame:CreateTexture(nil, "BACKGROUND", nil, -3)
+				joint:SetTexture(UI.MEDIA .. "Textures\\" .. files.joint)
+				joint:SetSize(files.jointW, files.jointW / 2)
+				self.joints[i] = paged(joint)
+			end
+			self.jointY = files.railTop - files.railH / 2
+		end
+		-- Placed with Matte's wells (PlaceDividers).
+		self.wells = self.bays
+	end
+
+	if files.walkway then
+		local walk = layer(nil, -2)
+		walk:SetTexture(UI.MEDIA .. "Textures\\" .. files.walkway, "REPEAT", "CLAMP")
+		walk:SetHeight(CLASSIC.WALK_H)
+		walk:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -CLASSIC.WALK_LINE)
+		walk:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -CLASSIC.WALK_LINE)
+		local function run()
+			local width = frame:GetWidth()
+			if width and width > 0 then walk:SetTexCoord(0, width / CLASSIC.WALK_W, 0, 1) end
+		end
+		run()
+		frame:HookScript("OnSizeChanged", run)
+	end
+	if files.gatehouse then
+		local gatehouse = layer(files.gatehouse, -1)
+		-- Built lower than painted, so the medallion rises out of its top:
+		-- the foot stays put and the painting's lower courses are left out.
+		local drop = CLASSIC.GATEHOUSE_DROP
+		gatehouse:SetSize(CLASSIC.GATEHOUSE_W, CLASSIC.GATEHOUSE_H - drop)
+		gatehouse:SetTexCoord(0, 1, 0, 1 - drop / CLASSIC.GATEHOUSE_H)
+		gatehouse:SetPoint("BOTTOM", frame, "TOP", 0, (MEDALLION_LINE - files.centre) * MEDALLION_SCALE)
+	end
+	if files.wing then self:BuildForgeWing(frame, layer, files.wing) end
+	if files.crown then
+		-- Basalt's low crown over the portrait, its foot on the top line.
+		local crown = layer(files.crown, -4)
+		crown:SetSize(CLASSIC.GATEHOUSE_W, CLASSIC.GATEHOUSE_H)
+		crown:SetPoint("BOTTOM", frame, "TOP", 0, -CLASSIC.CROWN_SINK)
+	end
+	if files.gate then
+		for i = 1, 2 do
+			local gate = layer(files.gate, -4)
+			gate:SetSize(CLASSIC.GATE_W, CLASSIC.GATE_H)
+			-- Each half's clean end at the centre, its turret outermost.
+			if i == 1 then
+				gate:SetPoint("BOTTOMRIGHT", frame, "TOP", 0, -CLASSIC.GATE_SINK)
+			else
+				gate:SetPoint("BOTTOMLEFT", frame, "TOP", 0, -CLASSIC.GATE_SINK)
+				gate:SetTexCoord(1, 0, 0, 1)
+			end
+		end
+	end
+
+	-- A buttress at each screen edge, so the wall ends built, not cut:
+	-- coursed stone a little lighter than the wall, risen past the
+	-- rampart's top with a capstone, and lit on its top and outer faces.
+	if classic then
+		for i = 1, 2 do
+			local left = i == 1
+			local pier = layer(nil, 1)
+			pier:SetTexture(UI.MEDIA .. "Textures\\" .. files.tile, "REPEAT", "REPEAT")
+			pier:SetTexCoord(left and 0.1 or 0.6, (left and 0.1 or 0.6) + CLASSIC.BUTTRESS / files.tileW, 0, (ART_HEIGHT + CLASSIC.BUTTRESS_RISE) / files.tileH)
+			local tint = files.tint or { 1, 1, 1 }
+			pier:SetVertexColor(1.18 * tint[1], 1.16 * tint[2], 1.12 * tint[3])
+			pier:SetWidth(CLASSIC.BUTTRESS)
+			local side = left and "LEFT" or "RIGHT"
+			pier:SetPoint("TOP" .. side, frame, "TOP" .. side, 0, CLASSIC.BUTTRESS_RISE)
+			pier:SetPoint("BOTTOM" .. side, frame, "BOTTOM" .. side, 0, 0)
+			local cap = layer(nil, 2)
+			cap:SetColorTexture(0.29, 0.28, 0.26, 1)
+			cap:SetHeight(CLASSIC.BUTTRESS_CAP)
+			cap:SetPoint("BOTTOM" .. side, pier, "TOP" .. side, 0, 0)
+			cap:SetWidth(CLASSIC.BUTTRESS + 3)
+			local lit = layer(nil, 3)
+			lit:SetColorTexture(0.5, 0.48, 0.44, 1)
+			lit:SetHeight(1)
+			lit:SetPoint("TOPLEFT", cap, "TOPLEFT")
+			lit:SetPoint("TOPRIGHT", cap, "TOPRIGHT")
+			-- The inner face falls into shade against the wall.
+			local inner = layer(nil, 2)
+			inner:SetColorTexture(0, 0, 0, 0.7)
+			inner:SetWidth(2)
+			local face = left and "RIGHT" or "LEFT"
+			inner:SetPoint("TOP" .. face, pier, "TOP" .. face, 0, 0)
+			inner:SetPoint("BOTTOM" .. face, pier, "BOTTOM" .. face, 0, 0)
+			local under = layer(nil, 2)
+			under:SetColorTexture(0, 0, 0, 0.75)
+			under:SetHeight(2)
+			under:SetPoint("TOPLEFT", pier, "TOPLEFT")
+			under:SetPoint("TOPRIGHT", pier, "TOPRIGHT")
+		end
+	end
+
+	if files.post then
+		for i = 1, 2 do
+			local post = layer(files.post, -2)
+			post:SetSize(CLASSIC.POST, CLASSIC.POST)
+			-- Standing on the trim line; the right end is the left's mirror.
+			if i == 1 then
+				post:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -CLASSIC.POST_SINK)
+			else
+				post:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -CLASSIC.POST_SINK)
+				post:SetTexCoord(1, 0, 0, 1)
+			end
+		end
+	end
 	return parts
 end
 
@@ -693,7 +1222,7 @@ function Console:BuildSeal(frame)
 	local art, slim = self:Art(), self.db.slim
 	local matteSeal = self:Matte() and not slim
 	local you = self:Slate() and not slim
-	local size = slim and SLIM_SEAL or art and ART_SEAL_SIZE or matteSeal and MATTE_SEAL or you and YOU_SEAL or SEAL_SIZE
+	local size = slim and SLIM_SEAL or art and (UI.forge() and self:ForgeSetup().SEAL or ART_SEAL_SIZE) or matteSeal and MATTE_SEAL or you and YOU_SEAL or SEAL_SIZE
 	local card
 	if you then
 		card = CreateFrame("Frame", nil, frame)
@@ -707,8 +1236,11 @@ function Console:BuildSeal(frame)
 	local seal = CreateFrame("Frame", nil, frame)
 	seal:SetSize(size + 12, size + 12)
 	-- Slim: the seal sits in the line, its head just over the top edge.
-	local sealY = slim and -14 or art and (MEDALLION_LINE - MEDALLION_CENTRE) * MEDALLION_SCALE or matteSeal and MATTE_SEAL_Y or you and YOU_Y or self:Slate() and SLATE_SEAL_Y or 6
-	local sealX = 0
+	-- Classic's arch has its own centre row.
+	local centre = art and UI.classic() and CLASSIC_FILES[UI.classicWall()].centre or MEDALLION_CENTRE
+	local sealY = slim and -14 or art and (MEDALLION_LINE - centre) * MEDALLION_SCALE or matteSeal and MATTE_SEAL_Y or you and YOU_Y or self:Slate() and SLATE_SEAL_Y or 6
+	local sealX = UI.forge() and art and -self.FORGE.SEAL_X or 0
+	if UI.forge() and art then sealY = self.FORGE.SEAL_Y end
 	seal:SetPoint("CENTER", frame, "TOP", sealX, sealY)
 	if card then seal:SetFrameLevel(card:GetFrameLevel() + 1) end
 	self.seal = seal
@@ -1042,7 +1574,109 @@ function Console:BuildResources(frame)
 	self.health, self.healthText = health, healthText
 	self.mana, self.manaText = mana, manaText
 	self.resourceParts = { health, healthText, healthCap, mana, manaText, manaCap }
+	if UI.forge() then
+		self:BuildForge(frame)
+	elseif UI.classic() then
+		self:CarveGauge(frame, "left", health, healthText, healthCap)
+		self:CarveGauge(frame, "right", mana, manaText, manaCap)
+	end
 	self:BuildManaPlay(mana, manaCap)
+end
+
+-- Classic: each resource is cut into the wall, a gate's arm: a channel
+-- sunk in the stone with a lintel over it and a thin brass rim, the bar
+-- running dark inside it, and its number on a plaque of its own at the
+-- outer end.
+
+function Console:CarveGauge(frame, side, barFrame, number, cap)
+	local inner = side == "left" and "RIGHT" or "LEFT"
+	local outer = side == "left" and "LEFT" or "RIGHT"
+	local sign = side == "left" and -1 or 1
+	local brassR, brassG, brassB = UI.classicTrim()
+	local panel = UI.classicPanel()
+	local function sunk(slice)
+		local tex = frame:CreateTexture(nil, "BACKGROUND", nil, 2)
+		tex:SetTexture(UI.MEDIA .. "Textures\\" .. panel)
+		if tex.SetTextureSliceMargins then
+			tex:SetTextureSliceMargins(slice, slice, slice, slice)
+			if tex.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
+				tex:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
+			end
+		end
+		return tex
+	end
+	-- The channel.
+	barFrame:ClearAllPoints()
+	barFrame:SetSize(CLASSIC.GAUGE_W, CLASSIC.GAUGE_H)
+	barFrame:SetPoint(inner, frame, "TOP", sign * (RING_RADIUS + 22), CLASSIC.GAUGE_Y)
+	if barFrame.track then barFrame.track:SetColorTexture(0.03, 0.03, 0.03, 0.95) end
+	local channel = sunk(15)
+	channel:SetPoint("TOPLEFT", barFrame, "TOPLEFT", -CLASSIC.GAUGE_SINK, CLASSIC.GAUGE_SINK)
+	channel:SetPoint("BOTTOMRIGHT", barFrame, "BOTTOMRIGHT", CLASSIC.GAUGE_SINK, -CLASSIC.GAUGE_SINK)
+	-- The brass rim: a sheet a texel proud of the bar all round.
+	local rim = frame:CreateTexture(nil, "BACKGROUND", nil, 3)
+	rim:SetColorTexture(brassR, brassG, brassB, 0.85)
+	rim:SetPoint("TOPLEFT", barFrame, "TOPLEFT", -1, 1)
+	rim:SetPoint("BOTTOMRIGHT", barFrame, "BOTTOMRIGHT", 1, -1)
+	-- The lintel: a lit top face over a dark underside.
+	local lintel = frame:CreateTexture(nil, "BORDER", nil, 2)
+	lintel:SetColorTexture(0.27, 0.26, 0.25, 1)
+	lintel:SetPoint("BOTTOMLEFT", channel, "TOPLEFT", -5, 0)
+	lintel:SetPoint("BOTTOMRIGHT", channel, "TOPRIGHT", 5, 0)
+	lintel:SetHeight(CLASSIC.LINTEL)
+	local lit = frame:CreateTexture(nil, "BORDER", nil, 3)
+	lit:SetColorTexture(0.42, 0.40, 0.37, 1)
+	lit:SetPoint("TOPLEFT", lintel, "TOPLEFT")
+	lit:SetPoint("TOPRIGHT", lintel, "TOPRIGHT")
+	lit:SetHeight(1)
+	local shade = frame:CreateTexture(nil, "BORDER", nil, 3)
+	shade:SetColorTexture(0, 0, 0, 0.8)
+	shade:SetPoint("TOPLEFT", lintel, "BOTTOMLEFT")
+	shade:SetPoint("TOPRIGHT", lintel, "BOTTOMRIGHT")
+	shade:SetHeight(2)
+	-- The sign, at the channel's outer end: a raised stone tablet with the
+	-- word and the number cut into it.
+	local wall = UI.classicTile()
+	local signFrame = CreateFrame("Frame", nil, frame)
+	signFrame:SetSize(CLASSIC.PLAQUE_W, CLASSIC.PLAQUE_H)
+	signFrame:SetPoint(inner, channel, outer, sign * CLASSIC.PLAQUE_GAP, 0)
+	local cast = frame:CreateTexture(nil, "BACKGROUND", nil, 3)
+	cast:SetColorTexture(0, 0, 0, 0.55)
+	cast:SetPoint("TOPLEFT", signFrame, "TOPLEFT", 2, -3)
+	cast:SetPoint("BOTTOMRIGHT", signFrame, "BOTTOMRIGHT", 3, -3)
+	local tablet = frame:CreateTexture(nil, "BACKGROUND", nil, 4)
+	tablet:SetTexture(UI.MEDIA .. "Textures\\" .. wall)
+	tablet:SetTexCoord(0.1, 0.1 + CLASSIC.PLAQUE_W / 256, 0.3, 0.3 + CLASSIC.PLAQUE_H / 256)
+	tablet:SetVertexColor(1.35, 1.32, 1.28)
+	tablet:SetAllPoints(signFrame)
+	local bevels = {}
+	for _, edge in ipairs({ { "TOP", 0.85, 0.82, 0.76, 0.45 }, { "LEFT", 0.85, 0.82, 0.76, 0.3 },
+		{ "BOTTOM", 0, 0, 0, 0.75 }, { "RIGHT", 0, 0, 0, 0.6 } }) do
+		local t = frame:CreateTexture(nil, "BORDER", nil, 4)
+		t:SetColorTexture(edge[2], edge[3], edge[4], edge[5])
+		local across = edge[1] == "TOP" or edge[1] == "BOTTOM"
+		local a = across and (edge[1] .. "LEFT") or ("TOP" .. edge[1])
+		local b = across and (edge[1] .. "RIGHT") or ("BOTTOM" .. edge[1])
+		t:SetPoint(a, signFrame, a)
+		t:SetPoint(b, signFrame, b)
+		if across then t:SetHeight(edge[1] == "BOTTOM" and 2 or 1) else t:SetWidth(edge[1] == "RIGHT" and 2 or 1) end
+		bevels[#bevels + 1] = t
+	end
+	-- Cut letters: lit from above, so each stroke's shadow falls on its
+	-- upper edge.
+	for _, fs in ipairs({ number, cap }) do
+		fs:SetShadowColor(0, 0, 0, 0.95)
+		fs:SetShadowOffset(-1, 1)
+	end
+	number:ClearAllPoints()
+	number:SetJustifyH("CENTER")
+	number:SetPoint("BOTTOM", signFrame, "BOTTOM", 0, 5)
+	cap:ClearAllPoints()
+	cap:SetJustifyH("CENTER")
+	cap:SetPoint("TOP", signFrame, "TOP", 0, -6)
+	if side == "left" then self.healthSign = signFrame else self.manaSign = signFrame end
+	local parts = self.resourceParts
+	for _, part in ipairs({ channel, rim, lintel, lit, shade, signFrame, cast, tablet, unpack(bevels) }) do parts[#parts + 1] = part end
 end
 
 -- Slim: health and mana in the line either side of the seal. Reading out
@@ -1316,8 +1950,8 @@ function Console:BuildManaPlay(mana, manaCap)
 		end,
 		form = {
 			bar = form,
-			show = function(current) manaCap:SetText(current and ("MANA " .. current) or "MANA") end,
-			hide = function() manaCap:SetText("MANA") end,
+			show = function(current) manaCap:SetText(UI.spaced(current and ("Mana " .. current) or "Mana")) end,
+			hide = function() manaCap:SetText(UI.spaced("Mana")) end,
 		},
 	})
 end
@@ -1460,10 +2094,16 @@ end
 local function column(col, label)
 	-- Slate: captions stay quiet, so the accent is left for where you are
 	-- and what wants doing.
+	-- Classic: the heading centred over its window, like a carved title.
 	local heading = UI.caption(col, label)
-	heading:SetPoint("TOPLEFT", col, "TOPLEFT", 0, 0)
 	local rule = line(col)
-	rule:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
+	if UI.classic() then
+		heading:SetPoint("TOP", col, "TOPLEFT", COLUMN_WIDTH / 2, 0)
+		rule:SetPoint("TOP", heading, "BOTTOM", 0, -6)
+	else
+		heading:SetPoint("TOPLEFT", col, "TOPLEFT", 0, 0)
+		rule:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
+	end
 	rule:SetWidth(COLUMN_WIDTH)
 	-- Slate: the card is the section, so no rule under its heading.
 	if UI.slate() then rule:SetAlpha(0) end
@@ -1815,8 +2455,10 @@ function Console:PlaceCrest()
 		return
 	end
 	if self:Art() and self.health and self.mana then
-		if shield then shield:SetPoint("RIGHT", self.health, "LEFT", -CREST_OUT + nudge, CREST_LIFT + nudge) end
-		if mark then mark:SetPoint("LEFT", self.mana, "RIGHT", CREST_OUT + nudge, CREST_LIFT + nudge) end
+		-- Classic's signs stand at the bars' ends; the crest goes past them.
+		local lift = self.healthSign and 0 or CREST_LIFT
+		if shield then shield:SetPoint("RIGHT", self.healthSign or self.health, "LEFT", -CREST_OUT + nudge, lift + nudge) end
+		if mark then mark:SetPoint("LEFT", self.manaSign or self.mana, "RIGHT", CREST_OUT + nudge, lift + nudge) end
 		return
 	end
 	if self:Matte() then
@@ -1944,6 +2586,19 @@ function Console:BuildRing(seal, portrait, size)
 		plate:SetPoint("CENTER", portrait, "BOTTOM", 0, -TICK_GAP + 1)
 	end
 	self.levelPlate = plate
+	-- Iron and slate: the level on a round iron badge with a gold rim.
+	local badgeFile = UI.classic() and not UI.forge() and Console:Art() and UI.classicWall() == "basalt" and "ClassicBasaltBadge"
+	if badgeFile then
+		plate.fill:SetVertexColor(0, 0, 0, 0)
+		if plate.wash then plate.wash:Hide() end
+		if plate.edge then plate.edge:Clear() end
+		local disc = plate:CreateTexture(nil, "BACKGROUND", nil, 2)
+		disc:SetTexture(UI.MEDIA .. "Textures\\" .. badgeFile)
+		disc:SetSize(28, 28)
+		disc:SetPoint("CENTER", plate, "CENTER")
+		plate:ClearAllPoints()
+		plate:SetPoint("CENTER", portrait, "BOTTOM", 0, -2)
+	end
 
 	-- A soft halo (Tools/art/ring_glow.py), empty over the face.
 	local glow = seal:CreateTexture(nil, "BORDER", nil, 4)
@@ -2103,6 +2758,7 @@ function Console:UpdateResources()
 		self.mana:SetStatusBarColor(Stoa:Color(token))
 		self.manaText:SetTextColor(Stoa:Color(token))
 	end
+	if self.forgeYou then self:ForgeNumbers() end
 end
 
 function Console:UpdateFellowship()
@@ -2834,6 +3490,45 @@ local function rect(frame, scale)
 	return left * k, bottom * k, (left + width) * k, (bottom + height) * k
 end
 
+-- Classic: a ledge under each row of the bars' buttons, across the board.
+function Console:PlaceLedges(left, right)
+	local ledges = self.ledges
+	if not ledges then return end
+	local rows = {}
+	local frame = self.frame
+	local scale = frame:GetEffectiveScale()
+	local _, fb, _, ft = rect(frame, scale)
+	if left and fb then
+		for _, name in ipairs(CENTRE_BARS) do
+			local bar = _G[name]
+			if bar and bar.IsShown and bar:IsShown() and bar.actionButtons then
+				for _, button in ipairs(bar.actionButtons) do
+					local _, b = rect(button, scale)
+					if b and button:IsShown() and b < ft then
+						b = math.floor(b - fb + 0.5)
+						local found = false
+						for _, row in ipairs(rows) do
+							if math.abs(row - b) <= 4 then found = true break end
+						end
+						if not found then rows[#rows + 1] = b end
+					end
+				end
+			end
+		end
+	end
+	for i, parts in ipairs(ledges) do
+		local row = rows[i]
+		local face = parts[1]
+		if row then
+			face:ClearAllPoints()
+			face:SetPoint("TOPLEFT", frame, "BOTTOMLEFT", left + CLASSIC.LEDGE_INSET, row - CLASSIC.LEDGE_DROP)
+			face:SetPoint("TOPRIGHT", frame, "BOTTOMLEFT", right - CLASSIC.LEDGE_INSET, row - CLASSIC.LEDGE_DROP)
+		end
+		for _, part in ipairs(parts) do part:SetShown(row ~= nil) end
+	end
+end
+
+
 -- Slate's form chips (Shadowform, a druid's forms): always on the
 -- medallion, just left of the card, level with it and running outwards;
 -- the target rests on its right (Halo.lua). Pinned to the seal's button,
@@ -2890,7 +3585,17 @@ function Console:CentreClear()
 	end
 	for _, name in ipairs(CENTRE_BARS) do
 		local bar = _G[name]
-		if bar and bar.IsShown and bar:IsShown() then take(bar, true) end
+		if bar and bar.IsShown and bar:IsShown() then
+			-- Classic's bay hugs the buttons: a bar's frame can run past them.
+			local buttons = self.bays and bar.actionButtons
+			if buttons then
+				for _, button in ipairs(buttons) do
+					if button:IsShown() then take(button, true) end
+				end
+			else
+				take(bar, true)
+			end
+		end
 	end
 	return left + CLEAR_MARGIN, right + CLEAR_MARGIN
 end
@@ -3009,7 +3714,8 @@ function Console:PlaceDividers(width, leftClear, rightClear)
 			not self.db.freeRight and pageWidth > 1 and { width - inset - pageWidth, width - inset },
 		}, top)
 	end
-	local on = self.db.dividers ~= false and not self:Slate()
+	-- Classic's piers stand where the dividers would.
+	local on = self.db.dividers ~= false and not self:Slate() and not self.bays
 	for i, div in ipairs(dividers) do
 		local spot = spots[i]
 		if on and spot and spot[2] - spot[1] >= DIVIDER_ROOM then
@@ -3122,6 +3828,15 @@ function Console:PickSlot(handle)
 	window.OpenMenu(handle, picker, true)
 end
 
+-- A slot's caption at its column's top: left, or centred in Classic.
+function Console:PlaceSlotHeading(heading, page, x, w)
+	if UI.classic() then
+		heading:SetPoint("TOP", page, "TOPLEFT", x + w / 2, 0)
+	else
+		heading:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
+	end
+end
+
 -- An empty slot keeps a quiet handle where its caption would be, seen
 -- only under the mouse.
 function Console:EmptyHandle(n)
@@ -3155,7 +3870,7 @@ function Console:SettleDockHandles()
 				if entry[1] == kind then label = entry[2] end
 			end
 		end
-		handle.heading:SetText(label:upper())
+		handle.heading:SetText(UI.spaced(label))
 		handle.empty = not kind or dockWindow(kind) or false
 		if not handle:IsMouseOver() then handle.heading:SetAlpha(handle.empty and 0 or 1) end
 	end
@@ -3289,7 +4004,7 @@ function Console:FitPages()
 			usedEmpty[i] = true
 			local handle = self:EmptyHandle(i)
 			handle.heading:ClearAllPoints()
-			handle.heading:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
+			self:PlaceSlotHeading(handle.heading, page, x, w)
 		else
 			docks[key] = { right = inset + total - x - w, top = self:OpenHeight() + pageTop, width = w, height = page:GetHeight() }
 			-- A slot kept for a window that isn't there (no second meter
@@ -3298,7 +4013,7 @@ function Console:FitPages()
 			usedEmpty[i] = key
 			local handle = self:EmptyHandle(i)
 			handle.heading:ClearAllPoints()
-			handle.heading:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
+			self:PlaceSlotHeading(handle.heading, page, x, w)
 		end
 		x = x + w + gap
 	end
@@ -3407,8 +4122,9 @@ end
 
 function Console:UpdateDaylight()
 	local light = nil
-	-- The sky lights Leather's gold; Matte black and Slate have none.
-	local leather = Stoa.db and (Stoa.db.material or "leather") == "leather"
+	-- The sky lights Leather's and Classic's trim; Matte black and Slate have none.
+	local material = Stoa.db and (Stoa.db.material or "leather")
+	local leather = material == "leather" or material == "classic" or material == "forge"
 	if leather and self.db.daylight ~= false and GetGameTime then
 		local hour, minute = GetGameTime()
 		if self.previewHour then hour, minute = self.previewHour, 0 end
@@ -3493,6 +4209,7 @@ function Console:OnEnable()
 		if unit == "player" then
 			setUnitBar(self.health, "player", "health")
 			self.healthText:SetText(UnitHealth("player"))
+			if self.forgeYou then self:ForgeNumbers() end
 			self:CheckLowHealth()
 		elseif unit and unit:find("^party") then
 			self:UpdateFellowship()
@@ -3505,6 +4222,7 @@ function Console:OnEnable()
 		if unit == "player" then
 			setUnitBar(self.mana, "player", "power")
 			self.manaText:SetText(UnitPower("player"))
+			if self.forgeYou then self:ForgeNumbers() end
 		end
 	end)
 	Stoa:OnUnit("UNIT_MAXPOWER", { "player" }, function(unit)
