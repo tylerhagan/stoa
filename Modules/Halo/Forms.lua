@@ -456,8 +456,9 @@ function Forms:LayoutChips()
 			chip:SetPoint("CENTER", anchor, "BOTTOMRIGHT", (i - 1) * (CHIP + 6), 12)
 		end
 		chip:SetFrameLevel(console.seal:GetFrameLevel() + 6)
-		-- The console folds in a fight and the chips go with it.
-		RegisterStateDriver(chip, "visibility", "[combat] hide; show")
+		-- The console folds in a fight and the chips go with it; on the
+		-- travel line (Riding.lua) too, where the medallion steps back.
+		RegisterStateDriver(chip, "visibility", self.chipsAway and "hide" or "[combat] hide; show")
 	end
 	for i = #forms + 1, #self.chips do
 		local chip = self.chips[i]
@@ -478,6 +479,15 @@ function Forms:SetChipSpot(frame, point, x, y, step)
 	if self.enabled or self.chips then self:LayoutChips() end
 end
 Forms.CHIP_SIZE = CHIP
+
+-- Puts the chips away while the console is on its travel line, and back
+-- after. Out of a fight, like every change to the chips.
+function Forms:SetChipsAway(away)
+	away = away and true or nil
+	if away == self.chipsAway then return end
+	self.chipsAway = away
+	if self.chips then self:LayoutChips() end
+end
 
 function Forms:UpdateChips()
 	for _, chip in ipairs(self.chips or {}) do
