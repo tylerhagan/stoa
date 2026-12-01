@@ -199,7 +199,10 @@ local CLASSIC_FILES = {
 	timber = { tile = "ClassicTimber", tileW = 1024, tileH = 256, edge = "ClassicTimberEdge", medallion = "ClassicTimberArch", centre = 257.3, post = "ClassicTimberPost", course = "ClassicTimberCourse" },
 }
 -- Forge, riveted: the iron rail and joints, each window a screwed slate plate.
-CLASSIC_FILES.riveted = setmetatable({ panel = "ForgeRivetPanel", panelSlice = 16 }, { __index = CLASSIC_FILES.basalt })
+-- Chat sits in the kit's chat frame, the console's left end: its
+-- crenellated top risen to the rail, sliced at the margins it was cut with.
+CLASSIC_FILES.riveted = setmetatable({ panel = "ForgeRivetPanel", panelSlice = 16, course = "ForgeRivetRail", railW = 712,
+	chat = "ForgeRivetChat", chatSlice = { 55, 45, 18, 13 }, chatRise = 30 }, { __index = CLASSIC_FILES.basalt })
 -- How far either side of centre the medallion's shoulders reach.
 local FOLD_SECONDS = 0.3
 local MAX_NOTES = 4
@@ -778,7 +781,7 @@ function Console:PlaceBays(zones)
 			bay:ClearAllPoints()
 			local top, bottom = CLASSIC.BAY_TOP, CLASSIC.BAY_BOTTOM
 			if bay.stoaPanel then top, bottom = CLASSIC.PANEL_TOP, CLASSIC.PANEL_BOTTOM end
-			bay:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, top)
+			bay:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left, top + (bay.stoaRise or 0))
 			bay:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", right, bottom)
 			bay:Show()
 			if bay.stoaFoot then
@@ -955,11 +958,14 @@ function Console:BuildArt(frame)
 			local bay = frame:CreateTexture(nil, "BACKGROUND", nil, -5)
 			-- Chat (1) and the bars (3) are panels where the wall has them.
 			local panel = files.panel and (files.allPanels or i == 1 or i == 3) and true
-			bay:SetTexture(UI.MEDIA .. "Textures\\" .. (panel and files.panel or "ClassicBay"))
+			local chat = i == 1 and files.chat
+			bay:SetTexture(UI.MEDIA .. "Textures\\" .. (chat or panel and files.panel or "ClassicBay"))
 			bay.stoaPanel = panel
+			bay.stoaRise = chat and files.chatRise
 			local slice = panel and (files.panelSlice or CLASSIC.PANEL_SLICE) or 12
+			local margins = chat and files.chatSlice or { slice, slice, slice, slice }
 			if bay.SetTextureSliceMargins then
-				bay:SetTextureSliceMargins(slice, slice, slice, slice)
+				bay:SetTextureSliceMargins(margins[1], margins[2], margins[3], margins[4])
 				if bay.SetTextureSliceMode and Enum and Enum.UITextureSliceMode then
 					bay:SetTextureSliceMode(Enum.UITextureSliceMode.Stretched)
 				end

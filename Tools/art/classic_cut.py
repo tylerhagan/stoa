@@ -958,9 +958,22 @@ def on_canvas(art, w, h, bottom=False):
     return canvas
 
 
+def stretch_middle(art, size, margins):
+    """Nine-slice art out to size, keeping its margins (l, t, r, b)."""
+    w, h = size
+    l, t, r, b = margins
+    ah, aw = art.shape[:2]
+    def axis(n, lo, hi, total):
+        mid = np.linspace(lo, n - hi - 1, total - lo - hi).round().astype(int)
+        return np.concatenate([np.arange(lo), mid, np.arange(n - hi, n)])
+    return art[axis(ah, t, b, h)][:, axis(aw, l, r, w)]
+
+
 FORGE_BOXES = {
     "crown": (9, 138, 2163, 579),
     "rivet-crown": (551, 313, 1405, 432),
+    "rivet-chat": (17, 311, 493, 588),
+    "rivet-rail": (104, 806, 844, 833),
     "wing": (48, 108, 2447, 525),
     "ring": (98, 75, 1147, 1143),
     "plate": (78, 91, 2095, 653),
@@ -1017,6 +1030,23 @@ def forge_parts():
     if os.path.exists(path):
         piece = Image.open(path).convert("RGBA").crop(FORGE_BOXES["rivet-crown"])
         out["ForgeRivetCrown"] = on_canvas(np.asarray(piece).astype(float), 1024, 128, bottom=True)
+        kit = Image.open(path).convert("RGBA")
+        # The chat frame, the console's left end: crenellated top, a column
+        # of four button sockets, the tab strip and input box painted out
+        # so the opening is one dark well inside its gold line.
+        chat = kit.crop(FORGE_BOXES["rivet-chat"])
+        draw = ImageDraw.Draw(chat)
+        draw.rectangle((76, 62, 452, 260), fill=(66, 57, 40, 252))
+        draw.rectangle((77, 63, 451, 259), fill=(97, 82, 60, 252))
+        draw.rectangle((78, 64, 450, 258), fill=(6, 7, 8, 228))
+        # Drawn at seven tenths, one texel a pixel: its middle stretched out
+        # to the canvas so the slice margins (55, 45, 18, 13) stay as cut.
+        small = premul_resize(chat, (333, 194))
+        out["ForgeRivetChat"] = stretch_middle(small, (512, 256), (55, 45, 18, 13))
+        # The rail: the riveted bar's middle, one stud, end caps left off
+        # so it repeats.
+        rail = kit.crop(FORGE_BOXES["rivet-rail"])
+        out["ForgeRivetRail"] = premul_resize(rail, (512, 32))
     return out
 
 
