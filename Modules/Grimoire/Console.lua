@@ -201,9 +201,9 @@ local CLASSIC_FILES = {
 -- Forge, riveted: the iron rail and joints, each window a screwed slate plate.
 -- Chat sits in the kit's chat frame, the console's left end: its
 -- crenellated top risen to the rail, sliced at the margins it was cut with.
--- The slate is darkened to iron; every other bay a dark well in the
+-- The slate is darkened near black; every other bay a dark well in the
 -- chat frame's iron edge.
-CLASSIC_FILES.riveted = setmetatable({ panel = "ForgeRivetWell", panelSlice = 21, tint = { 0.42, 0.42, 0.45 }, course = "ForgeRivetRail", railW = 712,
+CLASSIC_FILES.riveted = setmetatable({ panel = "ForgeRivetWell", panelSlice = 21, tint = { 0.2, 0.2, 0.22 }, course = "ForgeRivetRail", railW = 712,
 	chat = "ForgeRivetChat", chatSlice = { 55, 45, 18, 13 }, chatRise = 30 }, { __index = CLASSIC_FILES.basalt })
 -- How far either side of centre the medallion's shoulders reach.
 local FOLD_SECONDS = 0.3
