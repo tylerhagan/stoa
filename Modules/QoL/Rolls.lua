@@ -227,9 +227,9 @@ function Rolls:Layout()
 					-- at once don't climb off the top of the screen.
 					-- The listed card keeps room for the whole group from the
 					-- start, so it doesn't jump as names come in.
-					local room = count
+					local room = 1
 					if listed then
-						count, names, choices, room = 1, summary, "", 1
+						names, choices = summary, ""
 					else
 						local group = call(GetNumGroupMembers) or 0
 						room = math.max(count, math.min(MAX_LINES, group))
