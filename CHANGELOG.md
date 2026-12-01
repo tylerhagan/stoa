@@ -6,13 +6,13 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
 
 ## 2.2.0
 
-- **Slate, a third style**: Settings > Look > Style now offers Slate next to Leather and Matte black. It's flat and modern, with rounded panels, one sans font for every word, and the full console split into separate cards. Two themes are made for it: Ice, with a pale frost accent, and Ember, with a warm orange one. Any other theme's accent works as its light too. It needs a reload. If you already use STOA, a card shows all three looks once after you update, with yours marked, and the 2.2 note has a See the three looks button.
+- **Slate, a third style**: Settings > Look > Style now offers Slate next to Leather and Matte black. It's flat and modern, with rounded panels, one sans font for every word, and the full console split into separate cards. Two themes are made for it: Ember, with a warm orange accent, which Slate takes when you pick it, and Ice, with a pale frost one. Any other theme's accent works as its light too. It needs a reload. Slate, with Ember and the Ground line, is now how STOA starts on a new install; if you already use STOA, your look stays as it is, and a card shows all three looks once after you update, with yours marked, and the 2.2 note has a See the three looks button.
   - Your card on the console has the portrait in the middle, with health and mana on its wings. The resting target sits beside it as a twin, with its target as a line inside.
   - Party cards get a thin mana line and a role chip, and the target outline is quieter. Low health shows red, and the accent marks your target.
   - The chat rides in a card of its own on a mount or a flight, with its tabs kept.
   - At a glance, Ready and Journey line up on one pitch. Page dots sit at a card's top right, and the experience bar lights the card's edge, with the rested stretch dashed.
   - Windows, tooltips, menus, tick boxes, switches and tabs are all drawn flat, with soft shadows and one accent.
-- **Health and power in a fight, four shapes**: Settings > Halo > Health and power in a fight picks how your own bars look in a fight. Arcs is the Halo you know. Ground line draws two straight bars on one line under you. Numbers first makes the numbers large, each over a tapered hairline. Side rail stands both bars upright on your left. All four work in every style. As health drops, each shape warms to amber and then red, and a big hit flashes the bar. Type `/stoa combat` to see them without a fight. Picking Slate switches the Halo to Ground line, unless you already chose a shape other than Arcs.
+- **Health and power in a fight, four shapes**: Settings > Halo > Health and power in a fight picks how your own bars look in a fight. Arcs is the Halo you know. Ground line draws two straight bars on one line under you, swelling toward the medallion. Numbers first makes the numbers large, each over a tapered hairline. Side rail stands both bars upright on your left. All four work and look the same in every style. As health drops, each shape warms to amber and then red, and a big hit flashes the bar. Type `/stoa combat` to see them without a fight. Picking Slate switches the Halo to Ground line, unless you already chose a shape other than Arcs.
 - **Leather and Matte brought up to Slate's standard**: tooled controls, one accent, and one font per job. Search fields are pressed in, tick boxes and the map's filters are dressed, and the game's own fonts are Inter in every style.
   - Your pet now has a docked block left of the medallion at rest in Leather and Matte, mirroring the target's. In a fight it becomes a companion ring on the Halo, in every style.
   - On the Leather console the shield sits before HEALTH and the class mark after MANA.
@@ -37,6 +37,8 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
   - The game's meter in a console slot fits five rows with no scroll bar, and its caption no longer shows over the meter's title.
   - `/stoa taint` keeps the taint log on, and reports note the game's unnamed "action failed" line.
   - Opening the guild window for a guild with no perks no longer causes an error about the page words at the top.
+  - Nameplates in instances and the game's damage meter in a fight no longer cause a SetTextColor error: parts the game locks away are left alone until they are free again.
+  - An enemy target no longer causes a "Dispel name mismatch" error from the game when one of your damage over time effects ends and another takes its place. The removable-debuff marks are only set up for a target you can help.
 
 ## 2.1.2
 

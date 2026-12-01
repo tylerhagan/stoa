@@ -73,13 +73,7 @@ function UI.unpaint(region)
 	end
 end
 
-function paintOne(entry)
-	-- The game can lock a part away (a nameplate in an instance); touching
-	-- it then is a taint error, so it waits until it is ours to paint again.
-	local region = entry.region
-	if region.IsForbidden and region:IsForbidden() then return end
-	local r, g, b, a = Stoa:Color(entry.token)
-	a = entry.alpha or a
+local function paintRegion(entry, r, g, b, a)
 	if entry.gradient then
 		UI.setGradient(entry.region, entry.gradient, r, g, b, a)
 	elseif entry.vertex then
@@ -94,6 +88,17 @@ function paintOne(entry)
 	-- A texture's colour carries its alpha, so recolouring undoes a fade.
 	-- Parts faded with UI.fadeTo keep theirs.
 	if entry.region.stoaFade then entry.region:SetAlpha(entry.region.stoaFade) end
+end
+
+function paintOne(entry)
+	-- The game can lock a part away (a nameplate in an instance, a damage
+	-- meter row in a fight); touching it then is a taint error, and the
+	-- lock doesn't always show on the part itself. Such a part keeps its
+	-- colour until it is ours to paint again; the rest of the pass goes on.
+	local region = entry.region
+	if region.IsForbidden and region:IsForbidden() then return end
+	local r, g, b, a = Stoa:Color(entry.token)
+	pcall(paintRegion, entry, r, g, b, entry.alpha or a)
 end
 
 function UI.applyTheme()

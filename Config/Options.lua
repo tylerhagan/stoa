@@ -263,7 +263,7 @@ local function build()
 	page = "look"
 	group = "Style"
 	local lastMaterial = Stoa.db and Stoa.db.material or "leather"
-	choice(db, "material", "Style", "The whole design, and the biggest change on this page. It switches the console, windows, target and party frames, nameplates and minimap together. Leather is tooled leather and brass on the console, with warm rounded panels. Matte black is moulded black hardware: sharp corners, flat plates and a fine grain, and it loads far less art. Slate is flat and modern: rounded panels, one sans for every word, and the full console split into separate cards. Classic is the heritage look of Warcraft's own consoles: a carved wall along the bottom with your portrait under an arch, and headings in the game's own lettering; windows stay as Leather's. Forge sets your portrait and your target's on plaques either side of a cast bar, over the bars. Theme below then picks the colours; the Matte theme suits Matte black, Ice and Ember suit Slate, and any theme's accent works as its light.", "leather", { { "leather", "Leather" }, { "matte", "Matte black" }, { "slate", "Slate" }, { "classic", "Classic" }, { "forge", "Forge" } }, {
+	choice(db, "material", "Style", "The whole design, and the biggest change on this page. It switches the console, windows, target and party frames, nameplates and minimap together. Leather is tooled leather and brass on the console, with warm rounded panels. Matte black is moulded black hardware: sharp corners, flat plates and a fine grain, and it loads far less art. Slate is flat and modern: rounded panels, one sans for every word, and the full console split into separate cards. Classic is the heritage look of Warcraft's own consoles: a carved wall along the bottom with your portrait under an arch, and headings in the game's own lettering; windows stay as Leather's. Forge sets your portrait and your target's on plaques either side of a cast bar, over the bars. Theme below then picks the colours; the Matte theme suits Matte black, Ice and Ember suit Slate, and any theme's accent works as its light.", "slate", { { "leather", "Leather" }, { "matte", "Matte black" }, { "slate", "Slate" }, { "classic", "Classic" }, { "forge", "Forge" } }, {
 		reload = true, words = "material look design matte black hardware plastic texture grain leather slate modern flat v2 classic heritage warcraft stone timber forge plaque target cast",
 		-- Picking Slate brings its colours and its Halo shape with it, unless
 		-- a theme or shape of your own is already chosen.
@@ -274,7 +274,7 @@ local function build()
 			local stock = theme == "Bone" or theme == "Tide" or theme == "Graphite" or theme == "Matte"
 			local halo = Stoa.modules.Halo and Stoa.modules.Halo.db
 			if v == "slate" then
-				if stock then Stoa:SetTheme("Ice") end
+				if stock then Stoa:SetTheme("Ember") end
 				-- Slate's Halo is the ground line, unless you picked another
 				-- shape than the arcs yourself, or kept the arcs on Slate.
 				if halo and (halo.shape or "arcs") == "arcs" and not halo.arcsOnSlate then

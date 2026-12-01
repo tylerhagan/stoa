@@ -438,7 +438,7 @@ end
 local function lookPreview(parent, kind)
 	local matte = kind == "matte"
 	local view = CreateFrame("Frame", nil, parent)
-	local palette = Stoa.themes[matte and "Matte" or kind == "slate" and "Ice" or "Bone"]
+	local palette = Stoa.themes[matte and "Matte" or kind == "slate" and "Ember" or "Bone"]
 	local function piece(width, height, ...)
 		local frame = CreateFrame("Frame", nil, view)
 		frame:SetSize(width, height)
@@ -592,10 +592,10 @@ materialCards = function(self, step, top, picked)
 		local button = card(step, half, PREVIEW_H + 70, entry[2], function()
 			Stoa.db.material = entry[1]
 			-- Matte black hides the painted frames, and its own theme suits
-			-- it; Slate takes Ice and the Halo's ground line.
+			-- it; Slate takes Ember and the Halo's ground line.
 			local stock = WELCOME_THEME_SET[Stoa.db.theme] and Stoa.db.theme ~= "Class"
 			if entry[1] == "matte" and stock then Stoa:SetTheme("Matte") end
-			if entry[1] == "slate" and stock and Stoa.db.theme ~= "Ember" then Stoa:SetTheme("Ice") end
+			if entry[1] == "slate" and stock and Stoa.db.theme ~= "Ice" then Stoa:SetTheme("Ember") end
 			if entry[1] == "slate" then
 				local halo = Stoa.modules.Halo and Stoa.modules.Halo.db
 				if halo then
@@ -647,9 +647,12 @@ function builders.look(self, step)
 		end)
 		button:SetHeight(28)
 		button:SetPoint("TOPLEFT", (i - 1) * (wide + 8), top - 18)
-		-- A dot of the theme's accent, as the class themes have.
+		-- A dot of the theme's accent, as the class themes have, beside the
+		-- word as one centred pair, so a long name never runs into it.
 		local dot = UI.circle(button, "ARTWORK", 1, 8)
-		dot:SetPoint("LEFT", 12, 0)
+		button.text:ClearAllPoints()
+		button.text:SetPoint("CENTER", 7, 0)
+		dot:SetPoint("RIGHT", button.text, "LEFT", -6, 0)
 		local accent = Stoa.themes[name] and Stoa.themes[name].accent
 		if name == "Class" then
 			local _, class = UnitClass("player")
@@ -669,7 +672,9 @@ function builders.look(self, step)
 		local column, line = (i - 1) % 5, math.floor((i - 1) / 5)
 		button:SetPoint("TOPLEFT", column * (small + 6), top - 52 - line * 30)
 		local dot = UI.circle(button, "ARTWORK", 1, 8)
-		dot:SetPoint("LEFT", 12, 0)
+		button.text:ClearAllPoints()
+		button.text:SetPoint("CENTER", 7, 0)
+		dot:SetPoint("RIGHT", button.text, "LEFT", -6, 0)
 		local accent = Stoa.themes[name] and Stoa.themes[name].accent
 		if accent then dot:SetColorTexture(accent[1], accent[2], accent[3], 1) end
 		self.themeButtons[name] = button
