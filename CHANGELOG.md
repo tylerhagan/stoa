@@ -37,6 +37,7 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
   - The game's meter in a console slot fits five rows with no scroll bar, and its caption no longer shows over the meter's title.
   - `/stoa taint` keeps the taint log on, and reports note the game's unnamed "action failed" line.
   - Opening the guild window for a guild with no perks no longer causes an error about the page words at the top.
+  - Nameplates in instances and the game's damage meter in a fight no longer cause a SetTextColor error: parts the game locks away are left alone until they are free again.
 
 ## 2.1.2
 
