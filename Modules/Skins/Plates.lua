@@ -509,7 +509,9 @@ local function dress(frame)
 		sans(level.playerLevelDiffText)
 	end
 
-	UI.applyTheme()
+	-- Only this plate's new parts: a full theme pass here would reach into
+	-- every other plate, some of which the game may have locked away.
+	UI.paintNew()
 	-- Blizzard sets fonts again whenever plate options change.
 	if frame.ApplyFrameOptions then
 		hooksecurefunc(frame, "ApplyFrameOptions", function(own)
