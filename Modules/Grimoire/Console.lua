@@ -692,6 +692,17 @@ function Console:PlaceWells(zones, top)
 		else
 			self.joinedAt = nil
 		end
+		-- The bars' card stands centred in its gaps: the card on the wider
+		-- side reaches in until the air either side of the bars matches.
+		for n = 2, #rects - 1 do
+			if rects[n].i == WELL_BARS then
+				local a, bars, b = rects[n - 1], rects[n], rects[n + 1]
+				local left, right = bars.left - a.right, b.left - bars.right
+				if left > right then a.right = a.right + (left - right)
+				elseif right > left then b.left = b.left - (right - left) end
+				break
+			end
+		end
 		for _, rect in ipairs(rects) do
 			local i = rect.i
 			local well = self.slateCard(i)
