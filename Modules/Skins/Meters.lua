@@ -176,7 +176,7 @@ local function dressEntry(entry, window)
 	hooksecurefunc(entry, "UpdateBackground", plainBackground)
 	if entry.UpdateName then hooksecurefunc(entry, "UpdateName", colourEntry) end
 	if entry.UpdateStyle then hooksecurefunc(entry, "UpdateStyle", layoutEntry) end
-	UI.applyTheme()
+	UI.paintNew()
 	colourEntry(entry)
 	layoutEntry(entry)
 end
