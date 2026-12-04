@@ -1421,16 +1421,13 @@ end
 
 local function dressMenus()
 	local manager = type(Menu) == "table" and type(Menu.GetManager) == "function" and Menu.GetManager()
-	-- A dropdown keeps its description between openings, so its submenu
-	-- callback is added once.
-	local watched = setmetatable({}, { __mode = "k" })
-	local function opened(own, _, description)
+	-- Nothing is added to a menu's description: a callback of ours in it
+	-- taints every pick made from that menu, and a pick that calls a
+	-- protected function (the group finder's search) is then blocked.
+	-- Submenus are dressed by the style hooks below, which every menu
+	-- passes through.
+	local function opened(own)
 		dressMenu(own:GetOpenMenu())
-		-- Submenus open later from the same description.
-		if type(description) == "table" and not watched[description] and description.AddMenuAcquiredCallback then
-			watched[description] = true
-			description:AddMenuAcquiredCallback(function(menu) xpcall(dressMenu, Stoa.catch, menu) end)
-		end
 	end
 	if type(manager) == "table" then
 		for _, method in ipairs({ "OpenMenu", "OpenContextMenu" }) do tryHook(manager, method, opened) end
