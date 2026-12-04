@@ -1308,6 +1308,34 @@ local function menuCard(menu)
 	return card
 end
 
+-- The lines inside: a faint light under the mouse instead of the gold
+-- glow, ticks and radio marks quiet, the submenu arrow quiet. Textures only.
+local function quietMark(tex, token, alpha)
+	if not (tex and tex.SetDesaturated) then return end
+	tex:SetDesaturated(true)
+	local r, g, b = Stoa:Color(token)
+	tex:SetVertexColor(r, g, b, alpha or 1)
+end
+
+local function dressLines(frame, depth)
+	depth = depth or 0
+	if depth > 3 or not frame.GetChildren then return end
+	for _, line in ipairs({ frame:GetChildren() }) do
+		if type(line) == "table" and not forbidden(line) then
+			dressLines(line, depth + 1)
+			local light = line.highlight
+			if light and light.SetColorTexture then
+				-- The soft alpha lives in the colour itself, so a later
+				-- SetVertexColor(1, 1, 1) can't turn it into a bright bar.
+				light:SetColorTexture(1, 1, 1, 0.06)
+				light:SetBlendMode("BLEND")
+			end
+			quietMark(line.leftTexture1, "accent", 0.9)
+			quietMark(line.arrow, "muted")
+		end
+	end
+end
+
 local function dressMenu(menu)
 	if type(menu) ~= "table" or not menu.GetRegions or forbidden(menu) then return end
 	local card = menuCard(menu)
@@ -1317,6 +1345,16 @@ local function dressMenu(menu)
 	for _, region in ipairs({ menu:GetRegions() }) do
 		if region.IsObjectType and region:IsObjectType("Texture") then region:SetAlpha(0) end
 	end
+	dressLines(menu)
+end
+
+-- Menus are dressed a moment after they're built, never inside the game's
+-- own building of them: STOA code run in there taints the picks made from
+-- the menu, and a pick that calls a protected function (the group finder's
+-- search) is then blocked.
+local function later(menu)
+	if type(menu) ~= "table" then return end
+	C_Timer.After(0, function() xpcall(dressMenu, Stoa.catch, menu) end)
 end
 
 -- One hook that may fail on its own without taking the others with it:
@@ -1427,7 +1465,7 @@ local function dressMenus()
 	-- Submenus are dressed by the style hooks below, which every menu
 	-- passes through.
 	local function opened(own)
-		dressMenu(own:GetOpenMenu())
+		later(own:GetOpenMenu())
 	end
 	if type(manager) == "table" then
 		for _, method in ipairs({ "OpenMenu", "OpenContextMenu" }) do tryHook(manager, method, opened) end
@@ -1439,42 +1477,7 @@ local function dressMenus()
 	-- hooked on its own.
 	for _, name in ipairs({ "MenuStyle1Mixin", "MenuStyle1ThinMixin", "MenuStyle2Mixin" }) do
 		local style = rawget(_G, name)
-		tryHook(style, "Generate", function(menu) xpcall(dressMenu, Stoa.catch, menu) end)
-	end
-	local variants = rawget(_G, "MenuVariants")
-	if type(variants) ~= "table" then return end
-	-- The lines inside: a faint light under the mouse instead of the gold
-	-- glow, ticks and radio marks in the accent, the submenu arrow quiet.
-	local function quiet(tex, token, alpha)
-		if not (tex and tex.SetDesaturated) then return end
-		tex:SetDesaturated(true)
-		local r, g, b = Stoa:Color(token)
-		tex:SetVertexColor(r, g, b, alpha or 1)
-	end
-	do
-		tryHook(variants, "CreateHighlight", function(frame)
-			local light = type(frame) == "table" and frame.highlight
-			if not (light and light.SetTexture) then return end
-			-- The soft alpha lives in the colour itself, so a later
-			-- SetVertexColor(1, 1, 1) can't turn it into a bright bar.
-			light:SetColorTexture(1, 1, 1, 0.06)
-			light:SetBlendMode("BLEND")
-		end)
-	end
-	for _, method in ipairs({ "CreateCheckbox", "CreateRadio" }) do
-		do
-			tryHook(variants, method, function(_, frame, isSelected, data)
-				local mark = type(frame) == "table" and frame.leftTexture1
-				if not mark then return end
-				local ok, chosen = pcall(isSelected, data)
-				quiet(mark, (ok and chosen) and "accent" or "muted", (ok and chosen) and 1 or 0.6)
-			end)
-		end
-	end
-	do
-		tryHook(variants, "CreateSubmenuArrow", function(frame)
-			quiet(type(frame) == "table" and frame.arrow, "muted")
-		end)
+		tryHook(style, "Generate", function(menu) later(menu) end)
 	end
 end
 
