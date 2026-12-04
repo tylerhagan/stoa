@@ -1458,23 +1458,13 @@ local function dressGameMenu()
 end
 
 local function dressMenus()
-	local manager = type(Menu) == "table" and type(Menu.GetManager) == "function" and Menu.GetManager()
-	-- Nothing is added to a menu's description: a callback of ours in it
-	-- taints every pick made from that menu, and a pick that calls a
-	-- protected function (the group finder's search) is then blocked.
-	-- Submenus are dressed by the style hooks below, which every menu
-	-- passes through.
-	local function opened(own)
-		later(own:GetOpenMenu())
-	end
-	if type(manager) == "table" then
-		for _, method in ipairs({ "OpenMenu", "OpenContextMenu" }) do tryHook(manager, method, opened) end
-	end
-	-- Right-click menus on unit frames (the target's, the party's) open
-	-- through the game's secure unit code, past the hooks above. Every menu
-	-- draws its gold box from its style's Generate, so the dress follows
-	-- that too. Each style mixin copied Generate when made, so each is
-	-- hooked on its own.
+	-- Nothing of the game's menu machinery is touched: not the menu
+	-- manager (a guarded proxy: a hook on it taints every pick), not a
+	-- menu's description, not the line builders. A hook on a pick's path
+	-- taints it, and a pick that calls a protected function (the group
+	-- finder's search) is then blocked. Every menu draws its box from its
+	-- style's Generate, so the dress follows that, a moment later. Each
+	-- style mixin copied Generate when made, so each is hooked on its own.
 	for _, name in ipairs({ "MenuStyle1Mixin", "MenuStyle1ThinMixin", "MenuStyle2Mixin" }) do
 		local style = rawget(_G, name)
 		tryHook(style, "Generate", function(menu) later(menu) end)
