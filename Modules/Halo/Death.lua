@@ -4,8 +4,9 @@
 -- low end of the spell's own description, which carries your spell power,
 -- less a safety margin) and shows where that reaches:
 --   Target plaque and the plates of enemies fighting you (or targeted):
---   a faint dark see-through stretch over the health bar out to where
---   Death's hit ends; once the red ends inside it, Death kills.
+--   a dark see-through stretch over the health bar out to where Death's
+--   hit ends, closed by a bright edge; once the red ends inside it, Death
+--   kills.
 --   Combat bar: a ring round the Death button while it will kill.
 -- The target's health is secret in Forever, so Lua never compares the two:
 -- StatusBars do, the same way as the DoT marks (Lethal.lua). The stretch is
@@ -29,7 +30,8 @@ local WEAVING = 1.10  -- Shadow Weaving at 5 stacks: 10% more shadow damage
 local SHADOW = 6      -- shadow school, for spell power
 local COEFF = 0.429   -- Death's spell power share, for the table below
 local MASK = UI.MEDIA .. "Textures\\ButtonMask"
-local STRETCH_ALPHA = 0.3
+local STRETCH_ALPHA = 0.5
+local EDGE_W = 2      -- the bright line where Death's hit ends
 
 -- Forever's ranks (their own IDs, not the old ones) and their base hit, for
 -- when the description can't be read.
@@ -89,10 +91,10 @@ end
 
 -- Marks on a health bar ----------------------------------------------------------
 
--- Death's reach on one health bar (the plaque's or a nameplate's): a faint
--- dark see-through stretch from the bar's start out to where Death's
--- smallest hit ends, on the scale of the most health. Once the red ends
--- inside it, Death kills.
+-- Death's reach on one health bar (the plaque's or a nameplate's): a dark
+-- see-through stretch from the bar's start out to where Death's smallest
+-- hit ends, on the scale of the most health, closed by a bright edge. Once
+-- the red ends inside it, Death kills.
 local function buildMarks(hp)
 	local marks = {}
 	local clip = CreateFrame("Frame", nil, hp)
@@ -104,6 +106,12 @@ local function buildMarks(hp)
 	reach:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
 	reach:SetStatusBarColor(0, 0, 0, STRETCH_ALPHA)
 	reach:SetMinMaxValues(0, 1)
+	local edge = reach:CreateTexture(nil, "OVERLAY")
+	edge:SetTexture("Interface\\Buttons\\WHITE8X8")
+	edge:SetWidth(EDGE_W)
+	edge:SetPoint("TOPRIGHT", reach:GetStatusBarTexture(), "TOPRIGHT")
+	edge:SetPoint("BOTTOMRIGHT", reach:GetStatusBarTexture(), "BOTTOMRIGHT")
+	UI.tint(edge, "text")
 	marks.clip, marks.reach = clip, reach
 	clip:Hide()
 	return marks
