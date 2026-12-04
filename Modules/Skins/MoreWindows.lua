@@ -2437,7 +2437,11 @@ end
 local function dressMenus()
 	local style = rawget(_G, "MenuStyle1Mixin")
 	if type(style) ~= "table" or type(style.Generate) ~= "function" then return end
-	Stoa.SafeHook(style, "Generate", dressMenu)
+	-- A moment later, never inside the game's own building of the menu:
+	-- STOA code run in there taints the picks made from it.
+	Stoa.SafeHook(style, "Generate", function(menu)
+		C_Timer.After(0, function() xpcall(dressMenu, Stoa.catch, menu) end)
+	end)
 end
 
 function More:OnEnable()
