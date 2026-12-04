@@ -40,9 +40,14 @@ local accountDefaults = {
 	-- What STOA is made of: "leather" (leather, brass and stone) or
 	-- "matte", moulded black hardware with a grain ("satin", "soft", "smooth",
 	-- "fine") on the console and windows, or "slate", flat and modern:
-	-- rounded panels, Inter for every word and the console as cards.
+	-- rounded panels, Inter for every word and the console as cards, or
+	-- "classic", the heritage look: a carved wall along the bottom with the
+	-- portrait under an arch, lettered in the game's own font.
 	material = "leather",
 	grain = "soft",
+	-- Classic's wall: "faction" (stone and gold for the Alliance, timber and
+	-- iron for the Horde), "stone" or "timber".
+	classicWall = "faction",
 	-- Items marked as junk, by itemID, sold with the greys.
 	junk = {},
 	modules = {},

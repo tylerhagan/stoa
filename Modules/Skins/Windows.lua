@@ -1308,6 +1308,34 @@ local function menuCard(menu)
 	return card
 end
 
+-- The lines inside: a faint light under the mouse instead of the gold
+-- glow, ticks and radio marks quiet, the submenu arrow quiet. Textures only.
+local function quietMark(tex, token, alpha)
+	if not (tex and tex.SetDesaturated) then return end
+	tex:SetDesaturated(true)
+	local r, g, b = Stoa:Color(token)
+	tex:SetVertexColor(r, g, b, alpha or 1)
+end
+
+local function dressLines(frame, depth)
+	depth = depth or 0
+	if depth > 3 or not frame.GetChildren then return end
+	for _, line in ipairs({ frame:GetChildren() }) do
+		if type(line) == "table" and not forbidden(line) then
+			dressLines(line, depth + 1)
+			local light = line.highlight
+			if light and light.SetColorTexture then
+				-- The soft alpha lives in the colour itself, so a later
+				-- SetVertexColor(1, 1, 1) can't turn it into a bright bar.
+				light:SetColorTexture(1, 1, 1, 0.06)
+				light:SetBlendMode("BLEND")
+			end
+			quietMark(line.leftTexture1, "accent", 0.9)
+			quietMark(line.arrow, "muted")
+		end
+	end
+end
+
 local function dressMenu(menu)
 	if type(menu) ~= "table" or not menu.GetRegions or forbidden(menu) then return end
 	local card = menuCard(menu)
@@ -1317,6 +1345,16 @@ local function dressMenu(menu)
 	for _, region in ipairs({ menu:GetRegions() }) do
 		if region.IsObjectType and region:IsObjectType("Texture") then region:SetAlpha(0) end
 	end
+	dressLines(menu)
+end
+
+-- Menus are dressed a moment after they're built, never inside the game's
+-- own building of them: STOA code run in there taints the picks made from
+-- the menu, and a pick that calls a protected function (the group finder's
+-- search) is then blocked.
+local function later(menu)
+	if type(menu) ~= "table" then return end
+	C_Timer.After(0, function() xpcall(dressMenu, Stoa.catch, menu) end)
 end
 
 -- One hook that may fail on its own without taking the others with it:
@@ -1420,64 +1458,16 @@ local function dressGameMenu()
 end
 
 local function dressMenus()
-	local manager = type(Menu) == "table" and type(Menu.GetManager) == "function" and Menu.GetManager()
-	-- A dropdown keeps its description between openings, so its submenu
-	-- callback is added once.
-	local watched = setmetatable({}, { __mode = "k" })
-	local function opened(own, _, description)
-		dressMenu(own:GetOpenMenu())
-		-- Submenus open later from the same description.
-		if type(description) == "table" and not watched[description] and description.AddMenuAcquiredCallback then
-			watched[description] = true
-			description:AddMenuAcquiredCallback(function(menu) xpcall(dressMenu, Stoa.catch, menu) end)
-		end
-	end
-	if type(manager) == "table" then
-		for _, method in ipairs({ "OpenMenu", "OpenContextMenu" }) do tryHook(manager, method, opened) end
-	end
-	-- Right-click menus on unit frames (the target's, the party's) open
-	-- through the game's secure unit code, past the hooks above. Every menu
-	-- draws its gold box from its style's Generate, so the dress follows
-	-- that too. Each style mixin copied Generate when made, so each is
-	-- hooked on its own.
+	-- Nothing of the game's menu machinery is touched: not the menu
+	-- manager (a guarded proxy: a hook on it taints every pick), not a
+	-- menu's description, not the line builders. A hook on a pick's path
+	-- taints it, and a pick that calls a protected function (the group
+	-- finder's search) is then blocked. Every menu draws its box from its
+	-- style's Generate, so the dress follows that, a moment later. Each
+	-- style mixin copied Generate when made, so each is hooked on its own.
 	for _, name in ipairs({ "MenuStyle1Mixin", "MenuStyle1ThinMixin", "MenuStyle2Mixin" }) do
 		local style = rawget(_G, name)
-		tryHook(style, "Generate", function(menu) xpcall(dressMenu, Stoa.catch, menu) end)
-	end
-	local variants = rawget(_G, "MenuVariants")
-	if type(variants) ~= "table" then return end
-	-- The lines inside: a faint light under the mouse instead of the gold
-	-- glow, ticks and radio marks in the accent, the submenu arrow quiet.
-	local function quiet(tex, token, alpha)
-		if not (tex and tex.SetDesaturated) then return end
-		tex:SetDesaturated(true)
-		local r, g, b = Stoa:Color(token)
-		tex:SetVertexColor(r, g, b, alpha or 1)
-	end
-	do
-		tryHook(variants, "CreateHighlight", function(frame)
-			local light = type(frame) == "table" and frame.highlight
-			if not (light and light.SetTexture) then return end
-			-- The soft alpha lives in the colour itself, so a later
-			-- SetVertexColor(1, 1, 1) can't turn it into a bright bar.
-			light:SetColorTexture(1, 1, 1, 0.06)
-			light:SetBlendMode("BLEND")
-		end)
-	end
-	for _, method in ipairs({ "CreateCheckbox", "CreateRadio" }) do
-		do
-			tryHook(variants, method, function(_, frame, isSelected, data)
-				local mark = type(frame) == "table" and frame.leftTexture1
-				if not mark then return end
-				local ok, chosen = pcall(isSelected, data)
-				quiet(mark, (ok and chosen) and "accent" or "muted", (ok and chosen) and 1 or 0.6)
-			end)
-		end
-	end
-	do
-		tryHook(variants, "CreateSubmenuArrow", function(frame)
-			quiet(type(frame) == "table" and frame.arrow, "muted")
-		end)
+		tryHook(style, "Generate", function(menu) later(menu) end)
 	end
 end
 
@@ -1526,6 +1516,7 @@ end
 -- The ready check prompt: the listener frame is the window; the frame
 -- around it only carries events. The Ready and Not ready buttons are dressed
 -- with the rest. Off with the kit's ready check setting.
+local READY_HEIGHT, READY_FOOT, READY_SPLIT, READY_LINE, READY_SIDE = 124, 18, 6, 16, 24
 local function dressReadyCheck()
 	local kit = Stoa.modules.Kit
 	if kit and kit.db and kit.db.readyCheck == false then return end
@@ -1540,11 +1531,35 @@ local function dressReadyCheck()
 		Stoa:SetFont(text, "sans", Stoa.typeSize.body)
 		text:SetTextColor(Stoa:Color("text"))
 	end
+	-- Blizzard shifts the line and the buttons right to clear a portrait
+	-- STOA hides; centre them, the line midway between the title rule and
+	-- the buttons, with a little more room for the line.
+	local yes = frame.YesButton or ReadyCheckFrameYesButton
+	local no = frame.NoButton or ReadyCheckFrameNoButton
+	local function seat()
+		if ReadyCheckFrame and ReadyCheckFrame:GetHeight() < READY_HEIGHT then
+			ReadyCheckFrame:SetHeight(READY_HEIGHT)
+		end
+		if yes and no then
+			yes:ClearAllPoints()
+			yes:SetPoint("BOTTOMRIGHT", frame, "BOTTOM", -READY_SPLIT, READY_FOOT)
+			no:ClearAllPoints()
+			no:SetPoint("BOTTOMLEFT", frame, "BOTTOM", READY_SPLIT, READY_FOOT)
+		end
+		if text then
+			text:ClearAllPoints()
+			text:SetPoint("BOTTOM", frame, "BOTTOM", 0, READY_FOOT + (yes and yes:GetHeight() or 24) + READY_LINE)
+			text:SetWidth(frame:GetWidth() - 2 * READY_SIDE)
+			text:SetJustifyH("CENTER")
+		end
+	end
+	seat()
 	-- The text is set again each time the prompt opens.
 	frame:HookScript("OnShow", function()
 		xpcall(function()
 			if text then text:SetTextColor(Stoa:Color("text")) end
 			dressButtonsIn(frame, 3)
+			seat()
 		end, Stoa.catch)
 	end)
 end

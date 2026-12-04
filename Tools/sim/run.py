@@ -69,10 +69,20 @@ if os.environ.get("SIM_EXTRA"):  # a scratch Lua file run after the toc, to try 
 for f in files:
     loader(open(os.path.join(ROOT, f), encoding="utf-8").read(), f, ns)
 
-# STOA_SIM_SETUP=slim, minimal, matte, matteslim, slate, slatecompact, slateline, slatenumbers, slaterail, leatherline, leathernumbers, matteline, slateslim, matteminimal or pages (the level 60 slot pages) starts the run on that console setting (as a
+# STOA_SIM_SETUP=slim, minimal, classic, classictimber, classicbasalt, forge, forgeriveted, matte, matteslim, slate, slatecompact, slateline, slatenumbers, slaterail, leatherline, leathernumbers, matteline, slateslim, matteminimal or pages (the level 60 slot pages) starts the run on that console setting (as a
 # saved account would), so those builds are exercised too.
 if os.environ.get("STOA_SIM_SETUP") == "slim":
     lua.execute("StoaDB = { modules = { Grimoire = { slim = true } } }")
+elif os.environ.get("STOA_SIM_SETUP") == "classic":
+    lua.execute("StoaDB = { material = 'classic' }")
+elif os.environ.get("STOA_SIM_SETUP") == "classictimber":
+    lua.execute("StoaDB = { material = 'classic', classicWall = 'timber', ornament = 'painted' }")
+elif os.environ.get("STOA_SIM_SETUP") == "classicbasalt":
+    lua.execute("StoaDB = { material = 'classic', classicWall = 'basalt' }")
+elif os.environ.get("STOA_SIM_SETUP") == "forge":
+    lua.execute("StoaDB = { material = 'forge' }")
+elif os.environ.get("STOA_SIM_SETUP") == "forgeriveted":
+    lua.execute("StoaDB = { material = 'forge', forgeLook = 'riveted' }")
 elif os.environ.get("STOA_SIM_SETUP") == "matte":
     lua.execute("StoaDB = { theme = 'Matte', material = 'matte', grain = 'satin', modules = { Halo = { arcStyle = 'visor' } } }")
 elif os.environ.get("STOA_SIM_SETUP") == "slate":
@@ -266,6 +276,28 @@ if DoesItDie and Stoa.modules.Lethal then
 	end, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
 	UnitExists = realExists
 	if not ok then SIM_ERRORS[#SIM_ERRORS + 1] = "DoesItDie: " .. e end
+end
+-- Shadow Word: Death: the reach line on the plaque, worked out from the rank table.
+if Stoa.modules.Death and Stoa.modules.Death.driver and select(2, UnitClass("player")) == "PRIEST" then
+	local real = { UnitExists, UnitCanAttack, IsPlayerSpell }
+	UnitExists = function(u) return u == "player" or u == "target" end
+	UnitCanAttack = function() return true end
+	IsPlayerSpell = function(id) return id == 1309595 end
+	local shadow, death = Stoa.modules.Shadow, Stoa.modules.Death
+	local active = shadow.Active
+	shadow.Active = function() return true end
+	local ok, e = xpcall(function()
+		death:Refresh()
+		local hit = death:SafeHit()
+		if not (hit and hit > 200 and hit < 1000) then SIM_ERRORS[#SIM_ERRORS + 1] = "Death: odd safe hit " .. tostring(hit) end
+		if Stoa.modules.Halo and Stoa.modules.Halo.target and not (death.plaque and death.plaque.clip:IsShown()) then SIM_ERRORS[#SIM_ERRORS + 1] = "Death: plaque line not shown" end
+		IsPlayerSpell = function() return false end
+		death:Refresh()
+		if death.plaque and death.plaque.clip:IsShown() then SIM_ERRORS[#SIM_ERRORS + 1] = "Death: line shown without the spell" end
+	end, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
+	shadow.Active = active
+	UnitExists, UnitCanAttack, IsPlayerSpell = real[1], real[2], real[3]
+	if not ok then SIM_ERRORS[#SIM_ERRORS + 1] = "Death: " .. e end
 end
 -- Game settings: Stoa's change is noted and put back; the player's own change stays.
 do
@@ -517,8 +549,8 @@ do
 		Stoa.daylight = nil
 		console.previewHour = 1
 		console:UpdateDaylight()
-		-- Only Leather has gold for the sky to light.
-		local leather = (Stoa.db.material or "leather") == "leather"
+		-- Only Leather and Classic have trim for the sky to light.
+		local leather = (Stoa.db.material or "leather") == "leather" or Stoa.db.material == "classic" or Stoa.db.material == "forge"
 		if leather and not (Stoa.daylight and Stoa.daylight.mix > 0.3) then SIM_ERRORS[#SIM_ERRORS + 1] = "Daylight: preview hour not shown" end
 		if not leather and Stoa.daylight then SIM_ERRORS[#SIM_ERRORS + 1] = "Daylight: lit outside Leather" end
 		console.previewHour = nil
@@ -771,6 +803,10 @@ do
 					StoaSettingsMenu.rows[1]:GetScript("OnClick")(StoaSettingsMenu.rows[1])
 					assert(c:Slots()[1] == "ready", "list sets the slot")
 				end
+				-- Slot 4 stands left of the rest and takes any page.
+				c:SetSlot(4, "week")
+				assert(c:Slots()[4] == "week", "slot 4 holds a page")
+				c:FitPages()
 				for n, kind in ipairs(was) do c:SetSlot(n, kind) end
 				for n, kind in ipairs(was) do assert(c:Slots()[n] == kind, "slots put back") end
 			elseif entry.kind == "words" then
@@ -803,7 +839,11 @@ do
 		assert(not Stoa.db.settingsMore.combat, "More shut")
 		for _, page in ipairs(O.PAGES) do
 			if page[1] ~= "changed" and page[1] ~= "parts" then
-				local everyday = O.onPage(page[1])
+				-- As a player sees them: a Style's own settings show only under it.
+				local everyday = {}
+				for _, entry in ipairs((O.onPage(page[1]))) do
+					if O.shown(entry) then everyday[#everyday + 1] = entry end
+				end
 				assert(#everyday >= 3 and #everyday <= 9, page[1] .. " everyday settings: " .. #everyday)
 			end
 		end
@@ -1459,6 +1499,14 @@ do
 	elseif console and console.dividers and console.PlaceDividers then
 		local ok, e = xpcall(function()
 			console:PlaceDividers(3440, 400, 400)
+			if console.bays then
+				-- Classic: bays with piers of wall between, no lines.
+				assert(not console.dividers[3]:IsShown(), "Classic drew a line over a pier")
+				local shown = 0
+				for _, bay in ipairs(console.bays) do if bay:IsShown() then shown = shown + 1 end end
+				assert(shown >= 2, "Classic: only " .. shown .. " console bays")
+				return
+			end
 			assert(console.dividers[3]:IsShown(), "no line between the bars and the pages")
 			assert(console.dividers[2]:IsShown(), "no line before the bars")
 			console:PlaceDividers(3440, 1700, 1700)
@@ -1549,7 +1597,8 @@ do
 			assert(console.riding, "mounting didn't start riding")
 			assert(console.ride and console.ride:IsShown(), "the travel line is hidden")
 			assert(console.ride.speed:GetText() == "200", "speed reads " .. tostring(console.ride.speed:GetText()))
-			assert(console.ride.far:GetText() == "400 yd", "distance reads " .. tostring(console.ride.far:GetText()))
+			local far = tostring(console.ride.far:GetText())
+			assert(far:find("^400 yd") and far:find("0:29", 1, true), "distance reads " .. far)
 			assert(bar:GetAlpha() == 0, "the bars stayed up")
 			local halo = Stoa.modules.Halo
 			if halo and halo.target and not IsInGroup() then
@@ -1573,6 +1622,105 @@ do
 			console:SetOpen(true, true)
 		end, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
 		if not ok then SIM_ERRORS[#SIM_ERRORS + 1] = "Riding: " .. e end
+	end
+end
+-- The rider: the mount key's pick (favourites, swimmers, never twice
+-- running, Shift's everyday mount), getting off, the wheel's choice by
+-- cursor angle, the summoning sweep, and saving for riding.
+do
+	local rider = Stoa.Rider
+	if rider and rider.enabled then
+		local ok, e = xpcall(function()
+			local real = { C_MountJournal, IsMounted, IsSwimming, IsFlyableArea, GetCursorPosition, GetMoney, UnitLevel, IsPlayerSpell, C_SkillInfo }
+			local summoned, dismissed
+			local mounts = {
+				[1] = { "Brown Horse", 101, 1, false, true, 0, true, false, nil, false, true, 1, kind = 230 },
+				[2] = { "Pinto", 102, 2, false, true, 0, true, false, nil, false, true, 2, kind = 230 },
+				[3] = { "Riding Turtle", 103, 3, false, true, 0, true, false, nil, false, true, 3, kind = 231 },
+				[4] = { "Black Stallion", 104, 4, false, true, 0, false, false, nil, false, true, 4, kind = 230 },
+				[5] = { "Not Owned", 105, 5, false, false, 0, false, false, nil, false, false, 5, kind = 230 },
+			}
+			C_MountJournal = {
+				GetMountIDs = function() return { 1, 2, 3, 4, 5 } end,
+				GetMountInfoByID = function(id) return unpack(mounts[id], 1, 12) end,
+				GetMountInfoExtraByID = function(id) return 0, "", "", false, mounts[id].kind end,
+				GetMountFromSpell = function(spell) return spell - 100 end,
+				SummonByID = function(id) summoned = id end,
+				Dismiss = function() dismissed = true end,
+			}
+			IsMounted = function() return false end
+			IsSwimming = function() return false end
+			IsFlyableArea = function() return false end
+			local list = rider:Mounts()
+			assert(#list == 3, "favourites: expected 3, got " .. #list)
+			for _ = 1, 20 do
+				local m = rider:Pick(false)
+				assert(m and (m.id == 1 or m.id == 2), "on land picked " .. tostring(m and m.name))
+				assert(m.id ~= rider.last, "picked the same mount twice running")
+				rider.last = m.id
+			end
+			IsSwimming = function() return true end
+			assert(rider:Pick(false).id == 3, "in water didn't pick the turtle")
+			IsSwimming = function() return false end
+			rider.db.everyday = 4
+			assert(rider:Pick(true).id == 4, "Shift didn't pick the everyday mount")
+			rider:Tap(false)
+			assert(summoned == 1 or summoned == 2, "a tap summoned " .. tostring(summoned))
+			IsMounted = function() return true end
+			rider:Key(true)
+			assert(dismissed, "the key didn't get you off")
+			IsMounted = function() return false end
+			-- The wheel: everyday first at the top, then by name, clockwise.
+			GetCursorPosition = function() return 500, 400 end
+			rider:OpenWheel()
+			local wheel = rider.wheel
+			assert(wheel and wheel:IsShown() and wheel.count == 4, "the wheel didn't open with 4 slots")
+			assert(wheel.slots[1].mount.id == 4, "the everyday mount isn't first")
+			wheel.GetCenter = function() return 500, 400 end
+			wheel.GetEffectiveScale = function() return 1 end
+			assert(rider:WheelChoice() == "random", "the middle isn't random")
+			GetCursorPosition = function() return 500, 480 end
+			assert(rider:WheelChoice() == wheel.slots[1], "straight up isn't the first slot")
+			GetCursorPosition = function() return 500, 900 end
+			assert(rider:WheelChoice() == nil, "far off the ring didn't cancel")
+			GetCursorPosition = function() return 500, 480 end
+			rider:TrackWheel()
+			assert(wheel.hub.name:GetText() == "Black Stallion", "the hub reads " .. tostring(wheel.hub.name:GetText()))
+			summoned = nil
+			rider:ReleaseWheel()
+			assert(not wheel:IsShown() and summoned == 4, "letting go summoned " .. tostring(summoned))
+			rider.db.everyday = nil
+			-- Saving for riding.
+			IsPlayerSpell = function() return false end
+			C_SkillInfo = nil
+			UnitLevel = function() return 36 end
+			GetMoney = function() return 61 * 10000 end
+			local step, have, cost = rider:Goal()
+			assert(step and step.short == "Apprentice" and have == 610000 and cost == 1000000, "saving goal wrong")
+			assert(not rider:Job(), "a job before level 40")
+			UnitLevel = function() return 40 end
+			GetMoney = function() return 120 * 10000 end
+			assert(rider:Job() == "Apprentice Riding can be trained", "no training job: " .. tostring(rider:Job()))
+			IsPlayerSpell = function(id) return id == 33388 end
+			UnitLevel = function() return 45 end
+			assert(not rider:Goal(), "a goal between Apprentice and level 50")
+			UnitLevel = function() return 52 end
+			assert(rider:Goal().short == "Journeyman", "no Journeyman goal at 52")
+			-- The summoning sweep.
+			local console = Stoa.modules.Grimoire
+			if console and console.StartSweep and console.ringTicks then
+				local realCast = UnitCastingInfo
+				UnitCastingInfo = function() local t = GetTime() * 1000 return "Brown Horse", "", 1, t - 750, t + 750 end
+				console:StartSweep("Brown Horse")
+				assert(console.sweeping, "the sweep didn't start")
+				console.sweeper:GetScript("OnUpdate")()
+				console:EndSweep(true)
+				assert(not console.sweeping and console.sweeper:GetScript("OnUpdate") == nil, "the sweep didn't end")
+				UnitCastingInfo = realCast
+			end
+			C_MountJournal, IsMounted, IsSwimming, IsFlyableArea, GetCursorPosition, GetMoney, UnitLevel, IsPlayerSpell, C_SkillInfo = unpack(real, 1, 9)
+		end, function(e) return tostring(e) .. "\n" .. debug.traceback() end)
+		if not ok then SIM_ERRORS[#SIM_ERRORS + 1] = "Rider: " .. e end
 	end
 end
 -- Player notes: writing one from the card, reading it back by name and by

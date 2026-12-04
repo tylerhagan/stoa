@@ -42,6 +42,7 @@ Data\FlightTimes.lua
 Data\TrainerSpells.lua
 Data\EditModeLayout.lua
 Data\Dungeons.lua
+Data\BiS.lua
 
 Modules\QoL\Social.lua
 Modules\QoL\AutoInvite.lua
@@ -56,8 +57,10 @@ Modules\QoL\Whispers.lua
 Modules\QoL\Notes.lua
 Modules\QoL\Session.lua
 Modules\QoL\Companion.lua
+Modules\QoL\BiS.lua
 Modules\QoL\GearSets.lua
 Modules\QoL\Comforts.lua
+Modules\QoL\Rider.lua
 Modules\QoL\Chat.lua
 Modules\QoL\ChatLook.lua
 Modules\QoL\Uprank.lua
@@ -72,6 +75,7 @@ Modules\QoL\Trainer.lua
 Modules\QoL\Layout.lua
 
 Modules\Grimoire\Console.lua
+Modules\Grimoire\Forge.lua
 Modules\Grimoire\Pages.lua
 Modules\Grimoire\Housing.lua
 Modules\Grimoire\Riding.lua
@@ -102,6 +106,9 @@ Modules\Halo\Emergency.lua
 Modules\Halo\SelfBuffs.lua
 Modules\Halo\Procs.lua
 Modules\Halo\Lethal.lua
+Modules\Halo\Death.lua
+Modules\Halo\Soul.lua
+Modules\Halo\Cures.lua
 Modules\Halo\Pet.lua
 Modules\Halo\Forms.lua
 Modules\QoL\Logging.lua
