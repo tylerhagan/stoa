@@ -20,9 +20,6 @@ local CHAT_TAB_HEIGHT = 22
 -- its tabs stand on that border. The gap gives the top line some air;
 -- the tabs sit on their own strip, so it never moves them.
 local ART_CHAT_GAP = 24
--- Classic's chat stands this far inside its recess on every side, and
--- further on the left, where the buttons' niche stands inside it too.
-local CLASSIC_CHAT_PAD, CLASSIC_NICHE_ROOM = 14, 16
 
 -- Tab art, in texture pixels (drawn at the console art's scale): the tab's
 -- sides at X0 and 128 - X0, its top at TOP and the console's top edge at
@@ -109,13 +106,9 @@ local function placeChat()
 		bottom = Console.RIDE_HEIGHT + SLATE_RIDE_AIR + (typing and SLATE_RIDE_INPUT or 6)
 	end
 	local top = (pillsOn() and SLATE_CHAT_TOP) or (artOn() and ART_CHAT_GAP) or CHAT_TOP_PAD + CHAT_TAB_HEIGHT
-	-- Classic: the messages sit well inside their recess, clear of its
-	-- sunken edges, rather than over them.
-	local pad = (UI.classic() and not Console.riding) and CLASSIC_CHAT_PAD or 0
 	chat:ClearAllPoints()
-	local room = pad > 0 and CLASSIC_NICHE_ROOM or 0
-	chat:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", Console:PageInset() + pad + room, bottom + pad)
-	chat:SetSize(Console:ChatWidth() - 2 * pad - room, Console:OpenHeight() - bottom - top - 2 * pad)
+	chat:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", (Console:PageInset()), bottom)
+	chat:SetSize(Console:ChatWidth(), Console:OpenHeight() - bottom - top)
 	-- The ink panel is the background, so the chat window's own goes.
 	if FCF_SetWindowAlpha then FCF_SetWindowAlpha(chat, 0) end
 	-- Blizzard fades that background (a flat black block) back in under
@@ -221,51 +214,6 @@ end
 -- round it; the rest sit behind the edge, dimmer, with the border across
 -- their foot. Its words read in the accent and the rest in muted bone.
 local TAB_GAP = 2
--- Classic: each tab is a merlon of the parapet, a stone block with a
--- capstone and its name cut in; the open one stands proud and lit.
-local MERLON_H, MERLON_OPEN, MERLON_CAP, MERLON_PAD, MERLON_GAP, MERLON_SINK = 22, 28, 4, 15, 10, 2
-local function merlonsOn()
-	return UI.classic() and Console:Art() and not Console.db.slim
-end
-
--- Basalt: the tabs are segments of a nav bar along the top line (straight:
--- SKEW 0, kept so a slant can come back)
--- (ClassicBasaltTab, TAB_W x TAB_H texels, SKEW aslant at each end, drawn
--- H tall), laid so their slants interlock with GAP between; the open one is
--- lit from its foot in the accent, its word bright.
-local NAV = { TAB_W = 128, TAB_H = 32, SKEW = 0, CAP = 8, H = 22, PAD = 12, GAP = 4, SINK = -2, ICON = 16, SEG_W = 34, GOLD = { 0.86, 0.68, 0.3 } }
-local function navOn()
-	return merlonsOn() and (UI.basalt() or UI.forge())
-end
-
--- A slanted segment in three pieces (left end, stretched middle, right
--- end), so the ends keep their slant at any width.
-local function slanted(owner, file, layer)
-	local s = NAV.H / NAV.TAB_H
-	local edge = NAV.CAP / NAV.TAB_W
-	local parts = {}
-	for i = 1, 3 do
-		local tex = owner:CreateTexture(nil, layer)
-		tex:SetTexture(UI.MEDIA .. "Textures\\" .. file)
-		tex:SetHeight(NAV.H)
-		parts[i] = tex
-	end
-	local left, middle, right = parts[1], parts[2], parts[3]
-	left:SetWidth(NAV.CAP * s)
-	right:SetWidth(NAV.CAP * s)
-	left:SetTexCoord(0, edge, 0, 1)
-	middle:SetTexCoord(0.5, 0.5 + 1 / NAV.TAB_W, 0, 1)
-	right:SetTexCoord(1 - edge, 1, 0, 1)
-	left:SetPoint("BOTTOMLEFT", owner, "BOTTOMLEFT", 0, -NAV.SINK)
-	right:SetPoint("BOTTOMRIGHT", owner, "BOTTOMRIGHT", 0, -NAV.SINK)
-	middle:SetPoint("TOPLEFT", left, "TOPRIGHT")
-	middle:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
-	return parts
-end
-
-local function tintAll(parts, r, g, b, a)
-	for _, tex in ipairs(parts) do tex:SetVertexColor(r, g, b, a) end
-end
 
 local strip, tabs = nil, {}
 
@@ -282,10 +230,7 @@ local function capped(tab, sublevel, gold)
 	for i = 1, 3 do
 		local tex = tab:CreateTexture(nil, "BACKGROUND", nil, sublevel)
 		tex:SetHeight(size * s)
-		if gold and UI.classic() then
-			-- Classic's trim is painted, not the theme's: the tabs join it.
-			tex:SetVertexColor(UI.classicTrim())
-		elseif gold then
+		if gold then
 			UI.tint(tex, "accent")
 			tex:SetVertexColor(Stoa:Color("accent"))
 		end
@@ -341,74 +286,8 @@ local function paintPill(tab)
 	end
 end
 
-local function paintMerlon(tab)
-	if tab.selected and tab.chatFrame then unread[tab.chatFrame] = nil end
-	local waiting = not tab.selected and tab.chatFrame and unread[tab.chatFrame]
-	local hover = tab:IsMouseOver()
-	local high = tab.selected and MERLON_OPEN or MERLON_H
-	tab.block:SetHeight(high)
-	local width = tab:GetWidth()
-	if type(width) == "number" and width > 0 then
-		tab.block:SetTexCoord(0, width / tab.tileW, 0, high / 256)
-	end
-	local light = tab.selected and 1.25 or (hover and 1.05 or 0.9)
-	tab.block:SetVertexColor(light, light, light)
-	local c = tab.selected and 0.36 or (hover and 0.3 or 0.27)
-	tab.cap:SetColorTexture(c, c * 0.98, c * 0.94, 1)
-	if tab.selected then
-		tab.label:SetTextColor(0.91, 0.84, 0.67)
-	elseif waiting or hover then
-		tab.label:SetTextColor(Stoa:Color("text"))
-	else
-		tab.label:SetTextColor(0.55, 0.53, 0.49)
-	end
-	tab:SetFrameLevel(strip:GetFrameLevel() + (tab.selected and 3 or 1))
-	if tab.dot then
-		tab.dot:SetVertexColor(Stoa:Color("accent"))
-		if waiting then
-			if not tab.dot:IsShown() then
-				tab.dot:Show()
-				tab.pulse:Play()
-			end
-		else
-			tab.pulse:Stop()
-			tab.dot:Hide()
-		end
-	end
-end
-
-local function paintSlant(tab)
-	if tab.selected and tab.chatFrame then unread[tab.chatFrame] = nil end
-	local waiting = not tab.selected and tab.chatFrame and unread[tab.chatFrame]
-	local hover = tab:IsMouseOver()
-	local gold = NAV.GOLD
-	tintAll(tab.glow, gold[1], gold[2], gold[3], tab.selected and 0.95 or (hover and 0.35 or 0))
-	if tab.selected then
-		tab.label:SetTextColor(0.93, 0.95, 0.98)
-	elseif waiting or hover then
-		tab.label:SetTextColor(Stoa:Color("text"))
-	else
-		tab.label:SetTextColor(0.51, 0.55, 0.6)
-	end
-	tab:SetFrameLevel(strip:GetFrameLevel() + (tab.selected and 3 or 1))
-	if tab.dot then
-		tab.dot:SetVertexColor(Stoa:Color("accent"))
-		if waiting then
-			if not tab.dot:IsShown() then
-				tab.dot:Show()
-				tab.pulse:Play()
-			end
-		else
-			tab.pulse:Stop()
-			tab.dot:Hide()
-		end
-	end
-end
-
 local function paintTab(tab)
 	if tab.pill then return paintPill(tab) end
-	if tab.slant then return paintSlant(tab) end
-	if tab.merlon then return paintMerlon(tab) end
 	-- Matte: a key under a click goes down like the selected one.
 	local kind = (tab.selected or tab.down) and "Open" or "Closed"
 	if tab.kind ~= kind then
@@ -445,46 +324,6 @@ local function makeTab()
 		tab:SetHeight(PILL_H)
 		tab.fill = UI.pillFill(tab, 0)
 		tab.edge = UI.pillEdge(tab, 0)
-	elseif navOn() then
-		tab.slant = true
-		tab:SetHeight(NAV.H)
-		tab.base = slanted(tab, "ClassicBasaltTab", "BACKGROUND")
-		tab.glow = slanted(tab, "ClassicBasaltTabLit", "BORDER")
-	elseif merlonsOn() then
-		tab.merlon = true
-		tab:SetHeight(MERLON_OPEN + MERLON_CAP)
-		local stone = UI.classicWall() == "stone"
-		tab.tileW = stone and 256 or 1024
-		local block = tab:CreateTexture(nil, "BACKGROUND")
-		block:SetTexture(UI.MEDIA .. "Textures\\" .. (stone and "ClassicStone" or "ClassicTimber"), "REPEAT", "REPEAT")
-		block:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", 0, -MERLON_SINK)
-		block:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", 0, -MERLON_SINK)
-		tab.block = block
-		local cap = tab:CreateTexture(nil, "BORDER")
-		cap:SetPoint("BOTTOMLEFT", block, "TOPLEFT", -2, 0)
-		cap:SetPoint("BOTTOMRIGHT", block, "TOPRIGHT", 2, 0)
-		cap:SetHeight(MERLON_CAP)
-		tab.cap = cap
-		local lit = tab:CreateTexture(nil, "ARTWORK")
-		lit:SetColorTexture(0.55, 0.53, 0.49, 1)
-		lit:SetPoint("TOPLEFT", cap, "TOPLEFT")
-		lit:SetPoint("TOPRIGHT", cap, "TOPRIGHT")
-		lit:SetHeight(1)
-		local under = tab:CreateTexture(nil, "ARTWORK")
-		under:SetColorTexture(0, 0, 0, 0.7)
-		under:SetPoint("TOPLEFT", block, "TOPLEFT")
-		under:SetPoint("TOPRIGHT", block, "TOPRIGHT")
-		under:SetHeight(1)
-		local side = tab:CreateTexture(nil, "ARTWORK")
-		side:SetColorTexture(0, 0, 0, 0.75)
-		side:SetPoint("TOPRIGHT", block, "TOPRIGHT")
-		side:SetPoint("BOTTOMRIGHT", block, "BOTTOMRIGHT")
-		side:SetWidth(2)
-		local edge = tab:CreateTexture(nil, "ARTWORK")
-		edge:SetColorTexture(0.7, 0.67, 0.62, 0.35)
-		edge:SetPoint("TOPLEFT", block, "TOPLEFT")
-		edge:SetPoint("BOTTOMLEFT", block, "BOTTOMLEFT")
-		edge:SetWidth(1)
 	else
 		tab:SetHeight(tabRise())
 		tab.base = capped(tab, 1)
@@ -494,17 +333,6 @@ local function makeTab()
 	Stoa:SetFont(label, "sans", pill and Stoa.typeSize.caption or Stoa.typeSize.body)
 	label:SetShadowOffset(0, 0)
 	label:SetPoint("CENTER", 0, pill and 0 or -3)
-	if tab.merlon then
-		-- Cut letters: the shadow on each stroke's upper edge.
-		label:ClearAllPoints()
-		label:SetPoint("CENTER", tab.block, "CENTER", 0, 0)
-		label:SetShadowColor(0, 0, 0, 0.95)
-		label:SetShadowOffset(-1, 1)
-	end
-	if tab.slant then
-		Stoa:SetFont(label, "sans", Stoa.typeSize.caption)
-		label:SetPoint("CENTER", 0, -NAV.SINK)
-	end
 	tab.label = label
 	local dot = UI.glyph(tab, "Dot", 10, "accent")
 	dot:SetPoint("LEFT", label, "RIGHT", 4, 0)
@@ -574,14 +402,11 @@ local function refreshTabs()
 		tab.label:Show()
 		local width = tab.label:GetStringWidth()
 		if type(width) ~= "number" then width = 40 end
-		local pad = tab.pill and PILL_PAD or tab.slant and NAV.PAD + NAV.SKEW * NAV.H / NAV.TAB_H or tab.merlon and MERLON_PAD or TAB_TEXT_PAD
-		tab:SetWidth(width + pad * 2)
+		tab:SetWidth(width + (tab.pill and PILL_PAD or TAB_TEXT_PAD) * 2)
 		tab:ClearAllPoints()
 		tab:SetPoint("BOTTOMLEFT", strip, "BOTTOMLEFT", x, 0)
 		-- The matte keys stand in one bank, side against side.
-		-- Basalt's segments share their slants, so each starts a slant back.
-		local gap = tab.slant and NAV.GAP - NAV.SKEW * NAV.H / NAV.TAB_H or tab.pill and PILL_GAP or tab.merlon and MERLON_GAP or TAB_GAP
-		x = x + tab:GetWidth() + (Console:Matte() and 0 or gap)
+		x = x + tab:GetWidth() + (Console:Matte() and 0 or tab.pill and PILL_GAP or TAB_GAP)
 		tab.selected = chatFrame == selected
 		paintTab(tab)
 		tab:Show()
@@ -936,8 +761,6 @@ end
 -- windows up from the screen's bottom-right corner; the ones it pins to the
 -- screen are lifted clear of the console, and the rest follow them.
 local BAG_LIFT_GAP = 16
--- Classic's Menu and Bags banners (menuWord, below).
-local BANNER_W, BANNER_H, BANNER_SINK, BANNER_FIGHT = 76, 38, 1, 0.6
 
 local function liftBags()
 	local floor = Console:OpenHeight() + BAG_LIFT_GAP
@@ -947,8 +770,6 @@ local function liftBags()
 	if Console.db.houseMenu and row and row:IsShown() then
 		local height = Stoa:PlainNumber(row:GetHeight())
 		if height then floor = floor + MENU_LIFT + height * MENU_SCALE end
-		-- Classic: clear of the banners standing there, too.
-		if merlonsOn() then floor = math.max(floor, Console:OpenHeight() + BANNER_H + BAG_LIFT_GAP) end
 	end
 	local frames = { ContainerFrameCombinedBags }
 	for i = 1, 13 do frames[#frames + 1] = _G["ContainerFrame" .. i] end
@@ -971,9 +792,6 @@ end
 -- clicking the backpack; MENU takes no clicks, so the button under it has them.
 -- Slate: each word is a small chip of its own (the panel colour, rounded),
 -- so it doesn't float loose over the world above the cards.
--- Classic: each word is a banner instead, a cloth on a rod between two
--- short iron posts standing on the rampart, its emblem (a book, a satchel)
--- painted in; it rests fully seen, as the merlon tabs do.
 local CHIP_PAD, CHIP_H = 9, 18
 local function menuWord(row, label, target)
 	-- BAGS clicks the game's own backpack through a secure button: opening
@@ -993,27 +811,7 @@ local function menuWord(row, label, target)
 	word = word or CreateFrame("Button", nil, UIParent)
 	local text = UI.caption(word, label)
 	word.text = text
-	if navOn() then
-		-- Basalt: a slanted segment of the nav bar with its glyph.
-		slanted(word, "ClassicBasaltTab", "BACKGROUND")
-		local icon = word:CreateTexture(nil, "ARTWORK")
-		icon:SetTexture(UI.MEDIA .. "Textures\\ClassicGlyph" .. label)
-		icon:SetSize(NAV.ICON, NAV.ICON)
-		icon:SetPoint("CENTER", 0, -NAV.SINK)
-		icon:SetVertexColor(0.73, 0.76, 0.82)
-		text:Hide()
-		word.banner = icon
-		word:SetSize(NAV.SEG_W, NAV.H)
-		word:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, -MENU_LIFT)
-	elseif merlonsOn() then
-		local art = word:CreateTexture(nil, "ARTWORK")
-		art:SetTexture(UI.MEDIA .. "Textures\\ClassicBanner" .. label)
-		art:SetAllPoints()
-		text:Hide()
-		word.banner = art
-		word:SetSize(BANNER_W, BANNER_H)
-		word:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, -MENU_LIFT - BANNER_SINK)
-	elseif Console:Slate() then
+	if Console:Slate() then
 		text:SetPoint("CENTER")
 		local fill = UI.pillFill(word, 0)
 		UI.tint(fill, "panel", 0.94)
@@ -1023,9 +821,7 @@ local function menuWord(row, label, target)
 		text:SetPoint("RIGHT")
 		word:SetSize(math.max(text:GetStringWidth() or 0, 24) + 4, MENU_WORD_ROOM - 4)
 	end
-	if word.banner then
-		-- (Placed with its art above.)
-	elseif Console:Slate() and not Console.db.slim then
+	if Console:Slate() and not Console.db.slim then
 		-- Standing just over the cards' top edge, level with the chat's
 		-- tab chips, rather than floating at the row's middle.
 		word:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, (Console.SLATE_TOP or 0) + PILL_LIFT - MENU_LIFT)
@@ -1058,9 +854,8 @@ local function watchMenu()
 				row:SetAlpha(over and 1 or 0)
 				word.text:SetTextColor(Stoa:Color(over and "accent" or "muted"))
 				-- (A Slate chip keeps its panel solid; its word is muted.)
-				local rest = (Console:Slate() or word.banner) and 1 or MENU_WORD_REST
-				local inFight = word.banner and BANNER_FIGHT or MENU_WORD_FIGHT
-				word:SetAlpha(over and 0 or (fight and inFight or rest))
+				local rest = Console:Slate() and 1 or MENU_WORD_REST
+				word:SetAlpha(over and 0 or (fight and MENU_WORD_FIGHT or rest))
 			end
 		end
 	end

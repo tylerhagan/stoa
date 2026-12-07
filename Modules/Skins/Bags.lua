@@ -669,7 +669,12 @@ function Bags:DockReagents()
 			if combined and combined:IsShown() then seatCombined(combined, 0) end
 			return
 		end
-		if not frame then return end
+		-- The reagent bag isn't open (the backpack alone was opened): the
+		-- bag still takes its own height, sections and all.
+		if not frame then
+			seatCombined(combined, 0)
+			return
+		end
 		local buttons = items(frame)
 		table.sort(buttons, function(a, b) return (a:GetID() or 0) < (b:GetID() or 0) end)
 		local first = buttons[1]

@@ -887,20 +887,10 @@ function Tally:Build(console)
 	self.page = page
 
 	local heading = UI.caption(page, "At a glance")
+	heading:SetPoint("TOPLEFT")
 	local rule = UI.line(page)
-	-- Classic: the heading (and where you are) centred over the window.
-	if UI.classic() then
-		heading:SetPoint("TOP", page, "TOP")
-		rule:SetPoint("TOP", heading, "BOTTOM", 0, -6)
-		local function span() rule:SetWidth(page:GetWidth()) end
-		span()
-		page:HookScript("OnSizeChanged", span)
-		self.centred = true
-	else
-		heading:SetPoint("TOPLEFT")
-		rule:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
-		rule:SetPoint("RIGHT", page, "RIGHT")
-	end
+	rule:SetPoint("TOPLEFT", heading, "BOTTOMLEFT", 0, -6)
+	rule:SetPoint("RIGHT", page, "RIGHT")
 	if UI.slate() then rule:SetAlpha(0) end
 	-- Where you are, quietly, after the heading.
 	local where = UI.text(page, "sans", Stoa.typeSize.caption, "muted", "LEFT")
@@ -938,15 +928,6 @@ function Tally:Refresh()
 	local keys = self:Chosen()
 	if self.where then
 		self.where:SetText(self.db.follow and (SITUATION_WORDS[self:Situation()] or ""):lower() or "")
-		if self.centred then
-			local text = self.where:GetText()
-			local room = (text and text ~= "") and (self.where:GetStringWidth() or 0) + 8 or 0
-			self.heading:ClearAllPoints()
-			self.heading:SetPoint("TOP", self.page, "TOP", -room / 2, 0)
-			-- The rule (and the rows under it) stay on the page's middle.
-			self.rule:ClearAllPoints()
-			self.rule:SetPoint("TOP", self.heading, "BOTTOM", room / 2, -6)
-		end
 	end
 	for i, row in ipairs(self.rows) do
 		local key = i <= shown and keys[i]

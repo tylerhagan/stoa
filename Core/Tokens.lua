@@ -331,9 +331,6 @@ Stoa.fonts = {
 	-- Tenor Sans at any size, for a monogram (the letter on a coin).
 	mark = { DISPLAY, { MEDIA .. "CormorantGaramond-SemiBold.ttf", CORMORANT_SCALE }, { "Fonts\\FRIZQT__.TTF", 1 } },
 	sans = { { MEDIA .. "Inter-SemiBold.ttf", 1 }, { STANDARD_TEXT_FONT, 1 } },
-	-- The Classic style's headings: the game's own lettering, already in
-	-- the client. Friz runs a little larger than Tenor Sans at a size.
-	classic = { { "Fonts\\FRIZQT__.TTF", 0.94 }, DISPLAY },
 }
 
 -- SetFont raises an error for a missing file, so each candidate is tried in a
@@ -353,8 +350,6 @@ function Stoa:SetFont(fontString, kind, size, flags)
 	end
 	-- Slate sets every word in Inter, headings too.
 	if (kind == "serif" or kind == "italic" or kind == "mark") and self.db and self.db.material == "slate" then kind = "sans" end
-	-- Classic letters its headings in the game's own font.
-	if (kind == "serif" or kind == "italic" or kind == "mark") and self.db and (self.db.material == "classic" or self.db.material == "forge") then kind = "classic" end
 	for _, candidate in ipairs(self.fonts[kind] or self.fonts.sans) do
 		local path, scale = candidate[1], candidate[2]
 		local ok, loaded = pcall(fontString.SetFont, fontString, path, size * scale, flags or "")
