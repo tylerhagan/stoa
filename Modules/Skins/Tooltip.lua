@@ -1055,7 +1055,24 @@ local function edge(tip)
 		note(self, "OnShow")
 		xpcall(settle, Stoa.catch, self)
 	end)
-	tip:HookScript("OnUpdate", function(self) xpcall(keepHeader, Stoa.catch, self) end)
+	-- The game lays the lines out again when the card's size is worked out
+	-- (after lines arrive once it is shown: an item still loading, the
+	-- Equipped cards rebuilt several times a second). Put right there, the
+	-- card is never drawn the game's way first; the frame check is a backstop.
+	tip:HookScript("OnSizeChanged", function(self)
+		if self.stoaSizing then return end
+		self.stoaSizing = true
+		xpcall(keepHeader, Stoa.catch, self)
+		self.stoaSizing = nil
+	end)
+	tip:HookScript("OnUpdate", function(self)
+		xpcall(keepHeader, Stoa.catch, self)
+		-- The Equipped cards are rebuilt from this card's own update, after
+		-- theirs has run this frame: check them again here.
+		for _, shop in ipairs(self.shoppingTooltips or {}) do
+			if shop.stoaEdge and shop:IsShown() then xpcall(keepHeader, Stoa.catch, shop) end
+		end
+	end)
 	tip:HookScript("OnTooltipCleared", function(self)
 		note(self, "cleared")
 		clear(self)
