@@ -2415,20 +2415,34 @@ end
 -- Right-click and dropdown menus (on a player, a bag item, the minimap,
 -- a filter): the game's grey stone ground becomes STOA's panel with a
 -- fine edge. A menu frame is borrowed from a pool and wiped when it
--- closes, so the look is put on each time one is built, with textures
--- the menu itself hands out; nothing of STOA's stays on it.
+-- closes, so the look is put on each time one is built, on a card of
+-- STOA's own riding the menu.
 local MENU_OUT_X, MENU_OUT_Y = 8, 2
+local menuBacks = setmetatable({}, { __mode = "k" })
 local function dressMenu(menu)
-	if type(menu) ~= "table" or forbidden(menu) or type(menu.AttachTexture) ~= "function" or not menu.GetRegions then return end
+	if type(menu) ~= "table" or forbidden(menu) or not menu.GetRegions then return end
 	for _, region in ipairs({ menu:GetRegions() }) do
 		if region.IsObjectType and region:IsObjectType("Texture") then region:SetAlpha(0) end
 	end
-	local fill, edge = menu:AttachTexture(), menu:AttachTexture()
-	if not (fill and edge) then return end
-	for _, tex in ipairs({ fill, edge }) do
-		tex:SetPoint("TOPLEFT", -MENU_OUT_X, MENU_OUT_Y)
-		tex:SetPoint("BOTTOMRIGHT", MENU_OUT_X, -MENU_OUT_Y)
+	-- On a frame of STOA's own, never from the menu's AttachTexture: that
+	-- takes from the game's shared texture pool, and a pool counted from
+	-- STOA's code taints every pick made from a menu after it (the group
+	-- finder's search was blocked).
+	local back = menuBacks[menu]
+	if not back then
+		local ok, made = pcall(CreateFrame, "Frame", nil, menu)
+		if not (ok and made) then return end
+		back = made
+		back:EnableMouse(false)
+		back:SetPoint("TOPLEFT", -MENU_OUT_X, MENU_OUT_Y)
+		back:SetPoint("BOTTOMRIGHT", MENU_OUT_X, -MENU_OUT_Y)
+		back.fill, back.edge = back:CreateTexture(), back:CreateTexture()
+		for _, tex in ipairs({ back.fill, back.edge }) do tex:SetAllPoints() end
+		menuBacks[menu] = back
 	end
+	pcall(back.SetFrameLevel, back, menu:GetFrameLevel())
+	back:Show()
+	local fill, edge = back.fill, back.edge
 	fill:SetDrawLayer("BACKGROUND", 0)
 	edge:SetDrawLayer("BORDER", 0)
 	local r, g, b = Stoa:Color("panel")
