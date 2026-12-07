@@ -94,28 +94,35 @@ function Mail:BagCount()
 	return n
 end
 
+-- STOA's own list, not the game's menus: a menu STOA opens leaves its
+-- pooled lines tainted, and a pick from them later (the group finder's
+-- search) is blocked.
+local toList
 function Mail:ToMenu(owner)
-	if not (MenuUtil and MenuUtil.CreateContextMenu) then return end
+	local window = Stoa.SettingsWindow
+	if not (window and window.OpenMenu) then return end
 	local box = SendMailNameEditBox
-	local function pick(name)
-		return function()
-			box:SetText(name)
-			box:SetCursorPosition(#name)
-			if SendMailSubjectEditBox then SendMailSubjectEditBox:SetFocus() end
-		end
+	local options = {}
+	for _, entry in ipairs(Stoa.Alts and Stoa.Alts.names(true) or {}) do options[#options + 1] = { entry.name, entry.name } end
+	for _, name in ipairs(recent()) do
+		local seen
+		for _, option in ipairs(options) do if option[1] == name then seen = true end end
+		if not seen then options[#options + 1] = { name, ("%s  |cff7f858cmailed lately|r"):format(name) } end
 	end
-	MenuUtil.CreateContextMenu(owner, function(_, root)
-		local mine = Stoa.Alts and Stoa.Alts.names(true) or {}
-		root:CreateTitle("Your characters")
-		if #mine == 0 then root:CreateTitle("(each shows once you've played it)") end
-		for _, entry in ipairs(mine) do root:CreateButton(entry.name, pick(entry.name)) end
-		local list = recent()
-		if #list > 0 then
-			root:CreateDivider()
-			root:CreateTitle("Mailed lately")
-			for _, name in ipairs(list) do root:CreateButton(name, pick(name)) end
-		end
-	end)
+	if #options == 0 then
+		Stoa:Print("Your characters show here once you've played each.")
+		return
+	end
+	toList = toList or {}
+	toList.options = options
+	toList.get = function() return box and box:GetText() or nil end
+	toList.set = function(name)
+		if not box then return end
+		box:SetText(name)
+		box:SetCursorPosition(#name)
+		if SendMailSubjectEditBox then SendMailSubjectEditBox:SetFocus() end
+	end
+	window.OpenMenu(owner, toList)
 end
 
 -- Blizzard's inbox puts Open All and the Prev / Next page buttons on one

@@ -33,7 +33,8 @@ local Tally = Stoa:NewModule("Tally", {
 local MAX_ROWS = 8
 local ROWS_PER_COLUMN = 4
 local COLUMN_WIDTH = 170
-local COLUMN_GAP = 36
+-- The gutter between the two columns: a value ends, the next label starts.
+local COLUMN_GAP = 22
 local ROW_GAP = 20
 -- Slate's card is taller than the well: the four rows keep close to each
 -- other and stand as one block midway between the heading and the card's
@@ -105,10 +106,11 @@ end
 local OPEN = {
 	character = { "Character sheet", function() return run("ToggleCharacter", "PaperDollFrame") end },
 	reputation = { "Reputation", function() return run("ToggleCharacter", "ReputationFrame") end },
-	bags = { "Bags", function() return run("ToggleAllBags") end },
+	-- (The bags open by the secure cover over the line, never from here; see SHEET.)
+	bags = { "Bags", function() return false end },
 	money = { "Currencies", function()
 		if _G.TokenFrame and run("ToggleCharacter", "TokenFrame") then return true end
-		return run("ToggleAllBags")
+		return false
 	end },
 	professions = { "Professions", function()
 		-- Forever has no professions book: its toggle opens ProfessionsFrame.
@@ -415,7 +417,14 @@ local ENTRIES = {
 			end
 		end
 	end, open = "bags" },
-	gold = { label = "Gold", group = "Kit", value = money, detail = function(add)
+	gold = { label = "Gold", group = "Kit", value = money, figure = function()
+		-- Saving for riding (QoL/Rider.lua): how close you are, as a bar.
+		local rider = Stoa.Rider
+		if not (rider and rider.Goal) then return end
+		local step, have, cost = rider:Goal()
+		if step then return "bar", math.min(1, have / cost), "accent" end
+	end, detail = function(add)
+		if Stoa.Rider and Stoa.Rider.Detail then Stoa.Rider:Detail(add) end
 		local copper = plain(call(GetMoney))
 		if copper and session.money then add("This session", moneyText(copper - session.money)) end
 		local alts = Stoa.Alts
@@ -735,7 +744,14 @@ end
 -- from Stoa's own code taints that read into an error. So lines that open it
 -- get a secure button laid over them while the mouse is there, which clicks
 -- the game's own Character button: the sheet opens as if from the menu.
-local SHEET = { character = true, reputation = true, money = true }
+-- The bags are the same: opening them from Stoa's code taints them and the
+-- bank's setup after them (using a scroll from the bags was then blocked),
+-- so the bags line clicks the game's own backpack instead.
+local SHEET = { character = true, reputation = true, money = true, bags = true }
+local function sheetButton(open)
+	if open == "bags" then return _G.MainMenuBarBackpackButton end
+	return _G.CharacterMicroButton
+end
 
 function Tally:SheetProxy()
 	if self.proxy ~= nil then return self.proxy or nil end
@@ -747,7 +763,6 @@ function Tally:SheetProxy()
 	-- releases alone the click was dropped and nothing opened.
 	proxy:RegisterForClicks("AnyUp", "AnyDown")
 	proxy:SetAttribute("type1", "click")
-	proxy:SetAttribute("clickbutton1", _G.CharacterMicroButton)
 	proxy:HookScript("OnClick", function(button, mouse, down)
 		if down then return end
 		if mouse == "RightButton" and button.row and button.row.key then self:OpenPicker(button.row) end
@@ -779,7 +794,9 @@ function Tally:CoverRow(row, key)
 	local entry = key and ENTRIES[key]
 	if not (entry and SHEET[entry.open or ""]) or InCombatLockdown() then return end
 	local proxy = self:SheetProxy()
-	if not proxy then return end
+	local target = sheetButton(entry.open)
+	if not (proxy and target) then return end
+	proxy:SetAttribute("clickbutton1", target)
 	-- A secure frame can't hang from Stoa's own frames, so it goes over the
 	-- line by screen position instead.
 	local left, bottom, width, height = row:GetRect()
@@ -1040,38 +1057,12 @@ end
 Tally.SITUATION_WORDS = SITUATION_WORDS
 Tally.MAX_ROWS = MAX_ROWS
 
-function Tally:OpenPicker(owner)
-	if not (MenuUtil and MenuUtil.CreateContextMenu) then
-		Stoa:Print("Choose with /stoa glance add <name> or /stoa glance remove <name>; /stoa glance lists the names.")
-		return
-	end
-	MenuUtil.CreateContextMenu(owner, function(_, root)
-		local word = self.db.follow and SITUATION_WORDS[self:Situation()]
-		root:CreateTitle(word and ("At a glance: " .. word:lower()) or "At a glance")
-		for _, group in ipairs(GROUPS) do
-			local sub = root:CreateButton(group[1])
-			for _, key in ipairs(group[2]) do
-				sub:CreateCheckbox(labelOf(key), function() return self:Has(key) end, function() self:Toggle(key) end)
-			end
-		end
-		local feeds = self:Feeds()
-		if #feeds > 0 then
-			local sub = root:CreateButton("Other addons")
-			for _, name in ipairs(feeds) do
-				local key = feedKey(name)
-				sub:CreateCheckbox(name, function() return self:Has(key) end, function() self:Toggle(key) end)
-			end
-		end
-		local shown = self:Chosen()
-		if #shown > 0 then
-			local sub = root:CreateButton("Pin to every situation")
-			for _, key in ipairs(shown) do
-				sub:CreateCheckbox(key:match("^ldb:(.+)$") or labelOf(key), function() return self:IsPinned(key) end, function() self:Pin(key) end)
-			end
-		end
-		root:CreateDivider()
-		root:CreateButton("Back to the default set", function() self:Reset() end)
-	end)
+-- Choosing lines opens STOA's settings at At a glance. Not the game's
+-- menus: a menu STOA opens leaves its pooled lines tainted, and a pick
+-- from them later (the group finder's) is blocked.
+function Tally:OpenPicker()
+	local entry = Stoa.Options and Stoa.Options.byId and Stoa.Options.byId.glanceLines
+	Stoa:OpenSettings(entry and entry.page)
 end
 
 -- Lifecycle ---------------------------------------------------------------------

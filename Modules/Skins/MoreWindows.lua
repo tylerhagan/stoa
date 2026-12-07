@@ -76,6 +76,10 @@ local TARGETS = {
 	-- The flight map is built like the world map: a border frame over a
 	-- canvas. Its parchment, flight points and routes stay the game's.
 	{ name = "FlightMapFrame", mode = "map" },
+	-- Forever's flight master window is the older taxi frame: the map is its
+	-- inset's own texture, which stays; the edge, title strip and close are
+	-- dressed.
+	{ name = "TaxiFrame", mode = "taxi" },
 }
 
 local hide = Stoa.frames.hide
@@ -164,6 +168,17 @@ local dressInner
 local function dressTarget(target, frame)
 	if target.mode == "border" then
 		dressBorder(frame)
+	elseif target.mode == "taxi" then
+		-- A compact header: it doesn't rise above the window, and it reaches
+		-- down to the map's top edge, so no empty strip sits between them.
+		frame.stoaRaise = 0
+		local top, mapTop = frame:GetTop(), frame.InsetBg and frame.InsetBg:GetTop()
+		local gap = (top and mapTop and not Stoa:IsSecret(top) and not Stoa:IsSecret(mapTop)) and math.floor(top - mapTop + 0.5)
+		frame.stoaBandHeight = (gap and gap >= 20 and gap <= 60) and gap or 26
+		dressBorder(frame)
+		-- The parchment and its routes are the inset's texture: back in view.
+		if frame.InsetBg then frame.InsetBg:SetAlpha(1) end
+		dressMapButtons(frame)
 	elseif target.mode == "map" then
 		-- The border frame holds the stone edge and title, and it is drawn
 		-- above the canvas, so it gets the edge and header only: a fill or
@@ -2400,20 +2415,41 @@ end
 -- Right-click and dropdown menus (on a player, a bag item, the minimap,
 -- a filter): the game's grey stone ground becomes STOA's panel with a
 -- fine edge. A menu frame is borrowed from a pool and wiped when it
--- closes, so the look is put on each time one is built, with textures
--- the menu itself hands out; nothing of STOA's stays on it.
+-- closes, so the look is put on each time one is built, on a card of
+-- STOA's own riding the menu.
 local MENU_OUT_X, MENU_OUT_Y = 8, 2
+local menuBacks = setmetatable({}, { __mode = "k" })
 local function dressMenu(menu)
-	if type(menu) ~= "table" or forbidden(menu) or type(menu.AttachTexture) ~= "function" or not menu.GetRegions then return end
+	if type(menu) ~= "table" or forbidden(menu) or not menu.GetRegions then return end
 	for _, region in ipairs({ menu:GetRegions() }) do
 		if region.IsObjectType and region:IsObjectType("Texture") then region:SetAlpha(0) end
 	end
-	local fill, edge = menu:AttachTexture(), menu:AttachTexture()
-	if not (fill and edge) then return end
-	for _, tex in ipairs({ fill, edge }) do
-		tex:SetPoint("TOPLEFT", -MENU_OUT_X, MENU_OUT_Y)
-		tex:SetPoint("BOTTOMRIGHT", MENU_OUT_X, -MENU_OUT_Y)
+	-- The Windows skin lays its own card behind menus (Windows.lua
+	-- menuCard); a second one here showed as two backgrounds.
+	local windows = Stoa.modules.Windows
+	if windows and windows.enabled ~= false and Stoa:IsModuleEnabled("Windows") then
+		if menuBacks[menu] then menuBacks[menu]:Hide() end
+		return
 	end
+	-- On a frame of STOA's own, never from the menu's AttachTexture: that
+	-- takes from the game's shared texture pool, and a pool counted from
+	-- STOA's code taints every pick made from a menu after it (the group
+	-- finder's search was blocked).
+	local back = menuBacks[menu]
+	if not back then
+		local ok, made = pcall(CreateFrame, "Frame", nil, menu)
+		if not (ok and made) then return end
+		back = made
+		back:EnableMouse(false)
+		back:SetPoint("TOPLEFT", -MENU_OUT_X, MENU_OUT_Y)
+		back:SetPoint("BOTTOMRIGHT", MENU_OUT_X, -MENU_OUT_Y)
+		back.fill, back.edge = back:CreateTexture(), back:CreateTexture()
+		for _, tex in ipairs({ back.fill, back.edge }) do tex:SetAllPoints() end
+		menuBacks[menu] = back
+	end
+	pcall(back.SetFrameLevel, back, menu:GetFrameLevel())
+	back:Show()
+	local fill, edge = back.fill, back.edge
 	fill:SetDrawLayer("BACKGROUND", 0)
 	edge:SetDrawLayer("BORDER", 0)
 	local r, g, b = Stoa:Color("panel")
@@ -2437,7 +2473,11 @@ end
 local function dressMenus()
 	local style = rawget(_G, "MenuStyle1Mixin")
 	if type(style) ~= "table" or type(style.Generate) ~= "function" then return end
-	Stoa.SafeHook(style, "Generate", dressMenu)
+	-- A moment later, never inside the game's own building of the menu:
+	-- STOA code run in there taints the picks made from it.
+	Stoa.SafeHook(style, "Generate", function(menu)
+		C_Timer.After(0, function() xpcall(dressMenu, Stoa.catch, menu) end)
+	end)
 end
 
 function More:OnEnable()
