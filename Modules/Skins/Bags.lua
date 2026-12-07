@@ -561,6 +561,30 @@ local function reagentFrame()
 	end
 end
 
+-- See Bags:Build's end: the backpack key opens every bag while reagents
+-- dock in the bag. Only reapplied when the keys or the wish change (setting
+-- a binding fires UPDATE_BINDINGS again).
+function Bags:MapBagKey()
+	if not (SetOverrideBinding and ClearOverrideBindings and GetBindingKey) then return end
+	if InCombatLockdown() then
+		if not self.keyWaits then
+			self.keyWaits = true
+			Stoa:AfterCombat(function() Bags.keyWaits = nil Bags:MapBagKey() end)
+		end
+		return
+	end
+	local want = self.db.reagentsInBag ~= false and (self.db.bagMode or "combined") == "combined" and reagentSlots() > 0
+	local keys = want and { GetBindingKey("TOGGLEBACKPACK") } or {}
+	local state = table.concat(keys, ",")
+	if state == self.keyState then return end
+	self.keyState = state
+	self.keyOwner = self.keyOwner or CreateFrame("Frame")
+	ClearOverrideBindings(self.keyOwner)
+	for _, key in ipairs(keys) do
+		SetOverrideBinding(self.keyOwner, false, key, "OPENALLBAGS")
+	end
+end
+
 local function dockWanted()
 	local combined = ContainerFrameCombinedBags
 	return Bags.db.reagentsInBag ~= false and combined and combined:IsShown() and reagentSlots() > 0
@@ -1098,6 +1122,14 @@ function Bags:OnEnable()
 	end
 	Stoa:On("BAG_UPDATE_DELAYED", function() if dockWanted() then dock() end end)
 	Stoa:On("STOA_JUNK_CHANGED", refreshSoon)
+
+	-- The backpack key (B) opens the backpack alone, so the reagent bag
+	-- didn't come with it. While reagents sit in the bag, that key is pointed
+	-- at the game's own Open All Bags instead (an override binding: the
+	-- game's code runs, nothing tainted), and closes them all together.
+	self:MapBagKey()
+	Stoa:On("UPDATE_BINDINGS", function() Bags:MapBagKey() end)
+	Stoa:On("BAG_UPDATE_DELAYED", function() Bags:MapBagKey() end)
 	Stoa:On("STOA_QUEST_NEEDS_CHANGED", refreshSoon)
 	Stoa:On("PLAYER_REGEN_DISABLED", function() Bags:SetJunkMode(false) end)
 	Stoa:On("PLAYER_MONEY", footersShown)

@@ -169,6 +169,12 @@ local function dressTarget(target, frame)
 	if target.mode == "border" then
 		dressBorder(frame)
 	elseif target.mode == "taxi" then
+		-- A compact header: it doesn't rise above the window, and it reaches
+		-- down to the map's top edge, so no empty strip sits between them.
+		frame.stoaRaise = 0
+		local top, mapTop = frame:GetTop(), frame.InsetBg and frame.InsetBg:GetTop()
+		local gap = (top and mapTop and not Stoa:IsSecret(top) and not Stoa:IsSecret(mapTop)) and math.floor(top - mapTop + 0.5)
+		frame.stoaBandHeight = (gap and gap >= 20 and gap <= 60) and gap or 26
 		dressBorder(frame)
 		-- The parchment and its routes are the inset's texture: back in view.
 		if frame.InsetBg then frame.InsetBg:SetAlpha(1) end
