@@ -76,6 +76,10 @@ local TARGETS = {
 	-- The flight map is built like the world map: a border frame over a
 	-- canvas. Its parchment, flight points and routes stay the game's.
 	{ name = "FlightMapFrame", mode = "map" },
+	-- Forever's flight master window is the older taxi frame: the map is its
+	-- inset's own texture, which stays; the edge, title strip and close are
+	-- dressed.
+	{ name = "TaxiFrame", mode = "taxi" },
 }
 
 local hide = Stoa.frames.hide
@@ -164,6 +168,11 @@ local dressInner
 local function dressTarget(target, frame)
 	if target.mode == "border" then
 		dressBorder(frame)
+	elseif target.mode == "taxi" then
+		dressBorder(frame)
+		-- The parchment and its routes are the inset's texture: back in view.
+		if frame.InsetBg then frame.InsetBg:SetAlpha(1) end
+		dressMapButtons(frame)
 	elseif target.mode == "map" then
 		-- The border frame holds the stone edge and title, and it is drawn
 		-- above the canvas, so it gets the edge and header only: a fill or
