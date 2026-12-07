@@ -695,12 +695,13 @@ function Console:PlaceWells(zones, top)
 		-- The bars' card stands centred in its gaps: its neighbours draw
 		-- back until the air either side is the same, at least SLATE_AIR,
 		-- as far as their own content lets them. A card never reaches in
-		-- towards the bars (an empty slot leaves its gap as it is).
+		-- towards the bars (an empty slot leaves its gap as it is), and
+		-- none draws back past its full pad: the air gives way first.
 		for n = 2, #rects - 1 do
 			if rects[n].i == WELL_BARS then
 				local a, bars, b = rects[n - 1], rects[n], rects[n + 1]
 				local air = math.max(SLATE_AIR, math.min(bars.left - a.right, b.left - bars.right))
-				air = math.min(air, bars.left - a.to - SLATE_PAD_LEAST, b.from - SLATE_PAD_LEAST - bars.right)
+				air = math.min(air, bars.left - a.to - SLATE_PAD, b.from - SLATE_PAD - bars.right)
 				a.right = math.min(a.right, bars.left - air)
 				b.left = math.max(b.left, bars.right + air)
 				break

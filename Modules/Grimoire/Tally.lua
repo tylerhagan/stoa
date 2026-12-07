@@ -33,7 +33,8 @@ local Tally = Stoa:NewModule("Tally", {
 local MAX_ROWS = 8
 local ROWS_PER_COLUMN = 4
 local COLUMN_WIDTH = 170
-local COLUMN_GAP = 36
+-- The gutter between the two columns: a value ends, the next label starts.
+local COLUMN_GAP = 22
 local ROW_GAP = 20
 -- Slate's card is taller than the well: the four rows keep close to each
 -- other and stand as one block midway between the heading and the card's
