@@ -2424,6 +2424,13 @@ local function dressMenu(menu)
 	for _, region in ipairs({ menu:GetRegions() }) do
 		if region.IsObjectType and region:IsObjectType("Texture") then region:SetAlpha(0) end
 	end
+	-- The Windows skin lays its own card behind menus (Windows.lua
+	-- menuCard); a second one here showed as two backgrounds.
+	local windows = Stoa.modules.Windows
+	if windows and windows.enabled ~= false and Stoa:IsModuleEnabled("Windows") then
+		if menuBacks[menu] then menuBacks[menu]:Hide() end
+		return
+	end
 	-- On a frame of STOA's own, never from the menu's AttachTexture: that
 	-- takes from the game's shared texture pool, and a pool counted from
 	-- STOA's code taints every pick made from a menu after it (the group
