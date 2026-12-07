@@ -73,6 +73,7 @@ Modules\QoL\Trainer.lua
 Modules\QoL\Layout.lua
 
 Modules\Grimoire\Console.lua
+Modules\Grimoire\Forge.lua
 Modules\Grimoire\Pages.lua
 Modules\Grimoire\Housing.lua
 Modules\Grimoire\Riding.lua
