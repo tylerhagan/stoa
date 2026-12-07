@@ -793,8 +793,8 @@ do
 				assert(c:Shelf()[2] == "company", "move right")
 				c:ShelfRemove(2)
 				assert(#c:Shelf() == 3, "take off")
-				c:ShelfPut(nil, "empty"); c:ShelfPut(nil, "empty")
-				assert(c:Shelf()[1] == "empty" and c:Shelf()[2] == "empty", "empty cards repeat")
+				c.db.shelf = { "empty", "ready" }
+				assert(#c:Shelf() == 1, "old empty cards drop out")
 				c.shelfRoom = 196 * 3 + 40
 				local list, out = c:ShelfPlan(nil, "meter1")
 				c.shelfRoom = nil

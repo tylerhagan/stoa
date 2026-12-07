@@ -3117,8 +3117,8 @@ end
 -- The right side's shelf ---------------------------------------------------
 -- One row of cards, left to right as on screen. A card holds one of STOA's
 -- pages (ready, journey, company, and the level 60 pages), a window that
--- docks there (the game's damage meter windows, Details' windows), or
--- "empty": bare console for anything else. A page is one card wide, a
+-- docks there (the game's damage meter windows, Details' windows). A
+-- page is one card wide, a
 -- window one and a half. A screen too narrow for the whole row leaves cards
 -- out from the left, nearest the bars, and the settings say which; the row
 -- itself keeps them. Cards are changed, moved and removed on the cards; a
@@ -3132,12 +3132,11 @@ Console.SLOT_KINDS = {
 	{ "ready", "Ready", "Small jobs before you go", "STOA" },
 	{ "journey", "Journey", "Level, rest and your pace", "STOA" },
 	{ "company", "Company", "Your party, or who's online", "STOA" },
-	{ "meter1", "Meter 1", "The game's damage meter", "Meters and empty" },
-	{ "meter2", "Meter 2", "Its second window", "Meters and empty" },
-	{ "meter3", "Meter 3", "Its third window", "Meters and empty" },
-	{ "details1", "Details 1", "Details' first window", "Meters and empty" },
-	{ "details2", "Details 2", "Details' second window", "Meters and empty" },
-	{ "empty", "Empty", "Bare console", "Meters and empty" },
+	{ "meter1", "Meter 1", "The game's damage meter", "Meters" },
+	{ "meter2", "Meter 2", "Its second window", "Meters" },
+	{ "meter3", "Meter 3", "Its third window", "Meters" },
+	{ "details1", "Details 1", "Details' first window", "Meters" },
+	{ "details2", "Details 2", "Details' second window", "Meters" },
 }
 
 -- More pages (Pages.lua): { label, build }. A page costs nothing until it
