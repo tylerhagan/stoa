@@ -136,6 +136,57 @@ end
 
 local getStats = (C_Item and C_Item.GetItemStats) or GetItemStats
 
+-- Damage for one school ("+20 Shadow damage") is spell power to a caster
+-- whose spells are of that school, and nothing to one whose aren't. The game's
+-- stats table leaves it out, so it's read from the item's tooltip text. The
+-- share is how much of a caster's damage the school carries.
+local SCHOOL_SHARE = {
+	PRIEST = { shadow = 1 },
+	WARLOCK = { shadow = 1, fire = 0.6 },
+	MAGE = { fire = 0.85, frost = 0.85, arcane = 0.6 },
+	DRUID = { nature = 0.85, arcane = 0.85 },
+	SHAMAN = { nature = 1, fire = 0.4, frost = 0.3 },
+	PALADIN = { holy = 1 },
+}
+local SCHOOL_WORDS = { shadow = true, fire = true, frost = true, arcane = true, nature = true, holy = true }
+Weights.SCHOOL_SHARE = SCHOOL_SHARE
+
+local schoolCache = {}
+
+-- { school = amount } from the item's lines, or false when it has none.
+local function schoolDamage(link)
+	if schoolCache[link] ~= nil then return schoolCache[link] end
+	local getLines = C_TooltipInfo and C_TooltipInfo.GetHyperlink
+	if not getLines then return false end
+	local ok, data = pcall(getLines, link)
+	if not ok or type(data) ~= "table" or type(data.lines) ~= "table" then return false end
+	local found = false
+	for _, line in ipairs(data.lines) do
+		local text = line.leftText
+		if type(text) == "string" and not Stoa:IsSecret(text) then
+			text = text:lower()
+			-- "+20 Shadow damage", "+20 Shadow Spell Damage", and the old
+			-- "Increases damage done by Shadow spells and effects by up to 20".
+			-- Weapon damage ("+ 3 - 7 Fire Damage") has a space after the plus.
+			local amount, word = text:match("%+(%d+) (%a+) spell damage")
+			if not amount then amount, word = text:match("%+(%d+) (%a+) damage$") end
+			if not amount then word, amount = text:match("damage done by (%a+) spells and effects by up to (%d+)") end
+			if amount and word and SCHOOL_WORDS[word] then
+				found = found or {}
+				found[word] = (found[word] or 0) + tonumber(amount)
+			end
+		end
+	end
+	if data.lines[1] then schoolCache[link] = found end
+	return found
+end
+
+local function schoolOf(key)
+	for word in pairs(SCHOOL_WORDS) do
+		if key:find(word:upper(), 1, true) then return word end
+	end
+end
+
 -- An item's worth to your role, or nil when its stats aren't known.
 function Weights.score(link)
 	local weights = Weights.current()
@@ -144,14 +195,34 @@ function Weights.score(link)
 	if not ok or type(stats) ~= "table" then return nil end
 	local total, seen = 0, 0
 	local armor = armorWeight(weights)
+	local _, class = UnitClass("player")
+	local shares = (weights.sp or 0) > 0 and SCHOOL_SHARE[class] or nil
+	local keyed = false
 	for key, value in pairs(stats) do
 		local name = type(key) == "string" and short(key)
 		value = Stoa:PlainNumber(value)
+		-- A school's own damage, should a client list it: by the school's share.
+		local school = name == "sp" and schoolOf(key)
+		if school then
+			keyed = true
+			name = false
+			if value then
+				seen = seen + 1
+				total = total + value * weights.sp * (shares and shares[school] or 0)
+			end
+		end
 		if name and value then seen = seen + 1 end
 		-- Every role values armour a little, so plain armour with no other
 		-- stats still scores (and mail beats leather for the same slot).
 		local weight = (name == "armor" and armor) or weights[name] or 0
 		if name and value then total = total + value * weight end
+	end
+	if not keyed then
+		local schools = schoolDamage(link)
+		for school, value in pairs(schools or {}) do
+			seen = seen + 1
+			total = total + value * (weights.sp or 0) * (shares and shares[school] or 0)
+		end
 	end
 	-- Second: how many stats were read, so "nothing your role counts" (a
 	-- real answer) is told from "no stats to read".

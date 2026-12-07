@@ -967,15 +967,18 @@ end
 -- while the mouse is over the word or the row, so the hand only moves
 -- across to its button; the word steps out while the row is up. The words
 -- are Stoa's own frames laid on the game's rows' near corners, so they
--- follow wherever the rows are put. BAGS opens the bags on a click, as the
--- backpack does; MENU takes no clicks, so the button under it has them.
+-- follow wherever the rows are put. Neither takes clicks, so the buttons
+-- under them have them.
 -- Slate: each word is a small chip of its own (the panel colour, rounded),
 -- so it doesn't float loose over the world above the cards.
 -- Classic: each word is a banner instead, a cloth on a rod between two
 -- short iron posts standing on the rampart, its emblem (a book, a satchel)
 -- painted in; it rests fully seen, as the merlon tabs do.
 local CHIP_PAD, CHIP_H = 9, 18
-local function menuWord(row, label, click)
+local function menuWord(row, label)
+	-- No word takes clicks: the game's own button under it has them. (A
+	-- secure BAGS button opening the backpack was tried: anchored to the
+	-- bag row, it locked the console's size in a fight.)
 	local word = CreateFrame("Button", nil, UIParent)
 	local text = UI.caption(word, label)
 	word.text = text
@@ -1018,8 +1021,7 @@ local function menuWord(row, label, click)
 	else
 		word:SetPoint("RIGHT", row, "RIGHT", 0, 0)
 	end
-	word:EnableMouse(click ~= nil)
-	if click then word:SetScript("OnClick", click) end
+	word:EnableMouse(false)
 	return word
 end
 
@@ -1029,9 +1031,7 @@ local function watchMenu()
 	local rows = {}
 	if menu then rows[#rows + 1] = { row = menu, word = menuWord(menu, "Menu") } end
 	if bags then
-		rows[#rows + 1] = { row = bags, word = menuWord(bags, "Bags", function()
-			if ToggleAllBags then ToggleAllBags() end
-		end) }
+		rows[#rows + 1] = { row = bags, word = menuWord(bags, "Bags") }
 	end
 	local function update()
 		local fight = InCombatLockdown()

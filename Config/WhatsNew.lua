@@ -23,6 +23,23 @@ Stoa.WhatsNew = WhatsNew
 local FOOT = "/stoa news shows this again."
 local NOTES = {
 	{
+		edition = "2.3.0",
+		title = "New in STOA 2.3",
+		lead = "A shelf of cards you arrange, and one key for your mounts",
+		lines = {
+			{ "The card shelf", "The console's right side is now one row of cards in screen order. A STOA page (Ready, Journey, Company and the rest) is one card wide, a meter window about one and a half, so an ultrawide holds four cards, or two meters and a card. A screen too narrow for the whole row leaves cards out from the left, and Settings says which." },
+			{ "Arranging the shelf", "Out of a fight, hover a card's caption: the arrows move it, the cross takes it off, and a click on the caption changes what it holds (something already on the shelf trades places). Where there's room, hover the space left of your cards for + Add. Settings > Console > The console's right side shows the same row with the same buttons." },
+			{ "One key for your mounts", "Tap it for a random favourite you can ride here (a swimmer in water), never the same twice running; tap again to get off. Shift + tap calls your everyday mount. Favourites are the mounts you star in the Mount Journal; with none starred, any mount you own. Set the key in Keybindings, under AddOns > STOA > Mount, or type /stoa mount." },
+			{ "The mount wheel", "Hold the mount key and your favourites open in a ring round the cursor. Let go over one to ride it, in the middle for a random one, or well off the ring to cancel. Hold Shift as you let go to make it your everyday mount, marked with a dot. /stoa mount wheel shows it." },
+			{ "On the road", "While a mount is called, the medallion's ring fills in gold with its name. On the travel line, the quest you follow shows how long it is at your speed, and the zone how far the nearest flight master is. Settings > Comforts > Riding turns each off." },
+			{ "Saving for riding", "From level 30, the Gold line in At a glance fills toward Apprentice Riding (100 gold at 40), then from 50 toward Journeyman (1,000 at 60). Hover it for a guess at how long at your pace; a small job says when you can go and train." },
+			{ "Shadow Word: Death's reach", "A faint dark stretch on the target bar and on enemy nameplates shows how far Death's smallest hit reaches; once the health ends inside it, Death finishes the target with no backlash. The Death button on the combat bar rings while it will kill.", classes = { "PRIEST" } },
+			{ "Cures at hand", "In a fight, wells right of the Halo show what you can cure on yourself, and for a priest a Magic buff on your enemy. Click a well to cast the cure on it.", classes = { "PRIEST", "PALADIN" } },
+			{ "Shield and Weakened Soul", "Beside the Halo's shield gauge: the seconds left on your Power Word: Shield, and WS with the time until you can shield yourself again.", classes = { "PRIEST" } },
+			{ "Smaller things", "Stat tiles can show one school's spell damage, and the upgrade line counts it. With many loot rolls at once, only the nearest card lists everyone and the rest sum up. Using items after the bank, the group finder and menus work as they should again." },
+		},
+	},
+	{
 		edition = "2.2.0",
 		title = "New in STOA 2.2",
 		tour = true,
@@ -81,32 +98,6 @@ local NOTES = {
 			{ "Halo arc styles", "Tube is the new look of the two arcs, with Gauge, Line, Blade or Visor under Settings > Halo." },
 			{ "A shorter setup", "The welcome page asks two things about how much STOA you want: the console (Full, Slim or None) and everything around it (Standard or Quiet). A new Target and frames step sets the target, party, nameplates and text size. /stoa welcome opens it." },
 			{ "Quiet does more", "Quiet now makes the target and party thin strips that fade out of combat, as well as putting away tooltip details, the quest line and At a glance." },
-		},
-	},
-	{
-		edition = "1.6.1",
-		title = "New in STOA 1.6.1",
-		lines = {
-			{ "Heals halved", "When Mortal Strike or Mortal Wound is on someone, red stripes fill the empty part of their health bar on the tank watch and your party cards, with a HEALS HALF word. It works in a fight.", classes = { "PRIEST", "PALADIN", "DRUID", "SHAMAN" } },
-			{ "Readable over bright ground", "Buff timers, the Halo's cast bar and the chat on a folded console sit on soft dark plates, so they read over sand, snow and sky." },
-			{ "Loot rolls", "Need and Greed cards now sit right of the middle of the screen, off your bars, and show who chose what. A small card then shows every roll and the winner." },
-			{ "Friends, guild, loot and menus", "The friends window, the loot window and every dropdown and right-click menu now wear STOA's dark dress. The guild window is bigger, with its pages as words in the header, the message of the day on its own row and every page, Info included, on dark wells." },
-			{ "Switch layout from Ready", "Click your role under Ready on the console to pick Tank, Healer, Melee or Ranged for this spec, or to switch to your other talent spec." },
-		},
-	},
-	{
-		edition = "1.6.0",
-		title = "New in STOA 1.6",
-		lines = {
-			{ "Player notes", "Remember who was good to play with and who wasn't. Right-click a player and choose STOA note, or type /stoa note and their name: pick Good or Bad, write one line, press Enter." },
-			{ "Where notes come back", "On the player's tooltip, as a diamond on their party card, under their whisper, beside what they say in General, Trade and other public chat, and as one quiet chat line when they join your group." },
-			{ "People", "A new tab in the Characters window lists everyone you've noted, to search, edit or remove. /stoa people opens it. Every character of yours shares the notes." },
-			{ "Tidier tooltips", "Who someone is now fits one line, like 33 Gnome Mage with the class in its colour. Item level sits beside it behind a sword mark, and your own lines start under a thin rule." },
-			{ "Build your STOA", "Settings open on a quick start page: pick a starting set, then switch each piece of STOA on or off, so you run only what you want. The other pages hold the finer settings." },
-			{ "Simpler settings", "Each settings page opens on a few everyday settings, with the rest under More. Settings for other classes are gone from view, and search still finds everything." },
-			{ "What I've changed", "A new settings page lists everything that isn't as STOA comes. Right-click any setting to put it back." },
-			{ "A free right side", "Settings > Console > \"Leave the console's right side free\" hides Ready, Journey and Company, so another addon's window, such as a damage meter, can sit there." },
-			{ "Fixes beside other addons", "The game's damage meter comes back after you pick STOA's over EllesmereUI's, and your bags stay as one bag after another bag addon is switched off." },
 		},
 	},
 }

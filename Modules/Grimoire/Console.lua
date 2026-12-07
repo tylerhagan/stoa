@@ -12,11 +12,12 @@ local Stoa = ns.Stoa
 
 local Console = Stoa:NewModule("Grimoire", {
 	height = 150,
-	-- The right side as three slots, left to right. Each holds one of
-	-- STOA's pages, a meter window, or nothing (Console:Slots).
+	-- The old four slots, read once to make the shelf (Console:Shelf),
+	-- which then holds the right side's cards in order.
 	slot1 = "ready",
 	slot2 = "journey",
 	slot3 = "company",
+	slot4 = "empty",
 	-- The slim console: one plain line, with the pages on a card that
 	-- opens over the readouts.
 	slim = false,
@@ -623,6 +624,12 @@ Console.SLATE_TOP = SLATE_TOP
 local SLATE_BARS_TOP = -62
 -- The air kept between two cards, and the least a card pads its content.
 local SLATE_AIR, SLATE_PAD_LEAST, SLATE_AIR_LEAST = 20, 6, 10
+-- Fourth slot and joined pages (one table: the file is near Lua's limit
+-- of 200 locals in one function).
+--   joinedPad: how much pages joined on one card pad its outer edges.
+--   seamInset: the seams' air above and below.
+--   place: a slot's place from the left, as players see it.
+local FOURTH = { joinedPad = 16, seamInset = 16, place = { 2, 3, 4, 1 } }
 function Console:PlaceWells(zones, top)
 	if not self.wells then return end
 	if self.bays then return self:PlaceBays(zones) end
@@ -655,6 +662,51 @@ function Console:PlaceWells(zones, top)
 				b.left = math.min(b.from - SLATE_PAD_LEAST, b.left + short / 2)
 			end
 		end
+		-- The pages stand on one card together, a thin seam between each,
+		-- rather than a card apiece.
+		local seams = {}
+		if self.db.joinPages ~= false then
+			local joined, kept
+			for _, rect in ipairs(rects) do
+				if rect.i > 3 then
+					if joined then
+						seams[#seams + 1] = math.floor((joined.to + rect.from) / 2 + 0.5)
+						joined.right, joined.to = rect.right, rect.to
+					else
+						joined = rect
+						kept = kept or {}
+						kept[#kept + 1] = rect
+					end
+				else
+					kept = kept or {}
+					kept[#kept + 1] = rect
+				end
+			end
+			rects = kept or rects
+			if joined and #seams > 0 then
+				-- The joined card keeps the widest pad the pages had.
+				joined.left = math.min(joined.left, joined.from - FOURTH.joinedPad)
+				joined.right = math.max(joined.right, joined.to + FOURTH.joinedPad)
+			end
+			self.joinedAt = joined and joined.i
+		else
+			self.joinedAt = nil
+		end
+		-- The bars' card stands centred in its gaps: its neighbours draw
+		-- back until the air either side is the same, at least SLATE_AIR,
+		-- as far as their own content lets them. A card never reaches in
+		-- towards the bars (an empty slot leaves its gap as it is), and
+		-- none draws back past its full pad: the air gives way first.
+		for n = 2, #rects - 1 do
+			if rects[n].i == WELL_BARS then
+				local a, bars, b = rects[n - 1], rects[n], rects[n + 1]
+				local air = math.max(SLATE_AIR, math.min(bars.left - a.right, b.left - bars.right))
+				air = math.min(air, bars.left - a.to - SLATE_PAD, b.from - SLATE_PAD - bars.right)
+				a.right = math.min(a.right, bars.left - air)
+				b.left = math.max(b.left, bars.right + air)
+				break
+			end
+		end
 		for _, rect in ipairs(rects) do
 			local i = rect.i
 			local well = self.slateCard(i)
@@ -680,6 +732,7 @@ function Console:PlaceWells(zones, top)
 			for _, part in ipairs(well) do part:SetShown(used[i] == true) end
 			if well.light then well.light:SetShown(used[i] == true) end
 		end
+		self:PlaceSeams(seams)
 		return
 	end
 	for i, well in ipairs(self.wells) do
@@ -818,6 +871,36 @@ function Console:PlaceBays(zones)
 	for n = framed + 1, windows and #windows or 0 do
 		for _, part in ipairs(windows[n]) do part:Hide() end
 	end
+end
+
+-- Slate: the hairlines between pages that share one card. On the card's
+-- own frame, so they fade with it.
+function Console:PlaceSeams(seams)
+	self.seams = self.seams or {}
+	local well = self.joinedAt and self.wells[self.joinedAt]
+	local holder = well and well[1] and well[1]:GetParent()
+	for n, x in ipairs(holder and seams or {}) do
+		local seam = self.seams[n]
+		if not seam or seam:GetParent() ~= holder then
+			if seam then seam:Hide() seam.light:Hide() end
+			-- A groove pressed between the pages: a dark line with a light
+			-- one beside it, for depth.
+			seam = holder:CreateTexture(nil, "ARTWORK")
+			seam:SetColorTexture(0, 0, 0, 0.5)
+			seam.light = holder:CreateTexture(nil, "ARTWORK")
+			seam.light:SetColorTexture(1, 1, 1, 0.07)
+			self.seams[n] = seam
+		end
+		for i, tex in ipairs({ seam, seam.light }) do
+			tex:ClearAllPoints()
+			tex:SetWidth(1)
+			tex:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x - 2 + i, SLATE_TOP - FOURTH.seamInset)
+			tex:SetPoint("BOTTOMLEFT", self.frame, "BOTTOMLEFT", x - 2 + i, SLATE_BOTTOM + FOURTH.seamInset)
+		end
+		seam:Show()
+		seam.light:Show()
+	end
+	for n = (holder and #seams or 0) + 1, #self.seams do self.seams[n]:Hide() self.seams[n].light:Hide() end
 end
 
 -- The grain's strength (the Grain setting).
@@ -2001,6 +2084,7 @@ function Console.OverTracker(button, lift)
 end
 local function slotHandle(parent, heading)
 	local handle = CreateFrame("Button", nil, parent)
+	handle.heading = heading
 	handle:SetPoint("TOPLEFT", heading, "TOPLEFT", -4, 5)
 	handle:SetPoint("BOTTOMRIGHT", heading, "BOTTOMRIGHT", 20, -5)
 	-- Above anything else on the page that takes the mouse: Company's
@@ -2073,13 +2157,15 @@ local function slotHandle(parent, heading)
 		-- own title stands in the same spot, and the two ran together.
 		heading:SetAlpha(own.dock and 0 or 1)
 		heading:SetTextColor(Stoa:Color("text"))
+		Console:ShelfHover(own)
 		GameTooltip:SetOwner(own, "ANCHOR_TOP")
-		GameTooltip:AddLine(own.empty and not own.dock and "Add a page" or "Change this page")
-		GameTooltip:AddLine("Click to choose what this slot holds.", 0.7, 0.7, 0.7)
+		GameTooltip:AddLine("Change this card")
+		GameTooltip:AddLine("Click to choose what it holds. The arrows above move it, the cross takes it off.", 0.7, 0.7, 0.7, true)
 		GameTooltip:Show()
 	end)
 	handle:SetScript("OnLeave", function(own)
 		rest(own)
+		Console:ShelfLeave()
 		heading:SetTextColor(Stoa:Color("muted"))
 		if own.empty then heading:SetAlpha(0) end
 		GameTooltip:Hide()
@@ -2109,6 +2195,8 @@ local function column(col, label)
 	if UI.slate() then rule:SetAlpha(0) end
 	local handle = slotHandle(col, heading)
 	handle.column = col
+	-- A page's whole heading row takes the mouse, up to its tools.
+	handle:SetPoint("BOTTOMRIGHT", heading, "BOTTOMLEFT", COLUMN_WIDTH, -5)
 	handle:Rest()
 	return rule
 end
@@ -2934,6 +3022,9 @@ function Console:Jobs()
 			end
 		end
 	end
+	-- Enough gold and level for the next riding step (QoL/Rider.lua).
+	local riding = Stoa.Rider and Stoa.Rider.Job and Stoa.Rider:Job()
+	if riding then add(riding, "riding trainer") end
 	return list
 end
 
@@ -3729,11 +3820,16 @@ function Console:PlaceDividers(width, leftClear, rightClear)
 	end
 end
 
--- The right side's slots ---------------------------------------------------
--- Three slots, left to right. A slot holds one of STOA's pages (ready,
--- journey, company), a window that docks there (the game's damage meter
--- windows, Details' windows), or "empty": bare console for anything else.
-local SLOT_KEYS = { "slot1", "slot2", "slot3" }
+-- The right side's shelf ---------------------------------------------------
+-- One row of cards, left to right as on screen. A card holds one of STOA's
+-- pages (ready, journey, company, and the level 60 pages), a window that
+-- docks there (the game's damage meter windows, Details' windows). A
+-- page is one card wide, a
+-- window one and a half. A screen too narrow for the whole row leaves cards
+-- out from the left, nearest the bars, and the settings say which; the row
+-- itself keeps them. Cards are changed, moved and removed on the cards; a
+-- ghost card left of the row adds one where there's room.
+local SHELF = { default = { "ready", "journey", "company" } }
 local PAGE_KINDS = { ready = true, journey = true, company = true }
 local DOCK_WIDTH = 240
 -- { kind, label, what it shows, group }: the list the console's captions
@@ -3742,16 +3838,15 @@ Console.SLOT_KINDS = {
 	{ "ready", "Ready", "Small jobs before you go", "STOA" },
 	{ "journey", "Journey", "Level, rest and your pace", "STOA" },
 	{ "company", "Company", "Your party, or who's online", "STOA" },
-	{ "meter1", "Meter 1", "The game's damage meter", "Meters and empty" },
-	{ "meter2", "Meter 2", "Its second window", "Meters and empty" },
-	{ "meter3", "Meter 3", "Its third window", "Meters and empty" },
-	{ "details1", "Details 1", "Details' first window", "Meters and empty" },
-	{ "details2", "Details 2", "Details' second window", "Meters and empty" },
-	{ "empty", "Empty", "Bare console", "Meters and empty" },
+	{ "meter1", "Meter 1", "The game's damage meter", "Meters" },
+	{ "meter2", "Meter 2", "Its second window", "Meters" },
+	{ "meter3", "Meter 3", "Its third window", "Meters" },
+	{ "details1", "Details 1", "Details' first window", "Meters" },
+	{ "details2", "Details 2", "Details' second window", "Meters" },
 }
 
 -- More pages (Pages.lua): { label, build }. A page costs nothing until it
--- is put in a slot, when its column is built once.
+-- is put on the shelf, when its column is built once.
 local EXTRA_PAGES = {}
 
 -- build(col, kit) draws the page on its column; kit carries the column's
@@ -3780,51 +3875,181 @@ function Console:EnsurePage(kind)
 	})
 end
 
--- Puts `kind` in slot n. Something another slot holds swaps with it.
-function Console:SetSlot(n, kind)
-	local db, key = self.db, SLOT_KEYS[n]
-	if not (db and key) then return end
-	local was = self:Slots()[n]
-	for m, other in ipairs(SLOT_KEYS) do
-		if m ~= n and kind ~= "empty" and db[other] == kind then db[other] = was end
+function SHELF.width(kind)
+	return (PAGE_KINDS[kind] or kind == "empty") and COLUMN_WIDTH or DOCK_WIDTH
+end
+Console.ShelfWidth = SHELF.width
+
+-- How wide a row of cards stands with gap g between them.
+function SHELF.span(list, g)
+	local total = math.max(0, #list - 1) * g
+	for _, kind in ipairs(list) do total = total + SHELF.width(kind) end
+	return total
+end
+
+-- Which right-page columns fit, right to left. Company goes first; then
+-- Journey at the level cap, Ready while you level.
+local PAGE_GAPS = { COLUMN_GAP, 24 }
+-- Slate: each page is a card; the air between them matches the chat and
+-- At a glance cards on the left.
+local SLATE_PAGE_GAPS = { COLUMN_GAP + 16, COLUMN_GAP + 4, 30 }
+-- The page cards pad their words a little more than the rest, for
+-- breathing room, where the gap between columns allows it.
+local SLATE_PAGE_PAD = 16
+-- With four cards or more the gaps may close further, down to a thin seam
+-- between the cards (Slate's cards pad less as the gap shrinks).
+FOURTH.slateGaps = { COLUMN_GAP + 16, COLUMN_GAP + 4, 30, 26, 22 }
+FOURTH.gaps = { COLUMN_GAP, 24, 16 }
+
+-- The gaps a row of `count` cards may stand apart at, widest first.
+function Console:ShelfGaps(count)
+	if count >= 4 then return self:Slate() and FOURTH.slateGaps or FOURTH.gaps end
+	return self:Slate() and not self.slimCard and SLATE_PAGE_GAPS or PAGE_GAPS
+end
+
+-- The shelf as saved, left to right. The first time it's made from the
+-- old four slots, where slot 4 stood left of the other three.
+function Console:Shelf()
+	local db = self.db
+	if type(db.shelf) ~= "table" then
+		local list = {}
+		if type(db.slot4) == "string" and db.slot4 ~= "empty" then list[1] = db.slot4 end
+		for n = 1, 3 do
+			local kind = db["slot" .. n]
+			if type(kind) == "string" then list[#list + 1] = kind end
+		end
+		db.shelf = list
 	end
-	db[key] = kind
+	local known = {}
+	for _, entry in ipairs(self.SLOT_KINDS) do known[entry[1]] = true end
+	local list, seen = {}, {}
+	for _, kind in ipairs(db.shelf) do
+		if type(kind) == "string" and known[kind] and (kind == "empty" or not seen[kind]) then
+			seen[kind] = true
+			list[#list + 1] = kind
+		end
+	end
+	return list
+end
+
+-- True while the shelf is as STOA ships it: then a narrow screen drops
+-- Company first, and Journey or Ready by your level.
+function Console:SlotsDefault()
+	local s = self:Shelf()
+	return #s == 3 and s[1] == "ready" and s[2] == "journey" and s[3] == "company"
+end
+
+-- True when the row fits the room on this screen, at its closest gap.
+function Console:ShelfFits(list)
+	if not self.shelfRoom then return true end
+	local gaps = self:ShelfGaps(#list)
+	return SHELF.span(list, gaps[#gaps]) <= self.shelfRoom
+end
+
+function Console:ShelfSave(list)
+	self.db.shelf = list
+	if self.shelfTools then self.shelfTools:Hide() end
 	Stoa:AfterCombat(function() if self.FitPages then self:FitPages() end end)
 	Stoa:Fire("STOA_OPTION_CHANGED", "slots")
 end
 
--- The slots are the player's to change on the full console, out of a
+-- What putting `kind` on card i does (i nil: a new card at the left end).
+-- Something already on the shelf trades places with it. Returns the new
+-- row and the cards it leaves no room for, from the left; a row that
+-- didn't fit before loses nothing (the screen leaves those out instead).
+function Console:ShelfPlan(i, kind)
+	local list = self:Shelf()
+	local fitted = self:ShelfFits(list)
+	local j
+	if kind ~= "empty" then
+		for n, held in ipairs(list) do if held == kind then j = n end end
+	end
+	if j and j == i then return list, {} end
+	if j and i then
+		list[j], list[i] = list[i], kind
+	elseif j then
+		table.remove(list, j)
+		table.insert(list, 1, kind)
+	elseif i then
+		list[i] = kind
+	else
+		table.insert(list, 1, kind)
+	end
+	local out = {}
+	while fitted and #list > 1 and not self:ShelfFits(list) do
+		out[#out + 1] = table.remove(list, list[1] == kind and 2 or 1)
+	end
+	return list, out
+end
+
+function Console:ShelfPut(i, kind)
+	self:ShelfSave((self:ShelfPlan(i, kind)))
+end
+
+function Console:ShelfMove(i, step)
+	local list = self:Shelf()
+	local j = i + step
+	if not (list[i] and list[j]) then return end
+	list[i], list[j] = list[j], list[i]
+	self:ShelfSave(list)
+end
+
+function Console:ShelfRemove(i)
+	local list = self:Shelf()
+	if not list[i] then return end
+	table.remove(list, i)
+	self:ShelfSave(list)
+end
+
+-- The shelf is the player's to change on the full console, out of a
 -- fight, while the right side isn't left free.
 function Console:CanPick()
 	return not (self.slimCard or self.db.freeRight or InCombatLockdown())
 end
 
--- A caption was clicked: the list of pages, above it.
+-- Which card a caption belongs to, by its place on the shelf.
+function Console:ShelfIndex(handle)
+	if handle.slot then return handle.slot end
+	for kind, col in pairs(self.pageColumns or {}) do
+		if col == handle.column then
+			for n, held in ipairs(self:Shelf()) do
+				if held == kind then return n end
+			end
+		end
+	end
+end
+
+-- A caption (or the ghost) was clicked: the list of what a card can hold,
+-- above it, each line saying what else picking it does.
 local picker
 function Console:PickSlot(handle)
 	local window = Stoa.SettingsWindow
 	if not (self:CanPick() and window and window.OpenMenu) then return end
-	local slots, n = self:Slots(), handle.slot
-	if not n then
-		for kind, col in pairs(self.pageColumns or {}) do
-			if col == handle.column then
-				for m, held in ipairs(slots) do if held == kind then n = m end end
+	local n = not handle.add and self:ShelfIndex(handle) or nil
+	if not (n or handle.add) then return end
+	local list, labels = self:Shelf(), {}
+	for _, entry in ipairs(self.SLOT_KINDS) do labels[entry[1]] = entry[2] end
+	local options = {}
+	for _, entry in ipairs(self.SLOT_KINDS) do
+		local kind, label, note = entry[1], entry[2], nil
+		if kind ~= list[n] then
+			for m, held in ipairs(list) do
+				if held == kind and kind ~= "empty" then note = n and "trades places" or "moves here" end
+			end
+			local _, out = self:ShelfPlan(n, kind)
+			if #out > 0 then
+				local names = {}
+				for _, k in ipairs(out) do names[#names + 1] = labels[k] or k end
+				note = "swaps out " .. table.concat(names, " and ")
 			end
 		end
-	end
-	if not n then return end
-	local options = {}
-	for i, entry in ipairs(self.SLOT_KINDS) do
-		local label = entry[2]
-		for m, held in ipairs(slots) do
-			if m ~= n and held == entry[1] and held ~= "empty" then label = ("%s  |cff7f858cslot %d|r"):format(label, m) end
-		end
-		options[i] = { entry[1], label }
+		if note then label = ("%s  |cff7f858c%s|r"):format(label, note) end
+		options[#options + 1] = { kind, label }
 	end
 	picker = picker or {}
 	picker.options = options
-	picker.get = function() return self:Slots()[n] end
-	picker.set = function(kind) self:SetSlot(n, kind) end
+	picker.get = function() return n and self:Shelf()[n] or nil end
+	picker.set = function(kind) self:ShelfPut(n, kind) end
 	window.OpenMenu(handle, picker, true)
 end
 
@@ -3837,13 +4062,13 @@ function Console:PlaceSlotHeading(heading, page, x, w)
 	end
 end
 
--- An empty slot keeps a quiet handle where its caption would be, seen
--- only under the mouse.
+-- An empty card, or one kept for a window that isn't there, keeps a quiet
+-- caption, seen only under the mouse.
 function Console:EmptyHandle(n)
 	self.emptyHandles = self.emptyHandles or {}
 	local handle = self.emptyHandles[n]
 	if not handle then
-		local heading = caption(self.rightPage, "Add a page")
+		local heading = caption(self.rightPage, "Empty")
 		handle = slotHandle(self.rightPage, heading)
 		handle.heading, handle.empty, handle.slot = heading, true, n
 		handle:Rest()
@@ -3853,9 +4078,123 @@ function Console:EmptyHandle(n)
 	return handle
 end
 
--- A dock slot's caption names what it waits for ("METER 2") and shows
+-- The ghost card left of the row: "+ Add" and what the room holds. Seen
+-- out of a fight only, under the mouse, while a card's caption is under
+-- it, or while the settings show the shelf; never left standing.
+function Console:ShelfGhost()
+	local ghost = self.shelfGhost
+	if ghost then return ghost end
+	ghost = CreateFrame("Button", nil, self.rightPage)
+	Console.OverTracker(ghost, 6)
+	ghost.back = UI.pillFill(ghost, 0)
+	ghost.back:SetVertexColor(0, 0, 0, 0.25)
+	ghost.edge = UI.pillEdge(ghost, 0)
+	ghost.label = caption(ghost, "+ Add")
+	ghost.label:SetPoint("CENTER", 0, 7)
+	ghost.note = text(ghost, "sans", Stoa.typeSize.caption, "muted")
+	ghost.note:SetPoint("TOP", ghost.label, "BOTTOM", 0, -5)
+	ghost.note:SetJustifyH("CENTER")
+	ghost.note:SetSpacing(2)
+	ghost.add = true
+	ghost:SetScript("OnEnter", function(own) own.over = true Console:ShelfReveal() end)
+	ghost:SetScript("OnLeave", function(own) own.over = nil Console:ShelfReveal() end)
+	ghost:SetScript("OnClick", function(own) Console:PickSlot(own) end)
+	ghost:SetAlpha(0)
+	self.shelfGhost = ghost
+	return ghost
+end
+
+function Console:ShelfReveal()
+	local ghost = self.shelfGhost
+	if not ghost then return end
+	local on = self:CanPick() and (ghost.over or self.shelfHot or self.shelfSettings) and true or false
+	ghost:SetAlpha(on and 1 or 0)
+	ghost.edge:Set(Stoa:Color(ghost.over and "accent" or "hairline"))
+	ghost.label:SetTextColor(Stoa:Color(ghost.over and "text" or "muted"))
+end
+
+-- The tools over a card under the mouse: move it left or right, or take it
+-- off the shelf. A click on its caption changes what it holds.
+local TOOL = 18
+function Console:ShelfTools()
+	local bar = self.shelfTools
+	if bar then return bar end
+	bar = CreateFrame("Frame", nil, self.rightPage)
+	bar:SetSize(TOOL * 3 + 6, TOOL)
+	Console.OverTracker(bar, 8)
+	bar.buttons = {}
+	local specs = { { "Chevron", true, -1, "Move left" }, { "Chevron", false, 1, "Move right" }, { "Cross", false, 0, "Take off the shelf" } }
+	for i, spec in ipairs(specs) do
+		local b = CreateFrame("Button", nil, bar)
+		b:SetSize(TOOL, TOOL)
+		b:SetPoint("LEFT", (i - 1) * (TOOL + 3), 0)
+		b.back = UI.pillFill(b, 0)
+		b.back:SetVertexColor(0, 0, 0, 0.75)
+		b.edge = UI.pillEdge(b, 0)
+		b.edge:Set(Stoa:Color("hairline"))
+		b.glyph = UI.glyph(b, spec[1], 10, "text")
+		b.glyph:SetPoint("CENTER")
+		if spec[2] then b.glyph:SetTexCoord(1, 0, 0, 1) end
+		b.step, b.tip = spec[3], spec[4]
+		b:SetScript("OnEnter", function(own)
+			own.edge:Set(Stoa:Color("accent"))
+			GameTooltip:SetOwner(own, "ANCHOR_TOP")
+			GameTooltip:AddLine(own.tip)
+			GameTooltip:Show()
+		end)
+		b:SetScript("OnLeave", function(own)
+			own.edge:Set(Stoa:Color("hairline"))
+			GameTooltip:Hide()
+			Console:ShelfLeave()
+		end)
+		b:SetScript("OnClick", function(own)
+			GameTooltip:Hide()
+			local n = bar.index
+			if not (n and Console:CanPick()) then return end
+			if own.step == 0 then Console:ShelfRemove(n) else Console:ShelfMove(n, own.step) end
+		end)
+		bar.buttons[i] = b
+	end
+	bar:Hide()
+	self.shelfTools = bar
+	return bar
+end
+
+-- A card's caption came under the mouse: its tools over its top right.
+function Console:ShelfHover(handle)
+	self.shelfHot = handle
+	local n = self:CanPick() and self:ShelfIndex(handle)
+	local list = self:Shelf()
+	if n and list[n] and handle.heading then
+		local bar = self:ShelfTools()
+		bar.index = n
+		local ends = { n > 1, n < #list, true }
+		for i, b in ipairs(bar.buttons) do
+			b:SetEnabled(ends[i])
+			b:SetAlpha(ends[i] and 1 or 0.3)
+		end
+		bar:ClearAllPoints()
+		bar:SetPoint("BOTTOMRIGHT", handle.heading, "TOPLEFT", SHELF.width(list[n]), 7)
+		bar:Show()
+	end
+	self:ShelfReveal()
+end
+
+-- The mouse left a caption or a tool: the tools go a moment later, unless
+-- it went on to the other.
+function Console:ShelfLeave()
+	C_Timer.After(0.6, function()
+		local bar, hot = self.shelfTools, self.shelfHot
+		if (bar and bar:IsShown() and bar:IsMouseOver()) or (hot and hot:IsMouseOver()) then return end
+		if bar then bar:Hide() end
+		self.shelfHot = nil
+		self:ShelfReveal()
+	end)
+end
+
+-- A dock card's caption names what it waits for ("METER 2") and shows
 -- while that window is missing; with the window there it is seen only
--- under the mouse, like an empty slot's.
+-- under the mouse, like an empty card's.
 local function dockWindow(kind)
 	local n = kind:match("%d+$")
 	local frame = _G[(kind:find("^meter") and "DamageMeterSessionWindow" or "DetailsBaseFrame") .. (n or "")]
@@ -3864,7 +4203,7 @@ end
 function Console:SettleDockHandles()
 	for _, handle in pairs(self.emptyHandles or {}) do
 		local kind = handle.dock
-		local label = "Add a page"
+		local label = "Empty"
 		if kind then
 			for _, entry in ipairs(self.SLOT_KINDS) do
 				if entry[1] == kind then label = entry[2] end
@@ -3874,28 +4213,6 @@ function Console:SettleDockHandles()
 		handle.empty = not kind or dockWindow(kind) or false
 		if not handle:IsMouseOver() then handle.heading:SetAlpha(handle.empty and 0 or 1) end
 	end
-end
-
--- What the slots hold, in order. Something chosen twice counts once.
-function Console:Slots()
-	local list, seen = {}, {}
-	for i, key in ipairs(SLOT_KEYS) do
-		local kind = self.db[key]
-		if type(kind) ~= "string" or (kind ~= "empty" and seen[kind]) then kind = "empty" end
-		seen[kind] = true
-		list[i] = kind
-	end
-	return list
-end
-
--- True while the slots are as STOA ships them.
-function Console:SlotsDefault()
-	local s = self:Slots()
-	return s[1] == "ready" and s[2] == "journey" and s[3] == "company"
-end
-
-local function slotWidth(kind)
-	return (PAGE_KINDS[kind] or kind == "empty") and COLUMN_WIDTH or DOCK_WIDTH
 end
 
 -- Hands each docking window its place, or nil when it has none. Places
@@ -3915,16 +4232,6 @@ function Console:PlaceDocks(spots)
 	end
 end
 
--- Which right-page columns fit, right to left. Company goes first; then
--- Journey at the level cap, Ready while you level.
-local PAGE_GAPS = { COLUMN_GAP, 24 }
--- Slate: each page is a card; the air between them matches the chat and
--- At a glance cards on the left.
-local SLATE_PAGE_GAPS = { COLUMN_GAP + 16, COLUMN_GAP + 4, 30 }
--- The page cards pad their words a little more than the rest, for
--- breathing room, where the gap between columns allows it.
-local SLATE_PAGE_PAD = 16
-
 function Console:FitPages()
 	local frame, page, cols = self.frame, self.rightPage, self.pageColumns
 	if not (frame and page and cols) then return end
@@ -3935,45 +4242,63 @@ function Console:FitPages()
 	local room = width / 2 - rightClear - inset
 	-- On the slim console's card the columns have the room they need.
 	if self.slimCard then room = COLUMN_WIDTH * 3 + COLUMN_GAP * 2 end
-
-	local capped = (GetMaxPlayerLevel and (Stoa:PlainNumber(UnitLevel("player")) or 0) >= GetMaxPlayerLevel())
-	local orders = {
-		{ "ready", "journey", "company" },
-		{ "ready", "journey" },
-		{ capped and "ready" or "journey" },
-	}
-	local chosen, gap = {}, COLUMN_GAP
 	-- The player keeps the right side for something of their own (a meter
 	-- from another addon, say): no columns, on the full console only.
 	local free = self.db.freeRight and not self.slimCard
-	-- Slots the player arranged: as chosen, dropping from the right when
-	-- the screen is narrow. The slim card always holds the three pages.
-	if not self.slimCard and not self:SlotsDefault() then
-		local slots = self:Slots()
-		for _, kind in ipairs(slots) do self:EnsurePage(kind) end
+	self.shelfRoom = not (free or self.slimCard) and room or nil
+	if self.shelfTools then self.shelfTools:Hide() end
+
+	local capped = (GetMaxPlayerLevel and (Stoa:PlainNumber(UnitLevel("player")) or 0) >= GetMaxPlayerLevel())
+	local shelf = self:Shelf()
+	local shipped = self.slimCard or self:SlotsDefault()
+	local orders
+	if shipped then
+		-- The slim card always holds the three pages.
+		shelf = SHELF.default
+		orders = {
+			{ "ready", "journey", "company" },
+			{ "ready", "journey" },
+			{ capped and "ready" or "journey" },
+		}
+	else
+		-- The player's row: as arranged, leaving cards out from the left
+		-- when the screen is narrow.
 		orders = {}
-		for n = #slots, 1, -1 do
+		for _, kind in ipairs(shelf) do self:EnsurePage(kind) end
+		for first = 1, #shelf do
 			local order = {}
-			for i = 1, n do order[i] = slots[i] end
+			for i = first, #shelf do order[#order + 1] = shelf[i] end
 			orders[#orders + 1] = order
 		end
 	end
 	if free then orders = {} end
-	local function span(order, g)
-		local total = math.max(0, #order - 1) * g
-		for _, kind in ipairs(order) do total = total + slotWidth(kind) end
-		return total
-	end
+	local chosen, gap = {}, COLUMN_GAP
 	for _, order in ipairs(orders) do
-		for _, g in ipairs(self:Slate() and not self.slimCard and SLATE_PAGE_GAPS or PAGE_GAPS) do
-			if span(order, g) <= room then
+		for _, g in ipairs(self:ShelfGaps(#order)) do
+			if SHELF.span(order, g) <= room then
 				chosen, gap = order, g
 				break
 			end
 		end
 		if #chosen > 0 then break end
 	end
-	local total = span(chosen, gap)
+	local total = SHELF.span(chosen, gap)
+	-- Each shown card's place on the shelf; the rest are left out.
+	local places, taken = {}, {}
+	for i, key in ipairs(chosen) do
+		local at = shipped and nil or (#shelf - #chosen + i)
+		if shipped then
+			for n, held in ipairs(shelf) do if held == key then at = n end end
+		end
+		places[i], taken[at or 0] = at, true
+	end
+	local leftOut = {}
+	if not free then
+		for n, kind in ipairs(shelf) do
+			if not taken[n] and not shipped then leftOut[#leftOut + 1] = kind end
+		end
+	end
+	self.shelfLeftOut = leftOut
 	local shown, docks, x = {}, {}, 0
 	local usedEmpty = {}
 	-- Slate: where each column lies from the console's left, for its card.
@@ -3981,16 +4306,16 @@ function Console:FitPages()
 	self.columnSpans = spans
 	local _, pageTop = self:PageInset()
 	for i, key in ipairs(chosen) do
-		local w = slotWidth(key)
+		local w = SHELF.width(key)
 		if key ~= "empty" then
 			local left = width - inset - total + x
 			spans[#spans + 1] = { left, left + w, gap = gap, pad = SLATE_PAGE_PAD }
 		end
 		if cols[key] then
 			shown[key] = true
-			-- Slate: a page that comes back into view, or moves to another
-			-- slot, fades in there rather than snapping. Not the first time
-			-- it is placed, at login.
+			-- Slate: a page that comes back into view, or moves along the
+			-- shelf, fades in there rather than snapping. Not the first
+			-- time it is placed, at login.
 			local col = cols[key]
 			if self:Slate() and col.stoaX and (col.stoaX ~= x or not col:IsShown()) then
 				col.stoaIn = col.stoaIn or UI.fadeIn(col)
@@ -3999,24 +4324,62 @@ function Console:FitPages()
 			col.stoaX = x
 			cols[key]:ClearAllPoints()
 			cols[key]:SetPoint("TOPLEFT", page, "TOPLEFT", x, 0)
-		elseif key == "empty" then
-			-- Arranged slots show in order, so this is slot i.
-			usedEmpty[i] = true
-			local handle = self:EmptyHandle(i)
+		elseif places[i] then
+			local handle = self:EmptyHandle(places[i])
 			handle.heading:ClearAllPoints()
 			self:PlaceSlotHeading(handle.heading, page, x, w)
-		else
-			docks[key] = { right = inset + total - x - w, top = self:OpenHeight() + pageTop, width = w, height = page:GetHeight() }
-			-- A slot kept for a window that isn't there (no second meter
-			-- window made, Details not loaded) would be a blank with
-			-- nothing to click: it keeps a caption to change it by.
-			usedEmpty[i] = key
-			local handle = self:EmptyHandle(i)
-			handle.heading:ClearAllPoints()
-			self:PlaceSlotHeading(handle.heading, page, x, w)
+			usedEmpty[places[i]] = true
+			if key ~= "empty" then
+				docks[key] = { right = inset + total - x - w, top = self:OpenHeight() + pageTop, width = w, height = page:GetHeight() }
+				-- A card kept for a window that isn't there (no second
+				-- meter window made, Details not loaded) would be a blank
+				-- with nothing to click: it keeps a caption to change it by.
+				usedEmpty[places[i]] = key
+			end
 		end
 		x = x + w + gap
 	end
+	-- The ghost card, left of the row, while the room holds another card:
+	-- the same test a real card meets (the row closes up its gaps to take
+	-- it), drawn where that card would stand, with its pad, and kept clear
+	-- of the cards as they stand now.
+	local ghostW, left, right
+	local slate = self:Slate() and not self.slimCard
+	local cardPad = slate and FOURTH.joinedPad or 0
+	local pageLeft = width - inset - total
+	local function fitGap(list)
+		for _, g in ipairs(self:ShelfGaps(#list)) do
+			if SHELF.span(list, g) <= room then return g end
+		end
+	end
+	if not (free or self.slimCard) and #leftOut == 0 then
+		for _, probe in ipairs({ "meter1", "empty" }) do
+			local trial = { probe }
+			for _, kind in ipairs(chosen) do trial[#trial + 1] = kind end
+			local g = not ghostW and fitGap(trial)
+			if g then
+				ghostW = SHELF.width(probe)
+				local from = width - inset - SHELF.span(trial, g)
+				left = math.max(from - cardPad, width / 2 + rightClear + (slate and SLATE_AIR_LEAST or 0))
+				right = from + ghostW + cardPad
+				if #chosen > 0 then right = math.min(right, pageLeft - cardPad - (slate and SLATE_AIR_LEAST or COLUMN_GAP / 2)) end
+			end
+		end
+	end
+	if ghostW then
+		local ghost = self:ShelfGhost()
+		local _, top = self:PageInset()
+		ghost:ClearAllPoints()
+		ghost:SetPoint("TOPLEFT", frame, "TOPLEFT", left, slate and SLATE_TOP or top)
+		ghost:SetPoint("BOTTOMRIGHT", frame, "TOPLEFT", right, slate and 0 or (top - math.max(60, page:GetHeight() - 10)))
+		if slate then ghost:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", right, SLATE_BOTTOM) end
+		ghost.note:SetText(ghostW >= DOCK_WIDTH and "Room for a card\nor a meter" or "Room for one\nSTOA card")
+		ghost:Show()
+		self:ShelfReveal()
+	elseif self.shelfGhost then
+		self.shelfGhost:Hide()
+	end
+	self.shelfSpare = ghostW
 	for key, col in pairs(cols) do col:SetShown(shown[key] == true) end
 	self:PlaceDocks(docks)
 	for n, handle in pairs(self.emptyHandles or {}) do
@@ -4272,6 +4635,12 @@ function Console:OnEnable()
 		Stoa:On(event, function() self:UpdateJobs() end)
 	end
 	Stoa:On("PLAYER_REGEN_DISABLED", function() if self.roleNote then self.roleNote:Hide() end end)
+	-- The shelf's tools and ghost card never stand through a fight.
+	Stoa:On("PLAYER_REGEN_DISABLED", function()
+		if self.shelfTools then self.shelfTools:Hide() end
+		self.shelfHot = nil
+		if self.shelfGhost then self.shelfGhost:SetAlpha(0) end
+	end)
 	Stoa:On("ACTIONBAR_SLOT_CHANGED", function()
 		if self.barsQueued or not (Stoa.char and Stoa.char.newSpells) then return end
 		self.barsQueued = true

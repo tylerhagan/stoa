@@ -2,7 +2,7 @@
 ## Title: STOA
 ## Notes: A focused, two-state UI suite for WoW Forever: the Console out of combat, the Halo in combat.
 ## Author: Tyler
-## Version: 2.2.1
+## Version: 2.3.0
 ## SavedVariables: StoaDB
 ## SavedVariablesPerCharacter: StoaCharDB
 ## IconTexture: Interface\AddOns\Stoa\Media\Textures\Icon
@@ -58,6 +58,7 @@ Modules\QoL\Session.lua
 Modules\QoL\Companion.lua
 Modules\QoL\GearSets.lua
 Modules\QoL\Comforts.lua
+Modules\QoL\Rider.lua
 Modules\QoL\Chat.lua
 Modules\QoL\ChatLook.lua
 Modules\QoL\Uprank.lua
@@ -103,6 +104,9 @@ Modules\Halo\Emergency.lua
 Modules\Halo\SelfBuffs.lua
 Modules\Halo\Procs.lua
 Modules\Halo\Lethal.lua
+Modules\Halo\Death.lua
+Modules\Halo\Soul.lua
+Modules\Halo\Cures.lua
 Modules\Halo\Pet.lua
 Modules\Halo\Forms.lua
 Modules\QoL\Logging.lua
