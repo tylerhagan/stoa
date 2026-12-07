@@ -105,10 +105,11 @@ end
 local OPEN = {
 	character = { "Character sheet", function() return run("ToggleCharacter", "PaperDollFrame") end },
 	reputation = { "Reputation", function() return run("ToggleCharacter", "ReputationFrame") end },
-	bags = { "Bags", function() return run("ToggleAllBags") end },
+	-- (The bags open by the secure cover over the line, never from here; see SHEET.)
+	bags = { "Bags", function() return false end },
 	money = { "Currencies", function()
 		if _G.TokenFrame and run("ToggleCharacter", "TokenFrame") then return true end
-		return run("ToggleAllBags")
+		return false
 	end },
 	professions = { "Professions", function()
 		-- Forever has no professions book: its toggle opens ProfessionsFrame.
@@ -742,7 +743,14 @@ end
 -- from Stoa's own code taints that read into an error. So lines that open it
 -- get a secure button laid over them while the mouse is there, which clicks
 -- the game's own Character button: the sheet opens as if from the menu.
-local SHEET = { character = true, reputation = true, money = true }
+-- The bags are the same: opening them from Stoa's code taints them and the
+-- bank's setup after them (using a scroll from the bags was then blocked),
+-- so the bags line clicks the game's own backpack instead.
+local SHEET = { character = true, reputation = true, money = true, bags = true }
+local function sheetButton(open)
+	if open == "bags" then return _G.MainMenuBarBackpackButton end
+	return _G.CharacterMicroButton
+end
 
 function Tally:SheetProxy()
 	if self.proxy ~= nil then return self.proxy or nil end
@@ -754,7 +762,6 @@ function Tally:SheetProxy()
 	-- releases alone the click was dropped and nothing opened.
 	proxy:RegisterForClicks("AnyUp", "AnyDown")
 	proxy:SetAttribute("type1", "click")
-	proxy:SetAttribute("clickbutton1", _G.CharacterMicroButton)
 	proxy:HookScript("OnClick", function(button, mouse, down)
 		if down then return end
 		if mouse == "RightButton" and button.row and button.row.key then self:OpenPicker(button.row) end
@@ -786,7 +793,9 @@ function Tally:CoverRow(row, key)
 	local entry = key and ENTRIES[key]
 	if not (entry and SHEET[entry.open or ""]) or InCombatLockdown() then return end
 	local proxy = self:SheetProxy()
-	if not proxy then return end
+	local target = sheetButton(entry.open)
+	if not (proxy and target) then return end
+	proxy:SetAttribute("clickbutton1", target)
 	-- A secure frame can't hang from Stoa's own frames, so it goes over the
 	-- line by screen position instead.
 	local left, bottom, width, height = row:GetRect()

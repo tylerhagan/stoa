@@ -661,22 +661,15 @@ function Bags:DockReagents()
 				sectionLook(frame, false)
 				frame:SetParent(frame.stoaParent or UIParent)
 			end
-			-- A docked reagent bag goes with the combined bag.
-			if (wasDocked or Bags.openedReagents) and not (combined and combined:IsShown()) then
-				Bags.openedReagents = nil
-				if frame and CloseBag then CloseBag(REAGENT_BAG) end
-			elseif wasDocked and UpdateContainerFrameAnchors then
-				UpdateContainerFrameAnchors()
-			end
+			-- The bags are never opened, closed or laid out from here: doing
+			-- that from Stoa's code taints the game's bag state, and the bank's
+			-- after it, so items used from the bags were blocked. The reagent
+			-- bag opens and closes with the others when the game does it (B,
+			-- the bank), and the game places it again when it next lays out.
 			if combined and combined:IsShown() then seatCombined(combined, 0) end
 			return
 		end
-		if not frame then
-			if OpenBag then OpenBag(REAGENT_BAG) end
-			frame = reagentFrame()
-			if not frame then return end
-			Bags.openedReagents = true
-		end
+		if not frame then return end
 		local buttons = items(frame)
 		table.sort(buttons, function(a, b) return (a:GetID() or 0) < (b:GetID() or 0) end)
 		local first = buttons[1]

@@ -967,16 +967,30 @@ end
 -- while the mouse is over the word or the row, so the hand only moves
 -- across to its button; the word steps out while the row is up. The words
 -- are Stoa's own frames laid on the game's rows' near corners, so they
--- follow wherever the rows are put. BAGS opens the bags on a click, as the
--- backpack does; MENU takes no clicks, so the button under it has them.
+-- follow wherever the rows are put. BAGS opens the bags on a click, by
+-- clicking the backpack; MENU takes no clicks, so the button under it has them.
 -- Slate: each word is a small chip of its own (the panel colour, rounded),
 -- so it doesn't float loose over the world above the cards.
 -- Classic: each word is a banner instead, a cloth on a rod between two
 -- short iron posts standing on the rampart, its emblem (a book, a satchel)
 -- painted in; it rests fully seen, as the merlon tabs do.
 local CHIP_PAD, CHIP_H = 9, 18
-local function menuWord(row, label, click)
-	local word = CreateFrame("Button", nil, UIParent)
+local function menuWord(row, label, target)
+	-- BAGS clicks the game's own backpack through a secure button: opening
+	-- the bags from Stoa's code taints them, and the bank's setup after them,
+	-- so using a scroll from the bags was blocked once the bank had opened.
+	local word
+	if target and not InCombatLockdown() then
+		local ok, made = pcall(CreateFrame, "Button", nil, UIParent, "SecureActionButtonTemplate")
+		if ok and made then
+			word = made
+			word:RegisterForClicks("AnyUp", "AnyDown")
+			word:SetAttribute("type", "click")
+			word:SetAttribute("clickbutton", target)
+		end
+	end
+	if not word then target = nil end
+	word = word or CreateFrame("Button", nil, UIParent)
 	local text = UI.caption(word, label)
 	word.text = text
 	if navOn() then
@@ -1018,8 +1032,7 @@ local function menuWord(row, label, click)
 	else
 		word:SetPoint("RIGHT", row, "RIGHT", 0, 0)
 	end
-	word:EnableMouse(click ~= nil)
-	if click then word:SetScript("OnClick", click) end
+	word:EnableMouse(target ~= nil)
 	return word
 end
 
@@ -1029,16 +1042,15 @@ local function watchMenu()
 	local rows = {}
 	if menu then rows[#rows + 1] = { row = menu, word = menuWord(menu, "Menu") } end
 	if bags then
-		rows[#rows + 1] = { row = bags, word = menuWord(bags, "Bags", function()
-			if ToggleAllBags then ToggleAllBags() end
-		end) }
+		rows[#rows + 1] = { row = bags, word = menuWord(bags, "Bags", _G.MainMenuBarBackpackButton) }
 	end
 	local function update()
 		local fight = InCombatLockdown()
 		for _, entry in ipairs(rows) do
 			local row, word = entry.row, entry.word
 			local seen = row:IsVisible()
-			word:SetShown(seen)
+			-- (BAGS is a secure button: it can't be shown or hidden in a fight.)
+			if not (fight and word:IsProtected()) then word:SetShown(seen) end
 			local over = seen and (row:IsMouseOver() or word:IsMouseOver())
 			local state = over and 1 or (fight and 2 or 3)
 			if state ~= entry.state then
