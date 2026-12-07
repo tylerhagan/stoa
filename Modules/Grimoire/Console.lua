@@ -641,19 +641,25 @@ function Console:PlaceSeams(seams)
 	for n, x in ipairs(holder and seams or {}) do
 		local seam = self.seams[n]
 		if not seam or seam:GetParent() ~= holder then
-			if seam then seam:Hide() end
+			if seam then seam:Hide() seam.light:Hide() end
+			-- A groove pressed between the pages: a dark line with a light
+			-- one beside it, for depth.
 			seam = holder:CreateTexture(nil, "ARTWORK")
-			seam:SetColorTexture(1, 1, 1, 1)
-			UI.tint(seam, "hairline", 0.1)
+			seam:SetColorTexture(0, 0, 0, 0.5)
+			seam.light = holder:CreateTexture(nil, "ARTWORK")
+			seam.light:SetColorTexture(1, 1, 1, 0.07)
 			self.seams[n] = seam
 		end
-		seam:ClearAllPoints()
-		seam:SetWidth(1)
-		seam:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x, SLATE_TOP - FOURTH.seamInset)
-		seam:SetPoint("BOTTOMLEFT", self.frame, "BOTTOMLEFT", x, SLATE_BOTTOM + FOURTH.seamInset)
+		for i, tex in ipairs({ seam, seam.light }) do
+			tex:ClearAllPoints()
+			tex:SetWidth(1)
+			tex:SetPoint("TOPLEFT", self.frame, "TOPLEFT", x - 2 + i, SLATE_TOP - FOURTH.seamInset)
+			tex:SetPoint("BOTTOMLEFT", self.frame, "BOTTOMLEFT", x - 2 + i, SLATE_BOTTOM + FOURTH.seamInset)
+		end
 		seam:Show()
+		seam.light:Show()
 	end
-	for n = (holder and #seams or 0) + 1, #self.seams do self.seams[n]:Hide() end
+	for n = (holder and #seams or 0) + 1, #self.seams do self.seams[n]:Hide() self.seams[n].light:Hide() end
 end
 
 -- The grain's strength (the Grain setting).
@@ -3620,19 +3626,26 @@ function Console:FitPages()
 		end
 		x = x + w + gap
 	end
-	-- The ghost card, left of the row, while the room holds another card.
+	-- The ghost card, left of the row, while the room holds another card:
+	-- drawn as that card would stand, its pad, the air beside the bars and
+	-- beside the cards all kept clear (Slate's joined card pads wider).
 	local ghostW
-	if not (free or self.slimCard) and #leftOut == 0 then
-		local closest = self:ShelfGaps(#chosen + 1)
-		closest = closest[#closest]
-		local spare = room - SHELF.span(chosen, closest) - (#chosen > 0 and closest or 0)
-		if spare >= COLUMN_WIDTH then ghostW = spare >= DOCK_WIDTH and DOCK_WIDTH or COLUMN_WIDTH end
+	local slate = self:Slate() and not self.slimCard
+	local cardPad = slate and FOURTH.joinedPad or 0
+	local pageLeft = width - inset - total
+	local right = pageLeft - (#chosen > 0 and (slate and cardPad + SLATE_AIR or gap) or 0)
+	local least = width / 2 + rightClear + (slate and SLATE_PAD + SLATE_AIR or COLUMN_GAP / 2)
+	local outer = right - least
+	if not (free or self.slimCard) and #leftOut == 0 and outer >= COLUMN_WIDTH + cardPad * 2 then
+		ghostW = outer >= DOCK_WIDTH + cardPad * 2 and DOCK_WIDTH or COLUMN_WIDTH
 	end
 	if ghostW then
 		local ghost = self:ShelfGhost()
-		ghost:SetSize(ghostW, math.max(60, page:GetHeight() - 10))
+		local _, top = self:PageInset()
 		ghost:ClearAllPoints()
-		ghost:SetPoint("TOPRIGHT", page, "TOPLEFT", -gap, 0)
+		ghost:SetPoint("TOPLEFT", frame, "TOPLEFT", right - ghostW - cardPad * 2, slate and SLATE_TOP or top)
+		ghost:SetPoint("BOTTOMRIGHT", frame, "TOPLEFT", right, slate and 0 or (top - math.max(60, page:GetHeight() - 10)))
+		if slate then ghost:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", right, SLATE_BOTTOM) end
 		ghost.note:SetText(ghostW >= DOCK_WIDTH and "Room for a card or a meter" or "Room for one STOA card")
 		ghost:Show()
 		self:ShelfReveal()

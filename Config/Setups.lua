@@ -90,20 +90,26 @@ function Setups:Menu(owner)
 		Stoa:Print("No other character's setup is saved yet. Each character's is saved when it logs out.")
 		return
 	end
-	if not (MenuUtil and MenuUtil.CreateContextMenu) then
+	-- STOA's own list, not the game's menus (a menu STOA opens taints the
+	-- game's later picks, the group finder's search among them).
+	local window = Stoa.SettingsWindow
+	if not (window and window.OpenMenu) then
 		Stoa.commands.setups("")
 		return
 	end
-	MenuUtil.CreateContextMenu(owner, function(_, root)
-		root:CreateTitle("Load a setup (reloads)")
-		for _, entry in ipairs(list) do
-			local setup = entry.setup
-			local label = setup.name or entry.key
-			local _, classFile = UnitClass("player")
-			if setup.class and setup.class ~= classFile then label = label .. " (layout only)" end
-			root:CreateButton(label, function() Setups:Load(entry.key) end)
-		end
-	end)
+	local options = {}
+	local _, classFile = UnitClass("player")
+	for _, entry in ipairs(list) do
+		local setup = entry.setup
+		local label = setup.name or entry.key
+		if setup.class and setup.class ~= classFile then label = label .. "  |cff7f858clayout only|r" end
+		options[#options + 1] = { entry.key, label }
+	end
+	window.OpenMenu(owner, {
+		options = options,
+		get = function() return nil end,
+		set = function(key) Setups:Load(key) end,
+	})
 end
 
 Stoa:On("PLAYER_LOGOUT", function()

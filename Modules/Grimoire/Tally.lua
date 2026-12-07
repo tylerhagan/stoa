@@ -1057,38 +1057,12 @@ end
 Tally.SITUATION_WORDS = SITUATION_WORDS
 Tally.MAX_ROWS = MAX_ROWS
 
-function Tally:OpenPicker(owner)
-	if not (MenuUtil and MenuUtil.CreateContextMenu) then
-		Stoa:Print("Choose with /stoa glance add <name> or /stoa glance remove <name>; /stoa glance lists the names.")
-		return
-	end
-	MenuUtil.CreateContextMenu(owner, function(_, root)
-		local word = self.db.follow and SITUATION_WORDS[self:Situation()]
-		root:CreateTitle(word and ("At a glance: " .. word:lower()) or "At a glance")
-		for _, group in ipairs(GROUPS) do
-			local sub = root:CreateButton(group[1])
-			for _, key in ipairs(group[2]) do
-				sub:CreateCheckbox(labelOf(key), function() return self:Has(key) end, function() self:Toggle(key) end)
-			end
-		end
-		local feeds = self:Feeds()
-		if #feeds > 0 then
-			local sub = root:CreateButton("Other addons")
-			for _, name in ipairs(feeds) do
-				local key = feedKey(name)
-				sub:CreateCheckbox(name, function() return self:Has(key) end, function() self:Toggle(key) end)
-			end
-		end
-		local shown = self:Chosen()
-		if #shown > 0 then
-			local sub = root:CreateButton("Pin to every situation")
-			for _, key in ipairs(shown) do
-				sub:CreateCheckbox(key:match("^ldb:(.+)$") or labelOf(key), function() return self:IsPinned(key) end, function() self:Pin(key) end)
-			end
-		end
-		root:CreateDivider()
-		root:CreateButton("Back to the default set", function() self:Reset() end)
-	end)
+-- Choosing lines opens STOA's settings at At a glance. Not the game's
+-- menus: a menu STOA opens leaves its pooled lines tainted, and a pick
+-- from them later (the group finder's) is blocked.
+function Tally:OpenPicker()
+	local entry = Stoa.Options and Stoa.Options.byId and Stoa.Options.byId.glanceLines
+	Stoa:OpenSettings(entry and entry.page)
 end
 
 -- Lifecycle ---------------------------------------------------------------------
