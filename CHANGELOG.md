@@ -4,6 +4,32 @@ Each release has a `## <version>` heading matching the `## Version:` line in `St
 
 Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which builds `Stoa-<version>.zip`, publishes a GitHub Release and uploads the same zip to CurseForge (project 1772375, newest WoW Forever game version) when the `CF_API_KEY` secret is set, and to Wago Addons when the `WAGO_API_TOKEN` secret is set.
 
+## 2.3.0
+
+- **The card shelf**: the console's right side is now one row of cards in screen order, with no numbered slots. A STOA page (Ready, Journey, Company and the others) is one card wide and a meter window about one and a half, so an ultrawide screen holds four cards, or two meters and one card. Your old slots carry over as they were.
+  - Out of a fight, hover a card's caption for its tools: the arrows move it left or right, and the cross takes it off. Click the caption to change what the card holds; picking something already on the shelf trades the two places, and picking something too wide offers to swap out the card it would push off.
+  - Where there's room for another card, hovering the space left of your cards shows + Add with what fits. It only shows while you hover the shelf or have Settings > Console open.
+  - A screen too narrow for the whole row leaves cards out from the left, and Settings names them.
+  - Settings > Console > The console's right side shows the same row, with Move left, Move right and Take off, and + Add when there's room.
+  - In Slate, the seams between joined cards are a dark line and a light line side by side.
+- **Rider, one key for your mounts**: set it in the game's Keybindings under AddOns > STOA > Mount, or type `/stoa mount`.
+  - Tap it for a random favourite you can ride here (a swimmer in water), never the same one twice running; tap again to get off. Shift + tap calls your everyday mount.
+  - Hold it and your favourites open in a ring round the cursor. Let go over one to ride it, in the middle for a random one, or well off the ring to cancel. Shift as you let go makes that mount your everyday one, marked with a dot. `/stoa mount wheel` shows it.
+  - Favourites are the mounts you star in the Mount Journal (right-click one there); with none starred, every mount you own takes part. Nothing can mount in a fight, so the key rests then.
+  - While a mount is called, the medallion's ring fills in gold with its name and glows as it arrives. On the travel line, the quest you follow shows how long it is at your speed, and the zone how far the nearest flight master is.
+  - Saving for riding: from level 30 until you've trained it, the Gold line in At a glance fills toward Apprentice Riding (100 gold at 40), then from 50 toward Journeyman (1,000 at 60). Hover it for a guess at how long at this session's pace; a small job says when you can go and train.
+  - Settings > Comforts > Riding turns each part off.
+- **Shadow Word: Death's reach** (priests): a faint dark stretch on the target bar and on the nameplates of enemies fighting you shows how far Death's smallest hit reaches. Once the health ends inside it, Death finishes the target and you take no backlash. The Death button on the combat bar rings while it will kill.
+- **Priest and paladin kit**: in a fight, wells right of the Halo show what you can cure on yourself (a priest's Magic and Disease; a paladin's Magic, Poison and Disease) and, for a priest, a Magic buff on your enemy. Click a well to cast the cure. Priests also get the seconds left on their Power Word: Shield and on Weakened Soul beside the Halo's shield gauge.
+- **School damage**: character sheet tiles can show one school's spell damage (Shadow damage, Fire damage and so on), and the upgrade line on tooltips counts gear with school damage for the classes that cast it.
+- **Loot rolls**: with several rolls at once, only the nearest card lists everyone and the rest sum up in a line, so the cards no longer run off the top of the screen. Long lists fold past eight names.
+- **More windows dressed**: the flight master's map; the ready check is centred.
+- **Fixes**
+  - The group finder's Search could be blocked ("Interface action failed") after a right-click menu had opened.
+  - Using items could be blocked after visiting the bank. The backpack key opens every bag, the reagent bag included.
+  - Menus no longer draw two backgrounds.
+  - Tooltips no longer twitch, and Slate's padding and At a glance gutter are even.
+
 ## 2.2.1
 
 - **Fixes**
