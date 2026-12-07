@@ -732,14 +732,18 @@ function builders.checks(row, entry)
 	end
 end
 
--- The console's right side: its four slots as wells, in their order on
--- screen (the first shows only where there's room for it), then every page a
--- slot can hold as a tile. Click a well, then a tile.
+-- The console's right side: its shelf of cards as wells, in their order on
+-- screen, each as wide as its card, with a "+ Add" well where the room holds
+-- another; then every page a card can hold as a tile. Click a well, then a
+-- tile; the small buttons move the chosen card or take it off.
 local WELL_H, PAGE_TILE_H = 44, 46
+local function widthWord(w)
+	return w == 1 and "1 card" or ((math.floor(w) > 0 and math.floor(w) or "") .. "½ card")
+end
 function builders.slots(row, entry)
 	local console = Stoa.modules.Grimoire
 	row.sel = 1
-	row.wells, row.tiles, row.heads = {}, {}, {}
+	row.wells, row.tiles, row.heads, row.tools = {}, {}, {}, {}
 	local function plate(parent)
 		local button = CreateFrame("Button", nil, parent)
 		button.back = UI.pillFill(button, 0)
@@ -749,23 +753,48 @@ function builders.slots(row, entry)
 		hover(button, entry)
 		return button
 	end
-	local screen = console and console.SLOT_SCREEN or { 1, 2, 3 }
-	local function place(n) return console and console.SlotPlace and console:SlotPlace(n) or n end
-	for pos, n in ipairs(screen) do
-		local well = plate(row)
-		well.cap = UI.caption(well, "Slot " .. pos)
-		well.cap:SetPoint("TOPLEFT", 10, -8)
-		well.text = UI.text(well, "serif", Stoa.typeSize.label, "text")
-		well.text:SetPoint("BOTTOMLEFT", 10, 8)
-		well.text:SetPoint("BOTTOMRIGHT", -8, 8)
-		well.text:SetJustifyH("LEFT")
-		well.text:SetWordWrap(false)
-		well:SetScript("OnClick", function() row.sel = n; row:Paint() end)
-		well.slot = n
-		row.wells[pos] = well
+	local function shelf() return console and console.Shelf and console.db and console:Shelf() or {} end
+	local function well(i)
+		local w = row.wells[i]
+		if w then return w end
+		w = plate(row)
+		w.cap = UI.caption(w, "Card")
+		w.cap:SetPoint("TOPLEFT", 10, -8)
+		w.cap:SetWordWrap(false)
+		w.text = UI.text(w, "serif", Stoa.typeSize.label, "text")
+		w.text:SetPoint("BOTTOMLEFT", 10, 8)
+		w.text:SetPoint("BOTTOMRIGHT", -8, 8)
+		w.text:SetJustifyH("LEFT")
+		w.text:SetWordWrap(false)
+		w:SetScript("OnClick", function(self) row.sel = self.index; row:Paint() end)
+		row.wells[i] = w
+		return w
 	end
+	-- While the settings show the shelf, the console shows its ghost card.
+	row:HookScript("OnShow", function() if console and console.ShelfReveal then console.shelfSettings = true console:ShelfReveal() end end)
+	row:HookScript("OnHide", function() if console and console.ShelfReveal then console.shelfSettings = nil console:ShelfReveal() end end)
 	-- Says what a click on a tile will do, so the two steps read at once.
 	row.guide = UI.text(row, "sans", Stoa.typeSize.body, "muted")
+	row.guide:SetJustifyH("LEFT")
+	for i, spec in ipairs({ { "Move left", -1 }, { "Move right", 1 }, { "Take off", 0 } }) do
+		local tool = plate(row)
+		tool.text = UI.text(tool, "sans", Stoa.typeSize.caption, "text")
+		tool.text:SetPoint("CENTER")
+		tool.text:SetText(spec[1])
+		tool.step = spec[2]
+		tool:SetScript("OnClick", function(self)
+			local n = tonumber(row.sel)
+			if not (console and n and self:IsEnabled()) then return end
+			if self.step == 0 then
+				console:ShelfRemove(n)
+				row.sel = math.max(1, n - 1)
+			else
+				console:ShelfMove(n, self.step)
+				row.sel = n + self.step
+			end
+		end)
+		row.tools[i] = tool
+	end
 	local kinds = console and console.SLOT_KINDS or {}
 	for i, kind in ipairs(kinds) do
 		local tile = plate(row)
@@ -780,51 +809,123 @@ function builders.slots(row, entry)
 		tile.text:SetText(kind[2])
 		tile.note:SetText(kind[3] or "")
 		tile.value = kind[1]
-		tile:SetScript("OnClick", function() if console then console:SetSlot(row.sel, kind[1]) end end)
+		tile:SetScript("OnClick", function()
+			if not console then return end
+			local n = tonumber(row.sel)
+			console:ShelfPut(n, kind[1])
+			if not n then row.sel = 1 end
+		end)
 		row.tiles[i] = tile
 	end
 	function row:Paint()
-		local slots = console and console.Slots and console.db and console:Slots() or {}
+		local list = shelf()
 		local labels = {}
 		for _, kind in ipairs(kinds) do labels[kind[1]] = kind[2] end
-		for _, well in ipairs(self.wells) do
-			local n = well.slot
-			local chosen = n == self.sel
-			well.text:SetText(labels[slots[n]] or "Empty")
-			well.back:SetVertexColor(0, 0, 0, 0.5)
-			well.edge:Set(Stoa:Color(chosen and "accent" or "hairline"))
-			colour(well.cap, chosen and "accent" or "muted")
-			colour(well.text, (chosen or well.over) and "text" or "muted")
+		local adding = self.sel == "add"
+		for _, w in ipairs(self.wells) do
+			if w:IsShown() then
+				local chosen = w.index == self.sel
+				w.back:SetVertexColor(0, 0, 0, w.index == "add" and 0.2 or 0.5)
+				w.edge:Set(Stoa:Color(chosen and "accent" or "hairline"))
+				colour(w.cap, chosen and "accent" or "muted")
+				colour(w.text, (chosen or w.over) and "text" or "muted")
+			end
 		end
 		local r, g, b = Stoa:Color("accent")
-		self.guide:SetText(("Slot %d holds |cff%02x%02x%02x%s|r. Click a page below to change it, or another slot above."):format(place(self.sel), r * 255, g * 255, b * 255, labels[slots[self.sel]] or "Empty") .. (self.sel == 4 and console and console.fourthLeftOut and " It doesn't fit beside your action bars on this screen, so it's left out for now." or ""))
+		local hex = ("|cff%02x%02x%02x"):format(r * 255, g * 255, b * 255)
+		local n = tonumber(self.sel)
+		local guide
+		if adding then
+			guide = "Click a page below to add it at the left end of the shelf."
+		elseif n and list[n] then
+			guide = ("Card %d holds %s%s|r. Click a page below to put it there; one already on the shelf trades places."):format(n, hex, labels[list[n]] or list[n])
+		else
+			guide = "Your shelf is empty. Click + Add, then a page."
+		end
+		local out = console and console.shelfLeftOut or {}
+		if #out > 0 then
+			local names = {}
+			for _, kind in ipairs(out) do names[#names + 1] = labels[kind] or kind end
+			guide = guide .. (" %s %s't fit beside your action bars on this screen, so %s left out for now."):format(table.concat(names, " and "), #out > 1 and "don" or "doesn", #out > 1 and "they're" or "it's")
+		end
+		self.guide:SetText(guide)
+		local ends = { n and n > 1, n and n < #list, n and list[n] ~= nil }
+		for i, tool in ipairs(self.tools) do
+			tool:SetEnabled(ends[i] and true or false)
+			tool:SetAlpha(ends[i] and 1 or 0.35)
+			tool.back:SetVertexColor(0, 0, 0, tool.over and ends[i] and 0.45 or 0.25)
+			tool.edge:Set(Stoa:Color(tool.over and ends[i] and "accent" or "hairline"))
+		end
 		for _, tile in ipairs(self.tiles) do
 			local at
-			for n, held in ipairs(slots) do
-				if held == tile.value and held ~= "empty" then at = n end
+			for m, held in ipairs(list) do
+				if held == tile.value and held ~= "empty" then at = m end
 			end
-			tile.mark:SetText(at and ("SLOT " .. place(at)) or "")
+			local w = console and console.ShelfWidth and console.ShelfWidth(tile.value) or 196
+			tile.mark:SetText(at and ("CARD " .. at) or widthWord(w / 196):upper())
+			colour(tile.mark, at and "accent" or "muted")
 			tile.back:SetVertexColor(0, 0, 0, tile.over and 0.45 or 0.25)
-			tile.edge:Set(Stoa:Color((tile.over or at == self.sel) and "accent" or "hairline"))
+			tile.edge:Set(Stoa:Color((tile.over or (at and at == n)) and "accent" or "hairline"))
 			colour(tile.text, (at or tile.over) and "text" or "muted")
 		end
 	end
 	function row:Layout(w)
 		local y = -nameHeight(self, w) - 4
 		local gap = 6
-		local count = #self.wells
-		local third = math.floor((w - gap * (count - 1)) / count)
-		for n, well in ipairs(self.wells) do
-			well:SetSize(third, WELL_H)
-			well:ClearAllPoints()
-			well:SetPoint("TOPLEFT", (n - 1) * (third + gap), y)
+		local list = shelf()
+		local labels = {}
+		for _, kind in ipairs(kinds) do labels[kind[1]] = kind[2] end
+		-- Each well as wide as its card, the add well as wide as the room
+		-- left; all scaled to the row.
+		local units, parts = {}, 0
+		for i, kind in ipairs(list) do
+			units[i] = console and console.ShelfWidth and console.ShelfWidth(kind) / 196 or 1
+			parts = parts + units[i]
 		end
-		y = y - WELL_H - 10
+		local spare = console and console.shelfSpare
+		if spare then
+			units[#units + 1] = spare / 196
+			parts = parts + units[#units]
+		end
+		if self.sel ~= "add" and not (tonumber(self.sel) and list[self.sel]) then self.sel = #list > 0 and 1 or "add" end
+		if self.sel == "add" and not spare and #list > 0 then self.sel = 1 end
+		local per = (w - gap * math.max(0, #units - 1)) / math.max(parts, 3)
+		local x = 0
+		for i = 1, #units do
+			local ww = well(i)
+			local add = spare and i == #units
+			-- The add well stands at the left, where the ghost card does.
+			ww.index = add and "add" or i
+			ww.cap:SetText(add and "ROOM LEFT" or ("CARD " .. i .. "  " .. UI.DOT .. "  " .. widthWord(units[i]):upper()))
+			ww.text:SetText(add and "+ Add" or (labels[list[i]] or list[i]))
+			ww:SetSize(math.floor(per * units[i]), WELL_H)
+			ww:Show()
+		end
+		for i = #units + 1, #self.wells do self.wells[i]:Hide() end
+		-- Screen order: the add well first.
+		local order = {}
+		if spare then order[1] = self.wells[#units] end
+		for i = 1, #list do order[#order + 1] = self.wells[i] end
+		for _, ww in ipairs(order) do
+			ww:ClearAllPoints()
+			ww:SetPoint("TOPLEFT", x, y)
+			x = x + ww:GetWidth() + gap
+		end
+		y = y - WELL_H - 8
+		local tx = 0
+		for _, tool in ipairs(self.tools) do
+			tool:SetSize(math.max(64, tool.text:GetStringWidth() + 20), 22)
+			tool:ClearAllPoints()
+			tool:SetPoint("TOPLEFT", tx, y)
+			tx = tx + tool:GetWidth() + gap
+		end
+		y = y - 22 - 8
 		self.guide:ClearAllPoints()
 		self.guide:SetPoint("TOPLEFT", 0, y)
 		self.guide:SetWidth(w)
-		self.guide:SetJustifyH("LEFT")
-		y = y - 18
+		self:Paint()
+		y = y - math.max(18, (tonumber(self.guide:GetStringHeight()) or 14) + 6)
+		local third = math.floor((w - gap * 2) / 3)
 		local group, col, heads = nil, 0, 0
 		for i, tile in ipairs(self.tiles) do
 			local g = kinds[i][4]

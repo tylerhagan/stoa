@@ -773,32 +773,55 @@ do
 				for _, option in ipairs(entry.options) do O.set(entry, option[1]) end
 				O.set(entry, was)
 			elseif entry.kind == "slots" then
-				-- Every tile into every slot, then a caption's list on the console.
+				-- Every tile onto every card, the tools, then the console's own:
+				-- a caption's list, its tools and the ghost card.
 				local c, row = Stoa.modules.Grimoire, W.rowFor(entry)
-				local was = c:Slots()
+				local was = c:Shelf()
 				for _, well in ipairs(row.wells) do
-					well:GetScript("OnClick")(well)
-					for _, tile in ipairs(row.tiles) do tile:GetScript("OnClick")(tile) end
+					if well:IsShown() then
+						well:GetScript("OnClick")(well)
+						for _, tile in ipairs(row.tiles) do tile:GetScript("OnClick")(tile) end
+					end
 				end
-				assert(c:Slots()[1] == "empty" and c:Slots()[3] == "empty", "slots emptied")
-				c:SetSlot(1, "week"); c:SetSlot(2, "week")
-				assert(c:Slots()[2] == "week" and c:Slots()[1] == "empty", "slots swap")
+				for _, tool in ipairs(row.tools) do tool:GetScript("OnClick")(tool) end
+				c.db.shelf = { "ready", "journey", "company" }
+				c:ShelfPut(nil, "week")
+				assert(c:Shelf()[1] == "week" and #c:Shelf() == 4, "add goes on the left")
+				c:ShelfPut(1, "company")
+				assert(c:Shelf()[1] == "company" and c:Shelf()[4] == "week", "a card on the shelf trades places")
+				c:ShelfMove(1, 1)
+				assert(c:Shelf()[2] == "company", "move right")
+				c:ShelfRemove(2)
+				assert(#c:Shelf() == 3, "take off")
+				c:ShelfPut(nil, "empty"); c:ShelfPut(nil, "empty")
+				assert(c:Shelf()[1] == "empty" and c:Shelf()[2] == "empty", "empty cards repeat")
+				c.shelfRoom = 196 * 3 + 40
+				local list, out = c:ShelfPlan(nil, "meter1")
+				c.shelfRoom = nil
+				c.db.shelf = { "ready", "journey", "company" }
 				if c.frame and not c.slimCard and not c.db.freeRight then
-					-- The sim's screen has no width, so no slot is placed: make the handle.
+					-- The sim's screen has no width, so no card is placed: make the handle.
 					local handle = c:EmptyHandle(1)
 					handle:GetScript("OnEnter")(handle)
+					assert(c.shelfTools and c.shelfTools:IsShown(), "caption shows its tools")
+					c.shelfTools.buttons[2]:GetScript("OnClick")(c.shelfTools.buttons[2])
+					assert(c:Shelf()[2] == "ready", "tool moves the card")
 					handle:GetScript("OnClick")(handle)
 					handle:GetScript("OnLeave")(handle)
 					assert(StoaSettingsMenu and StoaSettingsMenu:IsShown(), "caption opens the list")
 					StoaSettingsMenu.rows[1]:GetScript("OnClick")(StoaSettingsMenu.rows[1])
-					assert(c:Slots()[1] == "ready", "list sets the slot")
+					assert(c:Shelf()[1] == "ready", "list sets the card")
+					local ghost = c:ShelfGhost()
+					ghost:GetScript("OnEnter")(ghost)
+					ghost:GetScript("OnClick")(ghost)
+					assert(StoaSettingsMenu:IsShown(), "ghost opens the list")
+					StoaSettingsMenu.rows[4]:GetScript("OnClick")(StoaSettingsMenu.rows[4])
+					assert(#c:Shelf() == 4, "ghost adds a card")
+					ghost:GetScript("OnLeave")(ghost)
 				end
-				-- Slot 4 stands left of the rest and takes any page.
-				c:SetSlot(4, "week")
-				assert(c:Slots()[4] == "week", "slot 4 holds a page")
+				c.db.shelf = was
 				c:FitPages()
-				for n, kind in ipairs(was) do c:SetSlot(n, kind) end
-				for n, kind in ipairs(was) do assert(c:Slots()[n] == kind, "slots put back") end
+				assert(#c:Shelf() == #was, "shelf put back")
 			elseif entry.kind == "words" then
 				local before, had = #entry.items(), {}
 				for _, item in ipairs(entry.items()) do had[item[1]] = true end
