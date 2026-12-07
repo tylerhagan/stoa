@@ -3379,6 +3379,8 @@ function Console:ShelfGhost()
 	ghost.label:SetPoint("CENTER", 0, 7)
 	ghost.note = text(ghost, "sans", Stoa.typeSize.caption, "muted")
 	ghost.note:SetPoint("TOP", ghost.label, "BOTTOM", 0, -5)
+	ghost.note:SetJustifyH("CENTER")
+	ghost.note:SetSpacing(2)
 	ghost.add = true
 	ghost:SetScript("OnEnter", function(own) own.over = true Console:ShelfReveal() end)
 	ghost:SetScript("OnLeave", function(own) own.over = nil Console:ShelfReveal() end)
@@ -3657,7 +3659,7 @@ function Console:FitPages()
 		ghost:SetPoint("TOPLEFT", frame, "TOPLEFT", left, slate and SLATE_TOP or top)
 		ghost:SetPoint("BOTTOMRIGHT", frame, "TOPLEFT", right, slate and 0 or (top - math.max(60, page:GetHeight() - 10)))
 		if slate then ghost:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", right, SLATE_BOTTOM) end
-		ghost.note:SetText(ghostW >= DOCK_WIDTH and "Room for a card or a meter" or "Room for one STOA card")
+		ghost.note:SetText(ghostW >= DOCK_WIDTH and "Room for a card\nor a meter" or "Room for one\nSTOA card")
 		ghost:Show()
 		self:ShelfReveal()
 	elseif self.shelfGhost then
