@@ -3627,23 +3627,37 @@ function Console:FitPages()
 		x = x + w + gap
 	end
 	-- The ghost card, left of the row, while the room holds another card:
-	-- drawn as that card would stand, its pad, the air beside the bars and
-	-- beside the cards all kept clear (Slate's joined card pads wider).
-	local ghostW
+	-- the same test a real card meets (the row closes up its gaps to take
+	-- it), drawn where that card would stand, with its pad, and kept clear
+	-- of the cards as they stand now.
+	local ghostW, left, right
 	local slate = self:Slate() and not self.slimCard
 	local cardPad = slate and FOURTH.joinedPad or 0
 	local pageLeft = width - inset - total
-	local right = pageLeft - (#chosen > 0 and (slate and cardPad + SLATE_AIR or gap) or 0)
-	local least = width / 2 + rightClear + (slate and SLATE_PAD + SLATE_AIR or COLUMN_GAP / 2)
-	local outer = right - least
-	if not (free or self.slimCard) and #leftOut == 0 and outer >= COLUMN_WIDTH + cardPad * 2 then
-		ghostW = outer >= DOCK_WIDTH + cardPad * 2 and DOCK_WIDTH or COLUMN_WIDTH
+	local function fitGap(list)
+		for _, g in ipairs(self:ShelfGaps(#list)) do
+			if SHELF.span(list, g) <= room then return g end
+		end
+	end
+	if not (free or self.slimCard) and #leftOut == 0 then
+		for _, probe in ipairs({ "meter1", "empty" }) do
+			local trial = { probe }
+			for _, kind in ipairs(chosen) do trial[#trial + 1] = kind end
+			local g = not ghostW and fitGap(trial)
+			if g then
+				ghostW = SHELF.width(probe)
+				local from = width - inset - SHELF.span(trial, g)
+				left = math.max(from - cardPad, width / 2 + rightClear + (slate and SLATE_AIR_LEAST or 0))
+				right = from + ghostW + cardPad
+				if #chosen > 0 then right = math.min(right, pageLeft - cardPad - (slate and SLATE_AIR_LEAST or COLUMN_GAP / 2)) end
+			end
+		end
 	end
 	if ghostW then
 		local ghost = self:ShelfGhost()
 		local _, top = self:PageInset()
 		ghost:ClearAllPoints()
-		ghost:SetPoint("TOPLEFT", frame, "TOPLEFT", right - ghostW - cardPad * 2, slate and SLATE_TOP or top)
+		ghost:SetPoint("TOPLEFT", frame, "TOPLEFT", left, slate and SLATE_TOP or top)
 		ghost:SetPoint("BOTTOMRIGHT", frame, "TOPLEFT", right, slate and 0 or (top - math.max(60, page:GetHeight() - 10)))
 		if slate then ghost:SetPoint("BOTTOMRIGHT", frame, "BOTTOMLEFT", right, SLATE_BOTTOM) end
 		ghost.note:SetText(ghostW >= DOCK_WIDTH and "Room for a card or a meter" or "Room for one STOA card")
