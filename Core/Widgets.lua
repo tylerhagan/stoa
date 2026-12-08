@@ -1408,18 +1408,18 @@ function UI.ledge(owner, fill, layer)
 	if inner then
 		inner:SetDrawLayer(layer or "BACKGROUND", 0)
 		inner:ClearAllPoints()
-		inner:SetPoint("TOPLEFT", fill, "TOPLEFT", L.innerInset, -L.innerInset)
-		inner:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", -L.innerInset, L.innerInset)
+		inner:SetPoint("TOPLEFT", fill, "TOPLEFT", L.innerInset + 1, -(L.innerInset + 1))
+		inner:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", -(L.innerInset + 1), L.innerInset + 1)
 		-- A dark groove, not a second light: it stays clear of the catch.
 		inner:SetVertexColor(0, 0, 0, L.inner)
-		-- And a hairline of light just inside it, the cut's lit wall, so
-		-- the line reads as engraved rather than drawn.
+		-- And a hairline of light just outside it: a raised ridge, light
+		-- then dark, rather than a cut.
 		local lit = UI.sliced(owner, layer or "BACKGROUND", "CardEdge.tga", nil, nil, true)
 		if lit then
 			lit:SetDrawLayer(layer or "BACKGROUND", 0)
 			lit:ClearAllPoints()
-			lit:SetPoint("TOPLEFT", fill, "TOPLEFT", L.innerInset + 1, -(L.innerInset + 1))
-			lit:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", -(L.innerInset + 1), L.innerInset + 1)
+			lit:SetPoint("TOPLEFT", fill, "TOPLEFT", L.innerInset, -L.innerInset)
+			lit:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", -L.innerInset, L.innerInset)
 			UI.tint(lit, "text", L.lit)
 			inner.stoaLit = lit
 		end
