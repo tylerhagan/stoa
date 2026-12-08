@@ -1320,7 +1320,7 @@ end
 -- it (its stoaDrop, for callers that place the parts themselves). With it
 -- come a faint 1px diagonal hatch fading down the face and a dark groove
 -- cut a few pixels inside the edge; both follow `fill`.
-UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6, hatch = 0.06, hatchInset = 4, inner = 0.4, innerInset = 4 }
+UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6, hatch = 0.06, hatchInset = 4, inner = 0.6, innerInset = 4 }
 function UI.ledge(owner, fill, layer)
 	if not (UI.slateMatte() and owner and owner.CreateTexture and fill) then return nil end
 	local L = UI.LEDGE

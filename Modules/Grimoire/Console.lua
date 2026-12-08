@@ -2339,6 +2339,8 @@ function Console:BuildFellowship(frame, space)
 		Stoa:SetFont(free, "sans", Stoa.typeSize.body)
 		free:ClearAllPoints()
 		free:SetPoint("RIGHT", of, "LEFT", -4, 0)
+		-- Carbon: Bags sits in a well like the job rows above it.
+		UI.rowWell(bags, 4)
 	end
 	-- Hover explains, click opens (the same as At a glance's lines).
 	for button, key in pairs({ [gear] = "durability", [bags] = "bags" }) do
@@ -2455,8 +2457,8 @@ function Console:BuildFellowship(frame, space)
 	self.rateNote, self.questNote, self.trainerNote = rate, quest, trainer
 	-- Matte: the Journey lines sit in wells, like At a glance's rows.
 	if not self.db.slim then
-		UI.rowWell(quest, 2)
-		UI.rowWell(trainer, 2)
+		UI.rowWell(quest, 4)
+		UI.rowWell(trainer, 4)
 	end
 
 	-- Company.
@@ -3078,8 +3080,10 @@ function Console:BuildSlateJobs(col, role)
 	for i = 1, SLATE_JOB_ROWS do
 		local row = CreateFrame("Button", nil, col)
 		row:SetSize(COLUMN_WIDTH, SLATE_JOB_H)
-		row:SetPoint("TOPLEFT", role, "BOTTOMLEFT", 0, -6 - (i - 1) * SLATE_JOB_H)
-		UI.rowWell(row, -1)
+		-- (Carbon: 2 more between rows, so their wells don't touch.)
+		local pitch = UI.slateMatte() and SLATE_JOB_H + 2 or SLATE_JOB_H
+		row:SetPoint("TOPLEFT", role, "BOTTOMLEFT", 0, -6 - (i - 1) * pitch)
+		UI.rowWell(row)
 		local mark = UI.glyph(row, "DiamondSmall", 8, "accent")
 		mark:SetPoint("LEFT", 0, 0)
 		local words = text(row, "sans", Stoa.typeSize.body, "text")
@@ -3134,7 +3138,7 @@ function Console:ShowSlateJobs(list)
 	-- is last.
 	self.gear:SetShown(not any)
 	self.bags:ClearAllPoints()
-	self.bags:SetPoint("TOPLEFT", any and last or self.gear, "BOTTOMLEFT", 0, any and -4 or -8)
+	self.bags:SetPoint("TOPLEFT", any and last or self.gear, "BOTTOMLEFT", 0, any and (UI.slateMatte() and -6 or -4) or -8)
 	return any and true or false
 end
 
@@ -3348,7 +3352,9 @@ function Console:SettleNext()
 	if quest then
 		-- Slate's card has the room for the cards' 20 pitch, except under
 		-- the pace row, where both lines must still fit.
-		note:SetPoint("TOPLEFT", questNote, "BOTTOMLEFT", 0, (UI.slate() and not self.db.slim and not paced) and -8 or -4)
+		-- (Carbon's taller wells want more air between the two.)
+		local gap = (UI.slate() and not self.db.slim and not paced) and (UI.slateMatte() and -14 or -8) or -4
+		note:SetPoint("TOPLEFT", questNote, "BOTTOMLEFT", 0, gap)
 	else
 		note:SetPoint("TOPLEFT", questNote, "TOPLEFT")
 	end
