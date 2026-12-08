@@ -2457,8 +2457,8 @@ function Console:BuildFellowship(frame, space)
 	self.rateNote, self.questNote, self.trainerNote = rate, quest, trainer
 	-- Matte: the Journey lines sit in wells, like At a glance's rows.
 	if not self.db.slim then
-		UI.rowWell(quest, 4)
-		UI.rowWell(trainer, 4)
+		self.questWell = UI.rowWell(quest, 4)
+		self.trainerWell = UI.rowWell(trainer, 4)
 	end
 
 	-- Company.
@@ -3355,6 +3355,9 @@ function Console:SettleNext()
 		-- (Carbon's taller wells want more air between the two.)
 		local gap = (UI.slate() and not self.db.slim and not paced) and (UI.slateMatte() and -14 or -8) or -4
 		note:SetPoint("TOPLEFT", questNote, "BOTTOMLEFT", 0, gap)
+		-- Under the pace row the two lines sit close: thinner wells.
+		UI.wellPad(self.questWell, paced and 1 or 4)
+		UI.wellPad(self.trainerWell, paced and 1 or 4)
 	else
 		note:SetPoint("TOPLEFT", questNote, "TOPLEFT")
 	end

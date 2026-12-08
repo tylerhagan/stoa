@@ -1366,6 +1366,15 @@ end
 -- the card, with a faint shine along its top. `region` is the row; a font
 -- string's well is drawn on its parent and shows and hides with it.
 UI.WELL = { fill = 0.3, shine = 0.05, pad = 6, slice = 5 }
+-- How far a well reaches above and below its row (rows that move into a
+-- tighter spot take a thinner well).
+function UI.wellPad(well, padY)
+	if not (well and well.stoaRegion) then return end
+	local region, pad = well.stoaRegion, UI.WELL.pad
+	well:ClearAllPoints()
+	well:SetPoint("TOPLEFT", region, "TOPLEFT", -pad, padY)
+	well:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", pad, -padY)
+end
 function UI.rowWell(region, padY)
 	if not (UI.slateMatte() and region) then return nil end
 	local owner = region.CreateTexture and region or region:GetParent()
@@ -1376,9 +1385,8 @@ function UI.rowWell(region, padY)
 	if not well then return nil end
 	well:SetDrawLayer("BACKGROUND", 2)
 	well:SetVertexColor(0, 0, 0, W.fill)
-	well:ClearAllPoints()
-	well:SetPoint("TOPLEFT", region, "TOPLEFT", -W.pad, padY)
-	well:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", W.pad, -padY)
+	well.stoaRegion = region
+	UI.wellPad(well, padY)
 	local shine = owner:CreateTexture(nil, "BACKGROUND", nil, 3)
 	shine:SetTexture(UI.WHITE)
 	UI.pixel(shine, "height")
