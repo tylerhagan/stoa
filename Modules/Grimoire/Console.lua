@@ -1589,6 +1589,25 @@ function Console:BuildYou(card)
 	end
 	local health, healthText = meter("health", "text")
 	local mana, manaText = meter("mana", "mana")
+	UI.roundBar(health)
+	UI.roundBar(mana)
+	-- Carbon: each wing (name, number and bar) sits in one long well. The
+	-- well hangs from an empty texture so it draws on the card itself,
+	-- under the words.
+	if UI.slateMatte() then
+		local inner = YOU_SEAL / 2 + YOU_GAP
+		for _, left in ipairs({ true, false }) do
+			local zone = card:CreateTexture(nil, "BACKGROUND")
+			if left then
+				zone:SetPoint("TOPLEFT", card, "LEFT", YOU_PAD, 16)
+				zone:SetPoint("BOTTOMRIGHT", card, "CENTER", -inner, -13)
+			else
+				zone:SetPoint("TOPLEFT", card, "CENTER", inner, 16)
+				zone:SetPoint("BOTTOMRIGHT", card, "RIGHT", -YOU_PAD, -13)
+			end
+			UI.rowWell(zone, 0)
+		end
+	end
 	self.health, self.healthText = health, healthText
 	self.mana, self.manaText = mana, manaText
 	-- The card fades as one, so its parts need no fade of their own.
@@ -2146,6 +2165,13 @@ local function slotHandle(parent, heading)
 					if not dot then
 						dot = UI.circle(own, "ARTWORK", 1, SLOT_DOT)
 						dot:SetTexture("Interface\\Buttons\\WHITE8x8")
+						-- Carbon: a hole has a catch of light on its lower
+						-- lip, so it reads as carved.
+						if UI.slateMatte() then
+							dot.catch = UI.circle(own, "ARTWORK", 0, SLOT_DOT)
+							dot.catch:SetTexture("Interface\\Buttons\\WHITE8x8")
+							dot.catch:SetPoint("CENTER", dot, "CENTER", 0, -1)
+						end
 						dots[n] = dot
 					end
 					dot.stoaKind = entry[1]
@@ -2156,6 +2182,10 @@ local function slotHandle(parent, heading)
 		local ar, ag, ab = Stoa:Color("accent")
 		for i, dot in ipairs(dots) do
 			dot:SetShown(i <= n)
+			if dot.catch then
+				dot.catch:SetShown(i <= n and dot.stoaKind ~= held)
+				dot.catch:SetVertexColor(1, 1, 1, 0.1)
+			end
 			if i <= n then
 				dot:ClearAllPoints()
 				dot:SetPoint("RIGHT", heading, "LEFT", COLUMN_WIDTH - (n - i) * (SLOT_DOT + SLOT_DOT_GAP), 0)

@@ -558,6 +558,46 @@ function UI.bar(parent, width, height, token)
 	return sb
 end
 
+-- Carbon: a bar with rounded ends, in a rounded dark track. The bar's own
+-- fill is hidden and a rounded piece follows its value and colour (a
+-- status bar's texture can't be sliced). The value jumps, not glides, so
+-- this is for quiet bars, not ones that ease.
+local BAR_SLICE = 2
+function UI.roundBar(sb)
+	if not (UI.slateMatte() and sb and sb.GetStatusBarTexture) then return end
+	local fill = UI.sliced(sb, "ARTWORK", "SlateBar.tga", 0, BAR_SLICE, true)
+	local groove = UI.sliced(sb, "BACKGROUND", "SlateBar.tga", 0, BAR_SLICE, true)
+	if not (fill and groove) then return end
+	if sb.track then sb.track:Hide() end
+	groove:SetVertexColor(0, 0, 0, 0.5)
+	fill:ClearAllPoints()
+	fill:SetPoint("TOPLEFT")
+	fill:SetPoint("BOTTOMLEFT")
+	sb:GetStatusBarTexture():SetAlpha(0)
+	local function fit()
+		local lo, hi = sb:GetMinMaxValues()
+		local v = sb:GetValue()
+		if Stoa:IsSecret(v) or Stoa:IsSecret(hi) then return end
+		local share = (hi or 0) > (lo or 0) and (v - lo) / (hi - lo) or 0
+		share = math.max(0, math.min(1, share))
+		local width = (sb:GetWidth() or 0) * share
+		fill:SetShown(width > 0.5)
+		fill:SetWidth(math.max(width, sb:GetHeight() or 1))
+	end
+	hooksecurefunc(sb, "SetValue", fit)
+	hooksecurefunc(sb, "SetMinMaxValues", fit)
+	sb:HookScript("OnSizeChanged", fit)
+	local set = sb.SetStatusBarColor
+	sb.SetStatusBarColor = function(self, r, g, b, a)
+		set(self, r, g, b, a)
+		if type(r) == "number" and not Stoa:IsSecret(r) then fill:SetVertexColor(r, g, b, a or 1) end
+	end
+	local r, g, b, a = sb:GetStatusBarColor()
+	if r then fill:SetVertexColor(r, g, b, a or 1) end
+	sb.stoaRoundFill = fill
+	fit()
+end
+
 -- Health and power glide to a new value rather than jump (the game eases
 -- the bar itself, so it works on hidden values too). A bar that has just
 -- changed whose health it shows snaps instead.
@@ -1092,7 +1132,10 @@ end
 SHARP["MatteBlock.tga"] = "SharpBlock.tga"
 
 -- Slate's matte finish rounds its cards a little more.
-local ROUND = { ["CardFill.tga"] = "SlateRoundFill.tga", ["CardEdge.tga"] = "SlateRoundEdge.tga" }
+local ROUND = {
+	["CardFill.tga"] = "SlateRoundFill.tga", ["CardEdge.tga"] = "SlateRoundEdge.tga",
+	["PlateFill.tga"] = "SlatePlateFill.tga", ["PlateEdge.tga"] = "SlatePlateEdge.tga",
+}
 
 local function sliced(parent, layer, file, outset, margin, keep)
 	if not parent.CreateTexture then return nil end
@@ -1370,12 +1413,12 @@ UI.WELL = { fill = 0.3, shine = 0.05, pad = 6, slice = 5 }
 -- tighter spot take a thinner well).
 function UI.wellPad(well, padY)
 	if not (well and well.stoaRegion) then return end
-	local region, pad = well.stoaRegion, UI.WELL.pad
+	local region, pad = well.stoaRegion, well.stoaPadX or UI.WELL.pad
 	well:ClearAllPoints()
 	well:SetPoint("TOPLEFT", region, "TOPLEFT", -pad, padY)
 	well:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", pad, -padY)
 end
-function UI.rowWell(region, padY)
+function UI.rowWell(region, padY, padX)
 	if not (UI.slateMatte() and region) then return nil end
 	local owner = region.CreateTexture and region or region:GetParent()
 	if not (owner and owner.CreateTexture) then return nil end
@@ -1385,7 +1428,7 @@ function UI.rowWell(region, padY)
 	if not well then return nil end
 	well:SetDrawLayer("BACKGROUND", 2)
 	well:SetVertexColor(0, 0, 0, W.fill)
-	well.stoaRegion = region
+	well.stoaRegion, well.stoaPadX = region, padX
 	UI.wellPad(well, padY)
 	local shine = owner:CreateTexture(nil, "BACKGROUND", nil, 3)
 	shine:SetTexture(UI.WHITE)
