@@ -1371,7 +1371,7 @@ function UI.rowWell(region, padY)
 	if not (owner and owner.CreateTexture) then return nil end
 	local W = UI.WELL
 	padY = padY or 0
-	local well = UI.sliced(owner, "BACKGROUND", "MatteWell.tga", nil, W.slice, true)
+	local well = UI.sliced(owner, "BACKGROUND", "SlateWell.tga", nil, W.slice, true)
 	if not well then return nil end
 	well:SetDrawLayer("BACKGROUND", 2)
 	well:SetVertexColor(0, 0, 0, W.fill)
