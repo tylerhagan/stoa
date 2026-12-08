@@ -545,7 +545,7 @@ function UI.bar(parent, width, height, token)
 	UI.paint(sb, token)
 	local track = sb:CreateTexture(nil, "BACKGROUND")
 	track:SetAllPoints()
-	if UI.matte() then
+	if UI.matte() or UI.slateMatte() then
 		-- Matte: the bar runs in a dark groove, a shade under the shell,
 		-- not a lighter strip that reads as an outline when it is empty.
 		track:SetColorTexture(0, 0, 0, 0.5)
@@ -1308,6 +1308,63 @@ end
 -- fine edge, with no soft shadow and no lit top.
 function UI.slateMatte()
 	return Stoa.db ~= nil and Stoa.db.material == "slate" and Stoa.db.slateFinish == "matte"
+end
+
+-- Matte's touches. The ledge: a catch of light along a card's top edge and
+-- a dark lip under its foot, so it reads as a cut slab. `fill` is what the
+-- catch follows; the lip is the card's own shape dropped LEDGE.drop below
+-- it (its stoaDrop, for callers that place the parts themselves).
+UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6 }
+function UI.ledge(owner, fill, layer)
+	if not (UI.slateMatte() and owner and owner.CreateTexture and fill) then return nil end
+	local L = UI.LEDGE
+	local lip = UI.sliced(owner, layer or "BACKGROUND", "CardFill.tga")
+	if lip then
+		lip:SetDrawLayer(layer or "BACKGROUND", -5)
+		lip:SetVertexColor(0, 0, 0, L.lip)
+		lip.stoaDrop = L.drop
+		lip:ClearAllPoints()
+		lip:SetPoint("TOPLEFT", 0, -L.drop)
+		lip:SetPoint("BOTTOMRIGHT", 0, -L.drop)
+	end
+	local catch = owner:CreateTexture(nil, layer or "BACKGROUND", nil, 1)
+	catch:SetTexture(UI.WHITE)
+	UI.pixel(catch, "height")
+	catch:SetPoint("TOPLEFT", fill, "TOPLEFT", L.inset, -1)
+	catch:SetPoint("TOPRIGHT", fill, "TOPRIGHT", -L.inset, -1)
+	UI.tint(catch, "text", L.catch)
+	return lip, catch
+end
+
+-- The wells: a row of figures (or a bar) sits in a darker strip pressed
+-- into the card, a fine shade along its top. `region` is the row; a font
+-- string's well is drawn on its parent and shows and hides with it.
+UI.WELL = { fill = 0.3, shade = 0.4, pad = 6 }
+function UI.rowWell(region, padY)
+	if not (UI.slateMatte() and region) then return nil end
+	local owner = region.CreateTexture and region or region:GetParent()
+	if not (owner and owner.CreateTexture) then return nil end
+	local W = UI.WELL
+	padY = padY or 0
+	local well = owner:CreateTexture(nil, "BACKGROUND", nil, 2)
+	well:SetColorTexture(0, 0, 0, W.fill)
+	well:SetPoint("TOPLEFT", region, "TOPLEFT", -W.pad, padY)
+	well:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", W.pad, -padY)
+	local shade = owner:CreateTexture(nil, "BACKGROUND", nil, 3)
+	shade:SetColorTexture(0, 0, 0, W.shade)
+	UI.pixel(shade, "height")
+	shade:SetPoint("TOPLEFT", well, "TOPLEFT")
+	shade:SetPoint("TOPRIGHT", well, "TOPRIGHT")
+	if owner ~= region then
+		local function follow()
+			local on = region:IsShown()
+			well:SetShown(on)
+			shade:SetShown(on)
+		end
+		for _, method in ipairs({ "Show", "Hide", "SetShown" }) do hooksecurefunc(region, method, follow) end
+		follow()
+	end
+	return well, shade
 end
 
 -- The Classic material: the heritage look of Warcraft's own consoles. It
@@ -2869,6 +2926,12 @@ function UI.plaque(frame, coinSide, opts)
 		edge = sliced(frame, "BORDER", "CardEdge.tga")
 		plaque.lines = { edge }
 		UI.mould(frame)
+		-- Slate's matte finish: the plaque wears the cards' ledge.
+		local lip, catch = UI.ledge(frame, fill)
+		plaque.ledge = lip and { lip, catch } or (catch and { catch }) or nil
+	end
+	local function showLedge(on)
+		for _, part in ipairs(plaque.ledge or {}) do part:SetShown(on) end
 	end
 
 	-- The reaction strip along the top, inside the rounded corners.
@@ -2957,6 +3020,7 @@ function UI.plaque(frame, coinSide, opts)
 		fill:SetShown(not on)
 		if edge then edge:SetShown(not on) end
 		if frame.stoaMould then frame.stoaMould:SetShown(not on) end
+		showLedge(not on)
 		for _, part in ipairs(plaque.medallionParts) do part:SetShown(not on and not plaque.plain) end
 		if dock then
 			for _, part in pairs(dock) do part:SetShown(on) end
@@ -3021,6 +3085,7 @@ function UI.plaque(frame, coinSide, opts)
 		if edge then edge:SetShown(not on) end
 		if on then plaque:SetDocked(false) end
 		if frame.stoaMould then frame.stoaMould:SetShown(not on) end
+		showLedge(not on)
 		if plaque.medallion then
 			plaque.placeCoin(on and 0.75 or 1)
 			plaque:SetReaction(plaque.reaction)

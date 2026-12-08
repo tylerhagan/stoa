@@ -349,6 +349,10 @@ local SLATE_INSET, SLATE_LIFT = 10, 6
 -- Slate's matte finish (UI.slateMatte): each card is the target plaque's
 -- twin: its fill strength and edge, no shadow and no lit top.
 local SLATE_MATTE = { fill = 0.97, edge = 0.06 }
+-- Matte's caption tab: a card with a heading (At a glance, the pages)
+-- starts lower, at tabTop, and its heading stands in a small tab rising
+-- `tall` over that top edge, `pad` either side of the words.
+local SLATE_TAB = { top = -36, tall = 17, pad = 9 }
 
 -- The portrait stands a little higher, clear of the bars' card.
 local SLATE_SEAL_Y = 14
@@ -403,9 +407,17 @@ local function slatePlate(owner, layer)
 		shadow:SetPoint("TOPLEFT", -SLATE_SHADOW, SLATE_SHADOW - SLATE_DROP)
 		shadow:SetPoint("BOTTOMRIGHT", SLATE_SHADOW, -SLATE_SHADOW - SLATE_DROP)
 	end
-	-- Follows the fill wherever the card is placed.
+	-- Follows the fill wherever the card is placed. Matte is unlit: its
+	-- ledge's catch takes the light's place, and the lip is a part placed
+	-- with the card (its stoaDrop).
 	local light = UI.topLight(owner, "text", 0.07, fill)
-	return fill, edge, shadow, light
+	local lip
+	if matte then
+		local catch
+		lip, catch = UI.ledge(owner, fill, layer)
+		light = catch or light
+	end
+	return fill, edge, shadow, light, lip
 end
 
 -- Other modules' cards on the console (the pet's) wear the same plate.
@@ -428,6 +440,8 @@ function Console:BuildSlate(frame, drawn)
 	end
 	-- Up to four zone cards and one per page column, made as they're needed.
 	self.wells = {}
+	-- Matte: cards with a heading start lower, under its tab (TabCaption).
+	self.tabbed = UI.slateMatte() or nil
 	self.slateCard = function(i)
 		local well = self.wells[i]
 		if well then return well end
@@ -437,8 +451,9 @@ function Console:BuildSlate(frame, drawn)
 		local holder = CreateFrame("Frame", nil, frame)
 		holder:SetAllPoints(frame)
 		holder:SetFrameLevel(frame:GetFrameLevel())
-		local fill, edge, shadow, light = slatePlate(holder)
-		well = { fill, edge, shadow }
+		local fill, edge, shadow, light, lip = slatePlate(holder)
+		-- (No shadow under Matte: its lip takes the slot.)
+		well = { fill, edge, shadow or lip, shadow and lip or nil }
 		well.light = light
 		for _, part in ipairs(well) do
 			part:ClearAllPoints()
@@ -736,7 +751,7 @@ function Console:PlaceWells(zones, top)
 			for _, part in ipairs(well) do
 				local out, drop = part.stoaOutset or 0, part.stoaDrop or 0
 				part:ClearAllPoints()
-				part:SetPoint("TOPLEFT", self.frame, "TOPLEFT", math.floor(rect.left + 0.5) - out, (i == WELL_BARS and SLATE_BARS_TOP or SLATE_TOP) + out - drop)
+				part:SetPoint("TOPLEFT", self.frame, "TOPLEFT", math.floor(rect.left + 0.5) - out, (i == WELL_BARS and SLATE_BARS_TOP or (self.tabbed and (i == 2 or i > WELL_BARS)) and SLATE_TAB.top or SLATE_TOP) + out - drop)
 				part:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", math.floor(rect.right + 0.5) + out, SLATE_BOTTOM - out - drop)
 			end
 		end
@@ -2141,7 +2156,7 @@ local function slotHandle(parent, heading)
 			dot:SetShown(i <= n)
 			if i <= n then
 				dot:ClearAllPoints()
-				dot:SetPoint("RIGHT", heading, "LEFT", COLUMN_WIDTH - (n - i) * (SLOT_DOT + SLOT_DOT_GAP), 0)
+				dot:SetPoint("RIGHT", heading.stoaDotAt or heading, "LEFT", COLUMN_WIDTH - (n - i) * (SLOT_DOT + SLOT_DOT_GAP), 0)
 				if dot.stoaKind ~= held then
 					-- Darker than the card, so the other pages read as
 					-- holes pressed into it rather than marks drawn on it.
@@ -2189,6 +2204,40 @@ local function slotHandle(parent, heading)
 	return handle
 end
 
+-- Matte (full console): the heading rises into a tab on its card's top
+-- edge (the card starts lower, PlaceWells), and the rule, with everything
+-- under it, stays where it was. `where` is a second string in the tab.
+-- The page dots and Ready's count move down to the rule's line.
+function Console.TabCaption(col, heading, rule, where)
+	if not (UI.slateMatte() and not Console.db.slim) then return end
+	Console.tabbed = true
+	local T = SLATE_TAB
+	-- Where the card's top now lies, from the heading's old top.
+	local _, pageTop = Console:PageInset()
+	local cardTop = T.top - pageTop
+	heading:ClearAllPoints()
+	heading:SetPoint("BOTTOMLEFT", col, "TOPLEFT", 0, cardTop + math.floor((T.tall - Stoa.typeSize.caption) / 2) + 1)
+	rule:ClearAllPoints()
+	rule:SetPoint("TOPLEFT", col, "TOPLEFT", 0, -(Stoa.typeSize.caption + 6))
+	if rule.SetWidth and col.GetWidth then rule:SetPoint("RIGHT", col, "RIGHT") end
+	local tab = UI.sliced(col, "BACKGROUND", "CardTop.tga", 0, 6)
+	if not tab then return end
+	tab:ClearAllPoints()
+	tab:SetPoint("BOTTOMLEFT", col, "TOPLEFT", -T.pad, cardTop - 1)
+	tab:SetPoint("TOP", col, "TOP", 0, cardTop + T.tall)
+	tab:SetPoint("RIGHT", where or heading, "RIGHT", T.pad, 0)
+	UI.tint(tab, "panel", SLATE_MATTE.fill)
+	local r, g, b = Stoa:Color("panel")
+	tab:SetVertexColor(r, g, b, SLATE_MATTE.fill)
+	local catch = col:CreateTexture(nil, "BACKGROUND", nil, 1)
+	catch:SetTexture(UI.WHITE)
+	UI.pixel(catch, "height")
+	catch:SetPoint("TOPLEFT", tab, "TOPLEFT", 4, -1)
+	catch:SetPoint("TOPRIGHT", tab, "TOPRIGHT", -4, -1)
+	UI.tint(catch, "text", UI.LEDGE.catch)
+	heading.stoaDotAt, col.stoaTabbed, col.stoaTab = rule, true, tab
+end
+
 local function column(col, label)
 	-- Slate: captions stay quiet, so the accent is left for where you are
 	-- and what wants doing.
@@ -2205,6 +2254,7 @@ local function column(col, label)
 	rule:SetWidth(COLUMN_WIDTH)
 	-- Slate: the card is the section, so no rule under its heading.
 	if UI.slate() then rule:SetAlpha(0) end
+	Console.TabCaption(col, heading, rule)
 	local handle = slotHandle(col, heading)
 	handle.column = col
 	-- A page's whole heading row takes the mouse, up to its tools.
@@ -2436,6 +2486,11 @@ function Console:BuildFellowship(frame, space)
 	trainer:SetWidth(COLUMN_WIDTH)
 	trainer:SetWordWrap(false)
 	self.rateNote, self.questNote, self.trainerNote = rate, quest, trainer
+	-- Matte: the Journey lines sit in wells, like At a glance's rows.
+	if not self.db.slim then
+		UI.rowWell(quest, 2)
+		UI.rowWell(trainer, 2)
+	end
 
 	-- Company.
 	local company = column(companyCol, "Company")
@@ -3057,6 +3112,7 @@ function Console:BuildSlateJobs(col, role)
 		local row = CreateFrame("Button", nil, col)
 		row:SetSize(COLUMN_WIDTH, SLATE_JOB_H)
 		row:SetPoint("TOPLEFT", role, "BOTTOMLEFT", 0, -6 - (i - 1) * SLATE_JOB_H)
+		UI.rowWell(row, -1)
 		local mark = UI.glyph(row, "DiamondSmall", 8, "accent")
 		mark:SetPoint("LEFT", 0, 0)
 		local words = text(row, "sans", Stoa.typeSize.body, "text")
@@ -3082,7 +3138,7 @@ function Console.PlaceJobBadge(col)
 	if first and first:IsShown() then
 		badge:SetPoint("RIGHT", first, "LEFT", -6, 0)
 	else
-		badge:SetPoint("TOPRIGHT", col, "TOPRIGHT", 0, 2)
+		badge:SetPoint("TOPRIGHT", col, "TOPRIGHT", 0, col.stoaTabbed and -14 or 2)
 	end
 end
 
