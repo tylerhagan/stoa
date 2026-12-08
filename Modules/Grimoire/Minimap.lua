@@ -24,6 +24,9 @@ local PAINTED = {
 local SLATE_SIDE, SLATE_ABOVE, SLATE_BELOW = 8, 26, 22
 -- Carbon: how far the map's well shows round it, and how dark it is.
 local CARBON_WELL, CARBON_WELL_ALPHA = 3, 0.55
+-- The well's corner: the map mask's (MinimapMask, about 14 on a 200 map)
+-- plus CARBON_WELL, so the two curves run side by side.
+local CARBON_WELL_CORNER = 17
 -- Matte: how far the housing's rim and its black lip stand out from the map.
 local HOUSING_RIM, HOUSING_LIP = 13, 4
 
@@ -160,8 +163,18 @@ function MinimapStyle:Square(map, frame, painted)
 			-- Carbon: the card's ledge and hatch, and the map sunk in a
 			-- rounded well with a faint shine along its top.
 			UI.ledge(card, fill)
-			local well = UI.rowWell(frame, CARBON_WELL, CARBON_WELL)
-			if well then well:SetVertexColor(0, 0, 0, CARBON_WELL_ALPHA) end
+			-- (Its corner follows the map's own, CARBON_WELL further out.)
+			local well = UI.sliced(frame, "BACKGROUND", "SlateMapWell.tga", CARBON_WELL, CARBON_WELL_CORNER, true)
+			if well then
+				well:SetDrawLayer("BACKGROUND", 2)
+				well:SetVertexColor(0, 0, 0, CARBON_WELL_ALPHA)
+				local shine = frame:CreateTexture(nil, "BACKGROUND", nil, 3)
+				shine:SetTexture(UI.WHITE)
+				UI.pixel(shine, "height")
+				shine:SetPoint("TOPLEFT", well, "TOPLEFT", CARBON_WELL_CORNER, -1)
+				shine:SetPoint("TOPRIGHT", well, "TOPRIGHT", -CARBON_WELL_CORNER, -1)
+				UI.tint(shine, "text", UI.WELL.shine)
+			end
 		end
 		return
 	end
