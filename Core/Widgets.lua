@@ -311,6 +311,16 @@ function UI.text(parent, kind, size, token, justify)
 	Stoa:SetFont(fs, kind, size)
 	fs:SetJustifyH(justify or "LEFT")
 	UI.paint(fs, token or "text")
+	-- Carbon: the large lines are pressed into the slab.
+	if (size or 0) >= Stoa.typeSize.name then UI.pressed(fs) end
+	return fs
+end
+
+-- Carbon's letterpress: a 1px black shadow under the words.
+function UI.pressed(fs)
+	if not (UI.slateMatte() and fs and fs.SetShadowColor) then return fs end
+	fs:SetShadowColor(0, 0, 0, 1)
+	fs:SetShadowOffset(0, -1)
 	return fs
 end
 
@@ -426,6 +436,7 @@ end
 function UI.caption(parent, label)
 	local fs = UI.text(parent, "sans", Stoa.typeSize.caption, "muted")
 	UI.settleText(fs, UI.spaced(label))
+	UI.pressed(fs)
 	return fs
 end
 
