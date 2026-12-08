@@ -1374,7 +1374,7 @@ end
 -- it (its stoaDrop, for callers that place the parts themselves). With it
 -- come a faint 1px diagonal hatch fading down the face and a dark groove
 -- cut a few pixels inside the edge; both follow `fill`.
-UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6, hatch = 0.06, hatchInset = 4, inner = 0.6, innerInset = 4 }
+UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6, hatch = 0.06, hatchInset = 4, inner = 0.6, innerInset = 4, lit = 0.07 }
 function UI.ledge(owner, fill, layer)
 	if not (UI.slateMatte() and owner and owner.CreateTexture and fill) then return nil end
 	local L = UI.LEDGE
@@ -1412,6 +1412,17 @@ function UI.ledge(owner, fill, layer)
 		inner:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", -L.innerInset, L.innerInset)
 		-- A dark groove, not a second light: it stays clear of the catch.
 		inner:SetVertexColor(0, 0, 0, L.inner)
+		-- And a hairline of light just inside it, the cut's lit wall, so
+		-- the line reads as engraved rather than drawn.
+		local lit = UI.sliced(owner, layer or "BACKGROUND", "CardEdge.tga", nil, nil, true)
+		if lit then
+			lit:SetDrawLayer(layer or "BACKGROUND", 0)
+			lit:ClearAllPoints()
+			lit:SetPoint("TOPLEFT", fill, "TOPLEFT", L.innerInset + 1, -(L.innerInset + 1))
+			lit:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", -(L.innerInset + 1), L.innerInset + 1)
+			UI.tint(lit, "text", L.lit)
+			inner.stoaLit = lit
+		end
 	end
 	return lip, catch, hatch, inner
 end
@@ -3021,7 +3032,7 @@ function UI.plaque(frame, coinSide, opts)
 		UI.mould(frame)
 		-- Slate's matte finish: the plaque wears the cards' ledge.
 		local lip, catch, hatch, inner = UI.ledge(frame, fill)
-		if catch then plaque.ledge = { catch, hatch, inner, lip } end
+		if catch then plaque.ledge = { catch, hatch, inner, inner and inner.stoaLit, lip } end
 	end
 	local function showLedge(on)
 		for _, part in ipairs(plaque.ledge or {}) do part:SetShown(on) end

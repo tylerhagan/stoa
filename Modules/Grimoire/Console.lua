@@ -413,7 +413,7 @@ local function slatePlate(owner, layer)
 		local catch, hatch, inner
 		lip, catch, hatch, inner = UI.ledge(owner, fill, layer)
 		if catch then
-			light = { catch, hatch, inner }
+			light = { catch, hatch, inner, inner and inner.stoaLit }
 			function light:SetShown(on)
 				for _, part in ipairs(self) do part:SetShown(on) end
 			end
