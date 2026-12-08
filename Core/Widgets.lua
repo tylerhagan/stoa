@@ -1318,9 +1318,9 @@ end
 -- a dark lip under its foot, so it reads as a cut slab. `fill` is what the
 -- catch follows; the lip is the card's own shape dropped LEDGE.drop below
 -- it (its stoaDrop, for callers that place the parts themselves). With it
--- come a faint 1px diagonal hatch fading down the face and a second hairline
--- engraved a few pixels inside the edge; both follow `fill`.
-UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6, hatch = 0.06, hatchInset = 4, inner = 0.05, innerInset = 3 }
+-- come a faint 1px diagonal hatch fading down the face and a dark groove
+-- cut a few pixels inside the edge; both follow `fill`.
+UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6, hatch = 0.06, hatchInset = 4, inner = 0.4, innerInset = 4 }
 function UI.ledge(owner, fill, layer)
 	if not (UI.slateMatte() and owner and owner.CreateTexture and fill) then return nil end
 	local L = UI.LEDGE
@@ -1356,7 +1356,8 @@ function UI.ledge(owner, fill, layer)
 		inner:ClearAllPoints()
 		inner:SetPoint("TOPLEFT", fill, "TOPLEFT", L.innerInset, -L.innerInset)
 		inner:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", -L.innerInset, L.innerInset)
-		UI.tint(inner, "text", L.inner)
+		-- A dark groove, not a second light: it stays clear of the catch.
+		inner:SetVertexColor(0, 0, 0, L.inner)
 	end
 	return lip, catch, hatch, inner
 end
