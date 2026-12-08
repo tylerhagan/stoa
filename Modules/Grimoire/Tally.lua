@@ -833,8 +833,6 @@ function Tally:BuildRow(page, index)
 	pin:SetTexture("Interface\\Buttons\\WHITE8x8")
 	UI.tint(pin, "accent")
 	if pin.SetMask then pcall(pin.SetMask, pin, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
-	-- Slate's matte finish: the row sits in a well.
-	UI.rowWell(row)
 	pin:Hide()
 	local glow = UI.pillFill(row, 4)
 	UI.tint(glow, "text", 0.08)
@@ -908,8 +906,6 @@ function Tally:Build(console)
 	local where = UI.text(page, "sans", Stoa.typeSize.caption, "muted", "LEFT")
 	where:SetPoint("LEFT", heading, "RIGHT", 8, 0)
 	self.heading, self.rule, self.where = heading, rule, where
-	-- Slate's matte finish: the heading in a tab on the card's top edge.
-	if console.TabCaption and not self.centred then console.TabCaption(page, heading, rule, where) end
 
 	self.rows = {}
 	for i = 1, MAX_ROWS do self.rows[i] = self:BuildRow(page, i) end

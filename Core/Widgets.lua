@@ -545,7 +545,7 @@ function UI.bar(parent, width, height, token)
 	UI.paint(sb, token)
 	local track = sb:CreateTexture(nil, "BACKGROUND")
 	track:SetAllPoints()
-	if UI.matte() or UI.slateMatte() then
+	if UI.matte() then
 		-- Matte: the bar runs in a dark groove, a shade under the shell,
 		-- not a lighter strip that reads as an outline when it is empty.
 		track:SetColorTexture(0, 0, 0, 0.5)
@@ -1336,36 +1336,6 @@ function UI.ledge(owner, fill, layer)
 	return lip, catch
 end
 
--- The wells: a row of figures (or a bar) sits in a darker strip pressed
--- into the card, a fine shade along its top. `region` is the row; a font
--- string's well is drawn on its parent and shows and hides with it.
-UI.WELL = { fill = 0.3, shade = 0.4, pad = 6 }
-function UI.rowWell(region, padY)
-	if not (UI.slateMatte() and region) then return nil end
-	local owner = region.CreateTexture and region or region:GetParent()
-	if not (owner and owner.CreateTexture) then return nil end
-	local W = UI.WELL
-	padY = padY or 0
-	local well = owner:CreateTexture(nil, "BACKGROUND", nil, 2)
-	well:SetColorTexture(0, 0, 0, W.fill)
-	well:SetPoint("TOPLEFT", region, "TOPLEFT", -W.pad, padY)
-	well:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", W.pad, -padY)
-	local shade = owner:CreateTexture(nil, "BACKGROUND", nil, 3)
-	shade:SetColorTexture(0, 0, 0, W.shade)
-	UI.pixel(shade, "height")
-	shade:SetPoint("TOPLEFT", well, "TOPLEFT")
-	shade:SetPoint("TOPRIGHT", well, "TOPRIGHT")
-	if owner ~= region then
-		local function follow()
-			local on = region:IsShown()
-			well:SetShown(on)
-			shade:SetShown(on)
-		end
-		for _, method in ipairs({ "Show", "Hide", "SetShown" }) do hooksecurefunc(region, method, follow) end
-		follow()
-	end
-	return well, shade
-end
 
 -- The Classic material: the heritage look of Warcraft's own consoles. It
 -- is Leather everywhere but the console, which becomes a carved wall with
