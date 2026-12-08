@@ -1372,9 +1372,8 @@ end
 -- a dark lip under its foot, so it reads as a cut slab. `fill` is what the
 -- catch follows; the lip is the card's own shape dropped LEDGE.drop below
 -- it (its stoaDrop, for callers that place the parts themselves). With it
--- come a faint 1px diagonal hatch fading down the face and a dark groove
--- cut a few pixels inside the edge; both follow `fill`.
-UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6, hatch = 0.06, hatchInset = 4, inner = 0.6, innerInset = 4, lit = 0.07 }
+-- comes a faint 1px diagonal hatch fading down the face, following `fill`.
+UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6, hatch = 0.06, hatchInset = 4 }
 function UI.ledge(owner, fill, layer)
 	if not (UI.slateMatte() and owner and owner.CreateTexture and fill) then return nil end
 	local L = UI.LEDGE
@@ -1403,28 +1402,7 @@ function UI.ledge(owner, fill, layer)
 	UI.gradient(hatch, "text", L.hatch, "VERTICAL", 0, 1)
 	local r, g, b = Stoa:Color("text")
 	UI.setGradient(hatch, { "VERTICAL", 0, 1 }, r, g, b, L.hatch)
-	-- (The tighter corner of the plain card art, so it runs concentric.)
-	local inner = UI.sliced(owner, layer or "BACKGROUND", "CardEdge.tga", nil, nil, true)
-	if inner then
-		inner:SetDrawLayer(layer or "BACKGROUND", 0)
-		inner:ClearAllPoints()
-		inner:SetPoint("TOPLEFT", fill, "TOPLEFT", L.innerInset + 1, -(L.innerInset + 1))
-		inner:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", -(L.innerInset + 1), L.innerInset + 1)
-		-- A dark groove, not a second light: it stays clear of the catch.
-		inner:SetVertexColor(0, 0, 0, L.inner)
-		-- And a hairline of light just outside it: a raised ridge, light
-		-- then dark, rather than a cut.
-		local lit = UI.sliced(owner, layer or "BACKGROUND", "CardEdge.tga", nil, nil, true)
-		if lit then
-			lit:SetDrawLayer(layer or "BACKGROUND", 0)
-			lit:ClearAllPoints()
-			lit:SetPoint("TOPLEFT", fill, "TOPLEFT", L.innerInset, -L.innerInset)
-			lit:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", -L.innerInset, L.innerInset)
-			UI.tint(lit, "text", L.lit)
-			inner.stoaLit = lit
-		end
-	end
-	return lip, catch, hatch, inner
+	return lip, catch, hatch
 end
 
 -- The wells: a row of figures sits in a darker rounded well pressed into
@@ -3031,8 +3009,8 @@ function UI.plaque(frame, coinSide, opts)
 		plaque.lines = { edge }
 		UI.mould(frame)
 		-- Slate's matte finish: the plaque wears the cards' ledge.
-		local lip, catch, hatch, inner = UI.ledge(frame, fill)
-		if catch then plaque.ledge = { catch, hatch, inner, inner and inner.stoaLit, lip } end
+		local lip, catch, hatch = UI.ledge(frame, fill)
+		if catch then plaque.ledge = { catch, hatch, lip } end
 	end
 	local function showLedge(on)
 		for _, part in ipairs(plaque.ledge or {}) do part:SetShown(on) end

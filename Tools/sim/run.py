@@ -69,7 +69,7 @@ if os.environ.get("SIM_EXTRA"):  # a scratch Lua file run after the toc, to try 
 for f in files:
     loader(open(os.path.join(ROOT, f), encoding="utf-8").read(), f, ns)
 
-# STOA_SIM_SETUP=slim, minimal, classic, classictimber, classicbasalt, forge, forgeriveted, matte, matteslim, slate, slatematte, slatematteslim, slatecompact, slateline, slatenumbers, slaterail, leatherline, leathernumbers, matteline, slateslim, matteminimal or pages (the level 60 slot pages) starts the run on that console setting (as a
+# STOA_SIM_SETUP=slim, minimal, classic, classictimber, classicbasalt, forge, forgeriveted, matte, matteslim, slate, slatematte, slatematteslim, slatecompact, carbonpages, slateline, slatenumbers, slaterail, leatherline, leathernumbers, matteline, slateslim, matteminimal or pages (the level 60 slot pages) starts the run on that console setting (as a
 # saved account would), so those builds are exercised too.
 if os.environ.get("STOA_SIM_SETUP") == "slim":
     lua.execute("StoaDB = { modules = { Grimoire = { slim = true } } }")
@@ -111,6 +111,8 @@ elif os.environ.get("STOA_SIM_SETUP") == "matteslim":
     lua.execute("StoaDB = { theme = 'Matte', material = 'matte', modules = { Grimoire = { slim = true }, Halo = { arcStyle = 'gauge' } } }")
 elif os.environ.get("STOA_SIM_SETUP") == "pages":
     lua.execute("StoaDB = { theme = 'Matte', material = 'matte', modules = { Grimoire = { slot1 = 'reputation', slot2 = 'cooldowns', slot3 = 'week' } } }")
+elif os.environ.get("STOA_SIM_SETUP") == "carbonpages":
+    lua.execute("StoaDB = { theme = 'Ember', material = 'slate', slateFinish = 'matte', modules = { Grimoire = { slot1 = 'reputation', slot2 = 'cooldowns', slot3 = 'week' } } }")
 elif os.environ.get("STOA_SIM_SETUP") == "matteminimal":
     lua.execute("StoaDB = { theme = 'Matte', material = 'matte', modules = { Grimoire = { enabled = false }, Halo = { restArcs = true, restFade = true }, Party = { restFade = true } } }")
 elif os.environ.get("STOA_SIM_SETUP") == "minimal":

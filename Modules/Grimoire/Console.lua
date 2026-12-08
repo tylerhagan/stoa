@@ -409,11 +409,11 @@ local function slatePlate(owner, layer)
 	local light = UI.topLight(owner, "text", 0.07, fill)
 	local lip
 	if matte then
-		-- The catch, hatch and engraved line show and hide as one light.
-		local catch, hatch, inner
-		lip, catch, hatch, inner = UI.ledge(owner, fill, layer)
+		-- The catch and the hatch show and hide as one light.
+		local catch, hatch
+		lip, catch, hatch = UI.ledge(owner, fill, layer)
 		if catch then
-			light = { catch, hatch, inner, inner and inner.stoaLit }
+			light = { catch, hatch }
 			function light:SetShown(on)
 				for _, part in ipairs(self) do part:SetShown(on) end
 			end

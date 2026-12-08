@@ -19,6 +19,7 @@ local Pages = Stoa:NewModule("Pages", {})
 
 local ROWS = 3
 local ROW_H = 15
+local CARBON_ROW_H = 20
 local LONG = 3600        -- seconds: a cooldown this long or longer is "long"
 local HEARTHSTONE = 6948
 local HEARTH_SPELL = 8690
@@ -54,12 +55,15 @@ local function scaffold(col, kit, label, drop)
 	note:SetPoint("TOPRIGHT", rule, "BOTTOMRIGHT", 0, -11)
 	big:SetWidth(kit.width - 62)
 	local rows = {}
+	-- Carbon: each row sits in a well, so the rows stand a little apart.
+	local carbon = UI.slateMatte()
+	local pitch = carbon and CARBON_ROW_H or ROW_H
 	for i = 1, ROWS do
 		local name = UI.text(col, "sans", Stoa.typeSize.body, "text")
 		name:SetWordWrap(false)
 		local value = UI.text(col, "sans", Stoa.typeSize.body, "muted", "RIGHT")
 		-- Rows hang under the big line, so a short list sits close to it.
-		local y = -(10 + (drop or 0) + (i - 1) * ROW_H)
+		local y = -(10 + (drop or 0) + (i - 1) * pitch)
 		-- The figure hangs from the big line by one point, and the name runs
 		-- up to it: neither may be anchored to the other both ways, which
 		-- the game refuses (and the page then draws nothing).
@@ -67,6 +71,15 @@ local function scaffold(col, kit, label, drop)
 		name:SetPoint("TOPLEFT", big, "BOTTOMLEFT", 0, y)
 		name:SetPoint("TOPRIGHT", value, "TOPLEFT", -8, 0)
 		rows[i] = { name = name, value = value }
+		if carbon then
+			-- The well spans the row, name to figure; it hangs from an empty
+			-- texture so it draws on the column itself, under the words.
+			local zone = col:CreateTexture(nil, "BACKGROUND")
+			zone:SetPoint("TOPLEFT", name, "TOPLEFT")
+			zone:SetPoint("BOTTOMRIGHT", value, "BOTTOMRIGHT")
+			local well, shine = UI.rowWell(zone, 2)
+			rows[i].well, rows[i].shine = well, shine
+		end
 	end
 	-- The big line runs up to the note, or the column's whole width when
 	-- there is none, so a long line ("Nothing cooling") isn't cut short.
@@ -87,6 +100,12 @@ end
 local function setRow(row, name, value, nameToken, valueToken)
 	row.name:SetText(name or "")
 	row.value:SetText(value or "")
+	-- An empty row shows no well.
+	if row.well then
+		local on = (name or "") ~= "" or (value or "") ~= ""
+		row.well:SetShown(on)
+		if row.shine then row.shine:SetShown(on) end
+	end
 	tint(row.name, nameToken or "text")
 	tint(row.value, valueToken or "muted")
 end
