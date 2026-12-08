@@ -545,7 +545,7 @@ function UI.bar(parent, width, height, token)
 	UI.paint(sb, token)
 	local track = sb:CreateTexture(nil, "BACKGROUND")
 	track:SetAllPoints()
-	if UI.matte() then
+	if UI.matte() or UI.slateMatte() then
 		-- Matte: the bar runs in a dark groove, a shade under the shell,
 		-- not a lighter strip that reads as an outline when it is empty.
 		track:SetColorTexture(0, 0, 0, 0.5)
@@ -1091,9 +1091,13 @@ for _, name in ipairs({ "WindowFill", "WindowEdge", "WindowTop", "WindowBottom",
 end
 SHARP["MatteBlock.tga"] = "SharpBlock.tga"
 
+-- Slate's matte finish rounds its cards a little more.
+local ROUND = { ["CardFill.tga"] = "SlateRoundFill.tga", ["CardEdge.tga"] = "SlateRoundEdge.tga" }
+
 local function sliced(parent, layer, file, outset, margin, keep)
 	if not parent.CreateTexture then return nil end
 	if not keep and SHARP[file] and UI.matte() then file = SHARP[file] end
+	if not keep and ROUND[file] and UI.slateMatte() then file = ROUND[file] end
 	local tex = parent:CreateTexture(nil, layer)
 	-- (A guarded proxy, such as a game menu, hands back nothing.)
 	if not tex then return nil end
@@ -1345,7 +1349,8 @@ function UI.ledge(owner, fill, layer)
 	UI.gradient(hatch, "text", L.hatch, "VERTICAL", 0, 1)
 	local r, g, b = Stoa:Color("text")
 	UI.setGradient(hatch, { "VERTICAL", 0, 1 }, r, g, b, L.hatch)
-	local inner = UI.sliced(owner, layer or "BACKGROUND", "CardEdge.tga")
+	-- (The tighter corner of the plain card art, so it runs concentric.)
+	local inner = UI.sliced(owner, layer or "BACKGROUND", "CardEdge.tga", nil, nil, true)
 	if inner then
 		inner:SetDrawLayer(layer or "BACKGROUND", 0)
 		inner:ClearAllPoints()
@@ -1354,6 +1359,41 @@ function UI.ledge(owner, fill, layer)
 		UI.tint(inner, "text", L.inner)
 	end
 	return lip, catch, hatch, inner
+end
+
+-- The wells: a row of figures sits in a darker rounded well pressed into
+-- the card, with a faint shine along its top. `region` is the row; a font
+-- string's well is drawn on its parent and shows and hides with it.
+UI.WELL = { fill = 0.3, shine = 0.05, pad = 6, slice = 5 }
+function UI.rowWell(region, padY)
+	if not (UI.slateMatte() and region) then return nil end
+	local owner = region.CreateTexture and region or region:GetParent()
+	if not (owner and owner.CreateTexture) then return nil end
+	local W = UI.WELL
+	padY = padY or 0
+	local well = UI.sliced(owner, "BACKGROUND", "MatteWell.tga", nil, W.slice, true)
+	if not well then return nil end
+	well:SetDrawLayer("BACKGROUND", 2)
+	well:SetVertexColor(0, 0, 0, W.fill)
+	well:ClearAllPoints()
+	well:SetPoint("TOPLEFT", region, "TOPLEFT", -W.pad, padY)
+	well:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", W.pad, -padY)
+	local shine = owner:CreateTexture(nil, "BACKGROUND", nil, 3)
+	shine:SetTexture(UI.WHITE)
+	UI.pixel(shine, "height")
+	shine:SetPoint("TOPLEFT", well, "TOPLEFT", W.slice, -1)
+	shine:SetPoint("TOPRIGHT", well, "TOPRIGHT", -W.slice, -1)
+	UI.tint(shine, "text", W.shine)
+	if owner ~= region then
+		local function follow()
+			local on = region:IsShown()
+			well:SetShown(on)
+			shine:SetShown(on)
+		end
+		for _, method in ipairs({ "Show", "Hide", "SetShown" }) do hooksecurefunc(region, method, follow) end
+		follow()
+	end
+	return well, shine
 end
 
 

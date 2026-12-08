@@ -2453,6 +2453,11 @@ function Console:BuildFellowship(frame, space)
 	trainer:SetWidth(COLUMN_WIDTH)
 	trainer:SetWordWrap(false)
 	self.rateNote, self.questNote, self.trainerNote = rate, quest, trainer
+	-- Matte: the Journey lines sit in wells, like At a glance's rows.
+	if not self.db.slim then
+		UI.rowWell(quest, 2)
+		UI.rowWell(trainer, 2)
+	end
 
 	-- Company.
 	local company = column(companyCol, "Company")
@@ -3074,6 +3079,7 @@ function Console:BuildSlateJobs(col, role)
 		local row = CreateFrame("Button", nil, col)
 		row:SetSize(COLUMN_WIDTH, SLATE_JOB_H)
 		row:SetPoint("TOPLEFT", role, "BOTTOMLEFT", 0, -6 - (i - 1) * SLATE_JOB_H)
+		UI.rowWell(row, -1)
 		local mark = UI.glyph(row, "DiamondSmall", 8, "accent")
 		mark:SetPoint("LEFT", 0, 0)
 		local words = text(row, "sans", Stoa.typeSize.body, "text")

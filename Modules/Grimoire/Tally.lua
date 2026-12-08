@@ -833,6 +833,8 @@ function Tally:BuildRow(page, index)
 	pin:SetTexture("Interface\\Buttons\\WHITE8x8")
 	UI.tint(pin, "accent")
 	if pin.SetMask then pcall(pin.SetMask, pin, "Interface\\CharacterFrame\\TempPortraitAlphaMask") end
+	-- Slate's matte finish: the row sits in a well.
+	UI.rowWell(row)
 	pin:Hide()
 	local glow = UI.pillFill(row, 4)
 	UI.tint(glow, "text", 0.08)
