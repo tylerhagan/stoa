@@ -346,6 +346,9 @@ local SLATE_EDGE = 0.045
 -- SLATE_SHADOW out from the card and SLATE_DROP lower.
 local SLATE_SHADOW, SLATE_SHADOW_A, SLATE_DROP, SLATE_SHADOW_SLICE = 22, 0.45, 6, 28
 local SLATE_INSET, SLATE_LIFT = 10, 6
+-- Slate's matte finish (UI.slateMatte): edge alpha, a tight shadow (out,
+-- drop, strength) and the heading band on cards with a caption.
+local SLATE_MATTE = { edge = 0.085, shadow = 6, drop = 2, shadowA = 0.55, band = 0.035, rule = 0.075 }
 
 -- The portrait stands a little higher, clear of the bars' card.
 local SLATE_SEAL_Y = 14
@@ -376,24 +379,32 @@ local function slatePlate(owner, layer)
 	-- A tint waits for the next theme pass, and a card made later (At a
 	-- glance shows once its numbers are in) would stay white till then.
 	fill:SetVertexColor(Stoa:Color("panel"))
+	-- The matte finish: a real hairline, a dark line outside it and a tight
+	-- shadow (SLATE_MATTE) instead of the soft one.
+	local matte = UI.slateMatte()
+	local edgeAlpha = matte and SLATE_MATTE.edge or SLATE_EDGE
 	if edge then
 		edge:SetDrawLayer(layer or "BACKGROUND", -2)
-		UI.tint(edge, "text", SLATE_EDGE)
+		UI.tint(edge, "text", edgeAlpha)
 		local r, g, b = Stoa:Color("text")
-		edge:SetVertexColor(r, g, b, SLATE_EDGE)
+		edge:SetVertexColor(r, g, b, edgeAlpha)
 	end
-	local shadow = UI.sliced(owner, layer or "BACKGROUND", "SlateShadow.tga", SLATE_SHADOW, SLATE_SHADOW_SLICE)
+	local out, drop = SLATE_SHADOW, SLATE_DROP
+	if matte then out, drop = SLATE_MATTE.shadow, SLATE_MATTE.drop end
+	local shadow = UI.sliced(owner, layer or "BACKGROUND", "SlateShadow.tga", out, SLATE_SHADOW_SLICE)
 	if shadow then
 		shadow:SetDrawLayer(layer or "BACKGROUND", -4)
-		shadow:SetVertexColor(1, 1, 1, SLATE_SHADOW_A)
-		shadow.stoaOutset, shadow.stoaDrop = SLATE_SHADOW, SLATE_DROP
+		shadow:SetVertexColor(1, 1, 1, matte and SLATE_MATTE.shadowA or SLATE_SHADOW_A)
+		shadow.stoaOutset, shadow.stoaDrop = out, drop
 		shadow:ClearAllPoints()
-		shadow:SetPoint("TOPLEFT", -SLATE_SHADOW, SLATE_SHADOW - SLATE_DROP)
-		shadow:SetPoint("BOTTOMRIGHT", SLATE_SHADOW, -SLATE_SHADOW - SLATE_DROP)
+		shadow:SetPoint("TOPLEFT", -out, out - drop)
+		shadow:SetPoint("BOTTOMRIGHT", out, -out - drop)
 	end
+	local rim = matte and UI.darkRim(owner, "CardEdge.tga") or nil
+	if rim then rim:SetDrawLayer(layer or "BACKGROUND", -3) end
 	-- Follows the fill wherever the card is placed.
 	local light = UI.topLight(owner, "text", 0.07, fill)
-	return fill, edge, shadow, light
+	return fill, edge, shadow, light, rim
 end
 
 -- Other modules' cards on the console (the pet's) wear the same plate.
@@ -425,9 +436,25 @@ function Console:BuildSlate(frame, drawn)
 		local holder = CreateFrame("Frame", nil, frame)
 		holder:SetAllPoints(frame)
 		holder:SetFrameLevel(frame:GetFrameLevel())
-		local fill, edge, shadow, light = slatePlate(holder)
-		well = { fill, edge, shadow }
+		local fill, edge, shadow, light, rim = slatePlate(holder)
+		well = { fill, edge, shadow, rim }
 		well.light = light
+		-- Matte: a faintly lighter band behind the caption, a fine rule
+		-- under it, like the tooltip's name row (placed in PlaceWells).
+		if rim then
+			local band = UI.sliced(holder, "BACKGROUND", "CardTop.tga")
+			if band then
+				band:SetDrawLayer("BACKGROUND", -1)
+				UI.tint(band, "text", SLATE_MATTE.band)
+				local rule = holder:CreateTexture(nil, "BORDER")
+				rule:SetTexture(UI.WHITE)
+				UI.pixel(rule, "height")
+				UI.tint(rule, "text", SLATE_MATTE.rule)
+				well.band, well.rule = band, rule
+				band:Hide()
+				rule:Hide()
+			end
+		end
 		for _, part in ipairs(well) do
 			part:ClearAllPoints()
 			part:Hide()
@@ -727,10 +754,29 @@ function Console:PlaceWells(zones, top)
 				part:SetPoint("TOPLEFT", self.frame, "TOPLEFT", math.floor(rect.left + 0.5) - out, (i == WELL_BARS and SLATE_BARS_TOP or SLATE_TOP) + out - drop)
 				part:SetPoint("BOTTOMRIGHT", self.frame, "BOTTOMLEFT", math.floor(rect.right + 0.5) + out, SLATE_BOTTOM - out - drop)
 			end
+			-- Matte: the heading band on the cards that carry a caption (At
+			-- a glance's zone and the pages), down to just under it.
+			well.bandOn = well.band ~= nil and (i == 2 or i > WELL_BARS)
+			if well.bandOn then
+				local left, right = math.floor(rect.left + 0.5), math.floor(rect.right + 0.5)
+				local _, pageTop = self:PageInset()
+				local foot = pageTop - Stoa.typeSize.caption - 7
+				well.band:ClearAllPoints()
+				well.band:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left + 1, SLATE_TOP - 1)
+				well.band:SetPoint("BOTTOMRIGHT", self.frame, "TOPLEFT", right - 1, foot)
+				well.rule:ClearAllPoints()
+				well.rule:SetPoint("TOPLEFT", self.frame, "TOPLEFT", left + 1, foot)
+				well.rule:SetPoint("TOPRIGHT", self.frame, "TOPLEFT", right - 1, foot)
+			end
 		end
 		for i, well in pairs(self.wells) do
 			for _, part in ipairs(well) do part:SetShown(used[i] == true) end
 			if well.light then well.light:SetShown(used[i] == true) end
+			if well.band then
+				local on = used[i] == true and well.bandOn == true
+				well.band:SetShown(on)
+				well.rule:SetShown(on)
+			end
 		end
 		self:PlaceSeams(seams)
 		return

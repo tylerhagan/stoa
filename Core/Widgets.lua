@@ -175,8 +175,11 @@ end
 local MATTE_EDGE = 0.07
 -- Slate: a fine light edge, never a white line (its header tops too).
 local SLATE_EDGE = 0.06
+-- Slate's matte finish: a real hairline, with a dark one outside it.
+local SLATE_MATTE_EDGE = 0.085
 function UI.edgeAlpha()
 	local material = Stoa.db ~= nil and Stoa.db.material
+	if material == "slate" and Stoa.db.slateFinish == "matte" then return SLATE_MATTE_EDGE end
 	return material == "matte" and MATTE_EDGE or material == "slate" and SLATE_EDGE or nil
 end
 
@@ -440,6 +443,8 @@ end
 -- the shading, since it rides on SetStatusBarColor itself.
 local SHADE_FROM, SHADE_TO = 0.8, 1.14
 function UI.barShade(sb)
+	-- The matte finish keeps bars one flat colour.
+	if UI.slateMatte() then return end
 	local set = sb.SetStatusBarColor
 	if not (set and CreateColor) then return end
 	sb.SetStatusBarColor = function(self, r, g, b, a)
@@ -468,6 +473,13 @@ function UI.topLight(frame, token, alpha, anchor)
 	if not (frame and frame.CreateTexture) then return nil end
 	local tex = frame:CreateTexture(nil, "BACKGROUND", nil, -1)
 	if not tex then return nil end
+	-- The matte finish is unlit: an empty stand-in, so callers that show,
+	-- hide or seat the light still can.
+	if UI.slateMatte() then
+		tex:Hide()
+		tex.stoaUnder = function() end
+		return tex
+	end
 	tex:SetTexture(UI.WHITE)
 	anchor = anchor or frame
 	-- The light meets the card's sides. A square can't follow the round
@@ -1192,8 +1204,15 @@ end
 -- Matte: the bevel that makes a card, plaque or window a moulded block
 -- (Tools/art/matte_parts.py): lit along the top, dark along the bottom.
 -- It carries its own black and white, so it is never tinted.
-function UI.mould(frame, outset)
-	if not UI.matte() or not frame or frame.stoaMould then return end
+function UI.mould(frame, outset, edgeFile)
+	if not frame or frame.stoaMould then return end
+	-- Slate's matte finish: the dark line round the light edge, kept as the
+	-- mould so docking and the bare style hide it with the rest.
+	if UI.slateMatte() then
+		frame.stoaMould = UI.darkRim(frame, edgeFile, outset)
+		return frame.stoaMould
+	end
+	if not UI.matte() then return end
 	local tex = sliced(frame, "BORDER", "MatteBlock.tga", outset)
 	if not tex then return end
 	tex:SetDrawLayer("BORDER", 1)
@@ -1229,7 +1248,7 @@ function UI.roundPanel(frame, alpha, kind)
 		frame.stoaTopLight = UI.topLight(frame, "text", 0.07)
 		if frame.stoaHeader then frame.stoaTopLight.stoaUnder(frame.stoaHeader) end
 	end
-	UI.mould(frame)
+	UI.mould(frame, nil, edgeFile)
 	UI.paintNew()
 	return bg
 end
@@ -1294,6 +1313,26 @@ end
 -- no art of its own.
 function UI.slate()
 	return Stoa.db ~= nil and Stoa.db.material == "slate"
+end
+
+-- Slate's matte finish (Stoa.db.slateFinish, reload): the target card and
+-- tooltip's flat look on every surface. Solid charcoal (Stoa:Color lifts
+-- the panel), a fine light edge inside a dark one (UI.mould), a tight
+-- shadow, no lit top and flat bars.
+function UI.slateMatte()
+	return Stoa.db ~= nil and Stoa.db.material == "slate" and Stoa.db.slateFinish == "matte"
+end
+
+-- The dark outer edge of a matte Slate surface: the same rounded line as
+-- its light edge, one pixel outside it, in black.
+UI.MATTE_RIM = 0.7
+function UI.darkRim(frame, file, outset)
+	local tex = UI.sliced(frame, "BACKGROUND", file or "CardEdge.tga", (outset or 0) + 1)
+	if not tex then return nil end
+	tex:SetDrawLayer("BACKGROUND", -8)
+	tex:SetVertexColor(0, 0, 0, UI.MATTE_RIM)
+	tex.stoaOutset = (outset or 0) + 1
+	return tex
 end
 
 -- The Classic material: the heritage look of Warcraft's own consoles. It
@@ -1770,7 +1809,7 @@ function UI.surface(frame, kind, opts)
 			tex:Show()
 		end
 		frame.stoaPanelEdge = edge
-		UI.mould(frame, outset)
+		UI.mould(frame, outset, "WindowEdge.tga")
 	end
 	if spec.stone and not opts.noStone then UI.stone(frame, frame.stoaHeader, frame.stoaFooter) end
 	if spec.edge and UI.slate() then

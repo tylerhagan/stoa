@@ -45,6 +45,10 @@ local accountDefaults = {
 	-- portrait under an arch, lettered in the game's own font.
 	material = "leather",
 	grain = "soft",
+	-- Slate's finish: "soft" (see-through cards with a soft shadow and a lit
+	-- top) or "matte" (solid charcoal, a fine light edge inside a dark one,
+	-- a tight shadow, flat bars and a band behind card headings).
+	slateFinish = "soft",
 	-- Classic's wall: "faction" (stone and gold for the Alliance, timber and
 	-- iron for the Horde), "stone" or "timber".
 	classicWall = "faction",

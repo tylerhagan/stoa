@@ -927,10 +927,13 @@ local function settle(tip)
 	local head = tip.stoaHead
 	if head and head.whole then
 		local lone = not (second and second:IsShown())
-		head.whole:SetShown(lone)
-		head.band:SetShown(not lone)
-		head.shade:SetShown(not lone)
-		head.fall:SetShown(not lone)
+		-- Slate's soft finish: no band, the name stands in the card itself.
+		-- The matte finish keeps the band, like its card headings.
+		local banded = not (UI.slate() and not UI.slateMatte())
+		head.whole:SetShown(lone and banded)
+		head.band:SetShown(banded and not lone)
+		head.shade:SetShown(banded and not lone)
+		head.fall:SetShown(banded and not lone)
 	end
 	-- Cards with more than a name keep a minimum width, so a short card
 	-- (a level and a word or two) doesn't look squeezed.

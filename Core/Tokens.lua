@@ -500,6 +500,7 @@ end
 
 local function clamp(v) return math.max(0, math.min(1, v)) end
 
+local PANEL_LIFT, PANEL_SOLID = 0.055, 0.96
 function Stoa:Color(token)
 	local theme = self:Theme()
 	if token == "daylit" then
@@ -510,6 +511,12 @@ function Stoa:Color(token)
 		r, g, b = toRgb(h, clamp(s * (1 + day.s)), clamp(l + day.l))
 		local m = day.mix or 0
 		return r + (day.r - r) * m, g + (day.g - g) * m, b + (day.b - b) * m, a
+	end
+	-- Slate's matte finish: the panel is a solid charcoal a step lighter
+	-- than the theme's near-black, so the world no longer tints the cards.
+	if token == "panel" and self.db and self.db.material == "slate" and self.db.slateFinish == "matte" then
+		local r, g, b, a = unpack(theme.panel)
+		return math.min(1, r + PANEL_LIFT), math.min(1, g + PANEL_LIFT), math.min(1, b + PANEL_LIFT), math.max(a or 1, PANEL_SOLID)
 	end
 	return unpack(theme[token] or theme.danger)
 end
