@@ -1313,8 +1313,10 @@ end
 -- Matte's touches. The ledge: a catch of light along a card's top edge and
 -- a dark lip under its foot, so it reads as a cut slab. `fill` is what the
 -- catch follows; the lip is the card's own shape dropped LEDGE.drop below
--- it (its stoaDrop, for callers that place the parts themselves).
-UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6 }
+-- it (its stoaDrop, for callers that place the parts themselves). With it
+-- come a faint 1px diagonal hatch over the face and a second hairline
+-- engraved a few pixels inside the edge; both follow `fill`.
+UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6, hatch = 0.03, hatchInset = 4, inner = 0.05, innerInset = 3 }
 function UI.ledge(owner, fill, layer)
 	if not (UI.slateMatte() and owner and owner.CreateTexture and fill) then return nil end
 	local L = UI.LEDGE
@@ -1333,7 +1335,22 @@ function UI.ledge(owner, fill, layer)
 	catch:SetPoint("TOPLEFT", fill, "TOPLEFT", L.inset, -1)
 	catch:SetPoint("TOPRIGHT", fill, "TOPRIGHT", -L.inset, -1)
 	UI.tint(catch, "text", L.catch)
-	return lip, catch
+	local hatch = owner:CreateTexture(nil, layer or "BACKGROUND", nil, 0)
+	hatch:SetTexture(UI.MEDIA .. "Textures\\MatteHatch", "REPEAT", "REPEAT")
+	if hatch.SetHorizTile then hatch:SetHorizTile(true) end
+	if hatch.SetVertTile then hatch:SetVertTile(true) end
+	hatch:SetPoint("TOPLEFT", fill, "TOPLEFT", L.hatchInset, -L.hatchInset)
+	hatch:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", -L.hatchInset, L.hatchInset)
+	UI.tint(hatch, "text", L.hatch)
+	local inner = UI.sliced(owner, layer or "BACKGROUND", "CardEdge.tga")
+	if inner then
+		inner:SetDrawLayer(layer or "BACKGROUND", 0)
+		inner:ClearAllPoints()
+		inner:SetPoint("TOPLEFT", fill, "TOPLEFT", L.innerInset, -L.innerInset)
+		inner:SetPoint("BOTTOMRIGHT", fill, "BOTTOMRIGHT", -L.innerInset, L.innerInset)
+		UI.tint(inner, "text", L.inner)
+	end
+	return lip, catch, hatch, inner
 end
 
 
@@ -2897,8 +2914,8 @@ function UI.plaque(frame, coinSide, opts)
 		plaque.lines = { edge }
 		UI.mould(frame)
 		-- Slate's matte finish: the plaque wears the cards' ledge.
-		local lip, catch = UI.ledge(frame, fill)
-		plaque.ledge = lip and { lip, catch } or (catch and { catch }) or nil
+		local lip, catch, hatch, inner = UI.ledge(frame, fill)
+		if catch then plaque.ledge = { catch, hatch, inner, lip } end
 	end
 	local function showLedge(on)
 		for _, part in ipairs(plaque.ledge or {}) do part:SetShown(on) end
