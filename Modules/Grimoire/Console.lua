@@ -1595,7 +1595,6 @@ function Console:BuildYou(card)
 	-- well hangs from an empty texture so it draws on the card itself,
 	-- under the words.
 	if UI.slateMatte() then
-		local inner = YOU_SEAL / 2 + YOU_GAP
 		for _, left in ipairs({ true, false }) do
 			local zone = card:CreateTexture(nil, "BACKGROUND")
 			if left then
