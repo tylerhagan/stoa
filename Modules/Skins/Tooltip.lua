@@ -927,9 +927,8 @@ local function settle(tip)
 	local head = tip.stoaHead
 	if head and head.whole then
 		local lone = not (second and second:IsShown())
-		-- Slate's soft finish: no band, the name stands in the card itself.
-		-- The matte finish keeps the band, like its card headings.
-		local banded = not (UI.slate() and not UI.slateMatte())
+		-- Slate: no band, the name stands in the card itself.
+		local banded = not UI.slate()
 		head.whole:SetShown(lone and banded)
 		head.band:SetShown(banded and not lone)
 		head.shade:SetShown(banded and not lone)

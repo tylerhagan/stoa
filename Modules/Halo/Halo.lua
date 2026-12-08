@@ -1501,8 +1501,6 @@ function Halo:BuildUnitChip(name, unit, caption, parent)
 			}
 		end
 		if matte then edge:Clear() else edge:Set(Stoa:Color("hairline")) end
-		-- Slate's matte finish: the dark line round it, hidden with the fill.
-		if card and UI.slateMatte() then chip.stoaMould = UI.darkRim(chip, "CardEdge.tga", 10) end
 		chip.fill, chip.edge = fill, edge
 	end
 	chip:SetAttribute("unit", unit)
