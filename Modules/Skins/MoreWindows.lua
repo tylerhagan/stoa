@@ -762,10 +762,11 @@ end
 
 -- Collections: each page's count pill ("Total Mounts 2") moves from the top
 -- of the page to the bottom right of the window, in the footer, the same
--- place on every page.
+-- place on every page. Forever's Toy Box calls its pill ProgressTracker
+-- (a count, like mounts), not progressBar.
 local COUNT_PILLS = {
 	{ "MountJournal", "MountCount" }, { "PetJournal", "PetCount" },
-	{ "ToyBox", "progressBar" }, { "HeirloomsJournal", "progressBar" },
+	{ "ToyBox", "ProgressTracker" }, { "HeirloomsJournal", "progressBar" },
 	{ "WardrobeCollectionFrame", "progressBar" },
 }
 local COUNT_INSET = { x = -14, y = 16 }
