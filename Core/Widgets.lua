@@ -1289,6 +1289,20 @@ function UI.roundPanel(frame, alpha, kind)
 	end
 	frame.stoaPanelEdge = edge
 	frame.stoaPanelBg = bg
+	-- Carbon: the cards' ledge and hatch on a window. Its lip hangs on a
+	-- frame a level under the window, as the fill takes the bottom sublevel.
+	if kind == "window" and UI.slateMatte() and (alpha or 1) > 0 then
+		local lip = UI.ledge(frame, bg, nil, "WindowFill.tga")
+		local level = lip and frame:GetFrameLevel() or 0
+		if lip and level > 0 then
+			local under = CreateFrame("Frame", nil, frame)
+			under:SetFrameLevel(level - 1)
+			under:SetAllPoints()
+			lip:SetParent(under)
+		elseif lip then
+			lip:Hide()
+		end
+	end
 	-- Slate: a breath of light at the top of a window.
 	if kind == "window" and UI.slate() and (alpha or 1) > 0 then
 		frame.stoaTopLight = UI.topLight(frame, "text", 0.07)
@@ -1374,10 +1388,11 @@ end
 -- it (its stoaDrop, for callers that place the parts themselves). With it
 -- comes a faint 1px diagonal hatch fading down the face, following `fill`.
 UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6, hatch = 0.06, hatchInset = 4 }
-function UI.ledge(owner, fill, layer)
+function UI.ledge(owner, fill, layer, lipFile)
 	if not (UI.slateMatte() and owner and owner.CreateTexture and fill) then return nil end
 	local L = UI.LEDGE
-	local lip = UI.sliced(owner, layer or "BACKGROUND", "CardFill.tga")
+	-- (`lipFile`: the surface's own shape, where it isn't a card's.)
+	local lip = UI.sliced(owner, layer or "BACKGROUND", lipFile or "CardFill.tga")
 	if lip then
 		lip:SetDrawLayer(layer or "BACKGROUND", -5)
 		lip:SetVertexColor(0, 0, 0, L.lip)
@@ -1475,6 +1490,21 @@ function UI.chipLedge(chip)
 	catch:SetPoint("TOPRIGHT", chip, "TOPRIGHT", -PLATE_SLICE, -1)
 	UI.tint(catch, "text", L.catch)
 	return lip, catch
+end
+
+-- Carbon on a surface (UI.surface with opts.round): the cards' ledge and
+-- hatch, the lip moved under the surface's fill (both start at the
+-- bottom sublevel, so the fill steps up one).
+-- `square`: the surface keeps the windows' corner (not opts.round).
+function UI.carbonSurface(frame, fill, square)
+	if not (fill and UI.slateMatte()) then return nil end
+	local lip, catch, hatch = UI.ledge(frame, fill, nil, square and "WindowFill.tga" or nil)
+	if lip then
+		lip:SetDrawLayer("BACKGROUND", -8)
+		local _, level = fill:GetDrawLayer()
+		if (level or -8) <= -8 then fill:SetDrawLayer("BACKGROUND", -7) end
+	end
+	return lip, catch, hatch
 end
 
 -- The Classic material: the heritage look of Warcraft's own consoles. It
@@ -2613,7 +2643,9 @@ function UI.unitCard(card, styleName)
 		}
 		UI.paintNew()
 	else
-		UI.surface(card, "card", { alpha = 0.96 })
+		-- (Carbon keeps the corner its state outline is cut for.)
+		local fill = UI.surface(card, "card", { alpha = 0.96 })
+		UI.carbonSurface(card, fill, true)
 		card.state = UI.roundBorder(card, "CardState.tga", 2)
 	end
 	card.glow = UI.roundBorder(card, "CardGlow.tga", 3, 3)
