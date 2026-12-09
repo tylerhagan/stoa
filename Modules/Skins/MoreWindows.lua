@@ -2171,22 +2171,61 @@ local function wordTab(tab)
 	paintWordTab(tab)
 end
 
+-- Appearances, Items tab: the search runs from just right of the Sets word
+-- to the Filter button at the page's right edge, both on one row (Blizzard
+-- sets the search back to a short box on every tab change). The Sets tab
+-- keeps Blizzard's search in its list column, with the filter beside it.
+local WARDROBE_ROW_Y, WARDROBE_TAB_GAP = -45, 18
+local function wardrobeSearch(page)
+	local box, filter = page.SearchBox, page.FilterButton
+	if InCombatLockdown() or type(box) ~= "table" or not box.SetPoint or forbidden(box) then return end
+	local items = page.ItemsCollectionFrame and page.ItemsCollectionFrame:IsShown()
+	local sets, left = page.SetsTab, page.GetLeft and page:GetLeft()
+	local right = sets and sets.GetRight and sets:GetRight()
+	if not items then
+		dropTops(box, 10)
+		if type(filter) == "table" and filter.SetPoint and not forbidden(filter) then
+			filter:ClearAllPoints()
+			filter:SetPoint("LEFT", box, "RIGHT", 5, 0)
+		end
+		return
+	end
+	local x = 210
+	if left and right and not Stoa:IsSecret(left) and not Stoa:IsSecret(right) then
+		x = right - left + WARDROBE_TAB_GAP
+	end
+	box.stoaDropped, box.stoaDropBy = nil, nil
+	box:ClearAllPoints()
+	box:SetPoint("TOPLEFT", page, "TOPLEFT", x, WARDROBE_ROW_Y)
+	if type(filter) == "table" and filter.SetPoint and not forbidden(filter) and filter:IsShown() then
+		filter:ClearAllPoints()
+		filter:SetPoint("TOPRIGHT", page, "TOPRIGHT", -14, WARDROBE_ROW_Y)
+		box:SetPoint("TOPRIGHT", filter, "TOPLEFT", -6, 0)
+	else
+		box:SetPoint("TOPRIGHT", page, "TOPRIGHT", -14, WARDROBE_ROW_Y)
+	end
+end
+
 function wardrobeTabs()
 	local page = rawget(_G, "WardrobeCollectionFrame")
 	if type(page) ~= "table" or forbidden(page) then return end
 	wordTab(page.ItemsTab)
 	wordTab(page.SetsTab)
-	-- The Items word and the search (the filter hangs from it) sat tight
-	-- under the header band; they start a little lower.
+	-- The Items word sat tight under the header band; it starts a little
+	-- lower, and the search row with it.
 	if not InCombatLockdown() then
 		dropTops(page.ItemsTab, 10)
-		dropTops(page.SearchBox, 10)
+		wardrobeSearch(page)
 	end
 	if page.ClickTab and not page.stoaTabsHooked then
 		page.stoaTabsHooked = true
 		hooksecurefunc(page, "ClickTab", function()
 			for _, tab in ipairs({ page.ItemsTab, page.SetsTab }) do if type(tab) == "table" and tab.stoaWordLine then paintWordTab(tab) end end
 		end)
+		if page.SetTab then
+			hooksecurefunc(page, "SetTab", function(self) xpcall(wardrobeSearch, Stoa.catch, self) end)
+		end
+		page:HookScript("OnShow", function(self) xpcall(wardrobeSearch, Stoa.catch, self) end)
 	end
 end
 
