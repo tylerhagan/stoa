@@ -4,6 +4,11 @@ Each release has a `## <version>` heading matching the `## Version:` line in `St
 
 Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which builds `Stoa-<version>.zip`, publishes a GitHub Release and uploads the same zip to CurseForge (project 1772375, newest WoW Forever game version) when the `CF_API_KEY` secret is set, and to Wago Addons when the `WAGO_API_TOKEN` secret is set.
 
+## 2.3.2
+
+- **Fixes**
+  - Shadow priests with Does It Die: where the DoT marks and Shadow Word: Death's reach met on a nameplate or the target bar, the two see-through stretches stacked into a dark block in the middle of the bar. Where the DoT marks show, Death's reach is now just its closing line.
+
 ## 2.3.1
 
 - **Carbon, a second finish for Slate**: Settings > Look > Style > Finish. Soft keeps the soft shadow and the light along the top. Carbon draws every card like the target plaque, a near-solid slab: a fine hatch fading down its face, a groove inside the edge, rounded wells for its rows and a crisp ledge underneath. It needs a reload.
