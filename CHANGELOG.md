@@ -4,6 +4,13 @@ Each release has a `## <version>` heading matching the `## Version:` line in `St
 
 Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which builds `Stoa-<version>.zip`, publishes a GitHub Release and uploads the same zip to CurseForge (project 1772375, newest WoW Forever game version) when the `CF_API_KEY` secret is set, and to Wago Addons when the `WAGO_API_TOKEN` secret is set.
 
+## 2.3.1
+
+- **Carbon, a second finish for Slate**: Settings > Look > Style > Finish. Soft keeps the soft shadow and the light along the top. Carbon draws every card like the target plaque, a near-solid slab: a fine hatch fading down its face, a groove inside the edge, rounded wells for its rows and a crisp ledge underneath. It needs a reload.
+- **Collections**: the Toy Box count sits in the footer, and the Toy Box, Heirlooms and Appearances search runs the full width under the header, with Filter on its own row.
+- **Fixes**
+  - Raid and party cards could read 100 over an empty health bar, most often after a wipe, and a /reload didn't help. A bar that was empty or had just changed size now fills at once instead of gliding up from nothing, and the cards set every bar straight to its value once a second.
+
 ## 2.3.0
 
 - **The card shelf**: the console's right side is now one row of cards in screen order, with no numbered slots. A STOA page (Ready, Journey, Company and the others) is one card wide and a meter window about one and a half, so an ultrawide screen holds four cards, or two meters and one card. Your old slots carry over as they were.

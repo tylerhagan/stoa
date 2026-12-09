@@ -586,6 +586,8 @@ local PREVIEW_H = 150
 
 -- `picked(material)` runs after a card sets the look.
 materialCards = function(self, step, top, picked)
+	local MATERIALS = MATERIALS
+	if not Stoa:ShowsUnfinishedStyles() then MATERIALS = { MATERIALS[1], MATERIALS[2], MATERIALS[3] } end
 	local half = math.floor((BODY_W - GAP * (#MATERIALS - 1)) / #MATERIALS)
 	local cards = {}
 	for i, entry in ipairs(MATERIALS) do
