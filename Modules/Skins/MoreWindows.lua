@@ -762,10 +762,11 @@ end
 
 -- Collections: each page's count pill ("Total Mounts 2") moves from the top
 -- of the page to the bottom right of the window, in the footer, the same
--- place on every page.
+-- place on every page. Forever's Toy Box calls its pill ProgressTracker
+-- (a count, like mounts), not progressBar.
 local COUNT_PILLS = {
 	{ "MountJournal", "MountCount" }, { "PetJournal", "PetCount" },
-	{ "ToyBox", "progressBar" }, { "HeirloomsJournal", "progressBar" },
+	{ "ToyBox", "ProgressTracker" }, { "HeirloomsJournal", "progressBar" },
 	{ "WardrobeCollectionFrame", "progressBar" },
 }
 local COUNT_INSET = { x = -14, y = 16 }
@@ -776,16 +777,59 @@ local function footPill(frame, page, key)
 	pill:SetPoint("RIGHT", frame, "BOTTOMRIGHT", COUNT_INSET.x, COUNT_INSET.y)
 end
 
+-- The Toy Box and Heirlooms search sat at the top, half over the header
+-- band. It now starts under the band and runs the page's full width, with
+-- the filter (when the game shows one) at its right end and Heirlooms'
+-- class dropdown at its left.
+local SEARCH_ROWS = {
+	ToyBox = { box = "searchBox", filter = "FilterDropdown" },
+	HeirloomsJournal = { box = "SearchBox", filter = "FilterDropdown", left = "ClassDropdown" },
+}
+local SEARCH_EDGE, SEARCH_GAP = 14, 6
+local function usable(part)
+	return type(part) == "table" and part.SetPoint and not forbidden(part)
+end
+local function searchRow(frame, page, spec)
+	if InCombatLockdown() then return end
+	local box = page[spec.box]
+	if not usable(box) then return end
+	local band = (frame.stoaHeader and frame.stoaHeader.stoaHeight) or 44
+	local y = -(band + CONTENT_AIR)
+	local filter, left = page[spec.filter], spec.left and page[spec.left]
+	box:ClearAllPoints()
+	if usable(left) and left:IsShown() then
+		left:ClearAllPoints()
+		left:SetPoint("TOPLEFT", frame, "TOPLEFT", SEARCH_EDGE, y)
+		-- The search box's frame starts left of its drawn field.
+		box:SetPoint("TOPLEFT", left, "TOPRIGHT", SEARCH_GAP + 6, 0)
+	else
+		box:SetPoint("TOPLEFT", frame, "TOPLEFT", SEARCH_EDGE + 6, y)
+	end
+	if usable(filter) and filter:IsShown() then
+		filter:ClearAllPoints()
+		filter:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SEARCH_EDGE, y)
+		box:SetPoint("TOPRIGHT", filter, "TOPLEFT", -SEARCH_GAP, 0)
+	else
+		box:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SEARCH_EDGE, y)
+	end
+end
+
+local function layoutPage(frame, page, key)
+	footPill(frame, page, key)
+	local spec = SEARCH_ROWS[page.GetName and page:GetName() or ""]
+	if spec then searchRow(frame, page, spec) end
+end
+
 function AFTER.collections(frame)
 	wardrobeTabs()
 	for _, spot in ipairs(COUNT_PILLS) do
 		local page = _G[spot[1]]
 		if type(page) == "table" and page.HookScript and not forbidden(page) then
-			footPill(frame, page, spot[2])
+			layoutPage(frame, page, spot[2])
 			-- Pages lay themselves out again when their tab opens.
 			if not page.stoaPillHooked then
 				page.stoaPillHooked = true
-				page:HookScript("OnShow", function() footPill(frame, page, spot[2]) end)
+				page:HookScript("OnShow", function() layoutPage(frame, page, spot[2]) end)
 			end
 		end
 	end
@@ -2127,22 +2171,61 @@ local function wordTab(tab)
 	paintWordTab(tab)
 end
 
+-- Appearances, Items tab: the search runs from just right of the Sets word
+-- to the Filter button at the page's right edge, both on one row (Blizzard
+-- sets the search back to a short box on every tab change). The Sets tab
+-- keeps Blizzard's search in its list column, with the filter beside it.
+local WARDROBE_ROW_Y, WARDROBE_TAB_GAP = -45, 18
+local function wardrobeSearch(page)
+	local box, filter = page.SearchBox, page.FilterButton
+	if InCombatLockdown() or type(box) ~= "table" or not box.SetPoint or forbidden(box) then return end
+	local items = page.ItemsCollectionFrame and page.ItemsCollectionFrame:IsShown()
+	local sets, left = page.SetsTab, page.GetLeft and page:GetLeft()
+	local right = sets and sets.GetRight and sets:GetRight()
+	if not items then
+		dropTops(box, 10)
+		if type(filter) == "table" and filter.SetPoint and not forbidden(filter) then
+			filter:ClearAllPoints()
+			filter:SetPoint("LEFT", box, "RIGHT", 5, 0)
+		end
+		return
+	end
+	local x = 210
+	if left and right and not Stoa:IsSecret(left) and not Stoa:IsSecret(right) then
+		x = right - left + WARDROBE_TAB_GAP
+	end
+	box.stoaDropped, box.stoaDropBy = nil, nil
+	box:ClearAllPoints()
+	box:SetPoint("TOPLEFT", page, "TOPLEFT", x, WARDROBE_ROW_Y)
+	if type(filter) == "table" and filter.SetPoint and not forbidden(filter) and filter:IsShown() then
+		filter:ClearAllPoints()
+		filter:SetPoint("TOPRIGHT", page, "TOPRIGHT", -14, WARDROBE_ROW_Y)
+		box:SetPoint("TOPRIGHT", filter, "TOPLEFT", -6, 0)
+	else
+		box:SetPoint("TOPRIGHT", page, "TOPRIGHT", -14, WARDROBE_ROW_Y)
+	end
+end
+
 function wardrobeTabs()
 	local page = rawget(_G, "WardrobeCollectionFrame")
 	if type(page) ~= "table" or forbidden(page) then return end
 	wordTab(page.ItemsTab)
 	wordTab(page.SetsTab)
-	-- The Items word and the search (the filter hangs from it) sat tight
-	-- under the header band; they start a little lower.
+	-- The Items word sat tight under the header band; it starts a little
+	-- lower, and the search row with it.
 	if not InCombatLockdown() then
 		dropTops(page.ItemsTab, 10)
-		dropTops(page.SearchBox, 10)
+		wardrobeSearch(page)
 	end
 	if page.ClickTab and not page.stoaTabsHooked then
 		page.stoaTabsHooked = true
 		hooksecurefunc(page, "ClickTab", function()
 			for _, tab in ipairs({ page.ItemsTab, page.SetsTab }) do if type(tab) == "table" and tab.stoaWordLine then paintWordTab(tab) end end
 		end)
+		if page.SetTab then
+			hooksecurefunc(page, "SetTab", function(self) xpcall(wardrobeSearch, Stoa.catch, self) end)
+		end
+		page:HookScript("OnShow", function(self) xpcall(wardrobeSearch, Stoa.catch, self) end)
 	end
 end
 
