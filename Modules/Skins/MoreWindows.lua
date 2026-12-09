@@ -777,16 +777,59 @@ local function footPill(frame, page, key)
 	pill:SetPoint("RIGHT", frame, "BOTTOMRIGHT", COUNT_INSET.x, COUNT_INSET.y)
 end
 
+-- The Toy Box and Heirlooms search sat at the top, half over the header
+-- band. It now starts under the band and runs the page's full width, with
+-- the filter (when the game shows one) at its right end and Heirlooms'
+-- class dropdown at its left.
+local SEARCH_ROWS = {
+	ToyBox = { box = "searchBox", filter = "FilterDropdown" },
+	HeirloomsJournal = { box = "SearchBox", filter = "FilterDropdown", left = "ClassDropdown" },
+}
+local SEARCH_EDGE, SEARCH_GAP = 14, 6
+local function usable(part)
+	return type(part) == "table" and part.SetPoint and not forbidden(part)
+end
+local function searchRow(frame, page, spec)
+	if InCombatLockdown() then return end
+	local box = page[spec.box]
+	if not usable(box) then return end
+	local band = (frame.stoaHeader and frame.stoaHeader.stoaHeight) or 44
+	local y = -(band + CONTENT_AIR)
+	local filter, left = page[spec.filter], spec.left and page[spec.left]
+	box:ClearAllPoints()
+	if usable(left) and left:IsShown() then
+		left:ClearAllPoints()
+		left:SetPoint("TOPLEFT", frame, "TOPLEFT", SEARCH_EDGE, y)
+		-- The search box's frame starts left of its drawn field.
+		box:SetPoint("TOPLEFT", left, "TOPRIGHT", SEARCH_GAP + 6, 0)
+	else
+		box:SetPoint("TOPLEFT", frame, "TOPLEFT", SEARCH_EDGE + 6, y)
+	end
+	if usable(filter) and filter:IsShown() then
+		filter:ClearAllPoints()
+		filter:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SEARCH_EDGE, y)
+		box:SetPoint("TOPRIGHT", filter, "TOPLEFT", -SEARCH_GAP, 0)
+	else
+		box:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -SEARCH_EDGE, y)
+	end
+end
+
+local function layoutPage(frame, page, key)
+	footPill(frame, page, key)
+	local spec = SEARCH_ROWS[page.GetName and page:GetName() or ""]
+	if spec then searchRow(frame, page, spec) end
+end
+
 function AFTER.collections(frame)
 	wardrobeTabs()
 	for _, spot in ipairs(COUNT_PILLS) do
 		local page = _G[spot[1]]
 		if type(page) == "table" and page.HookScript and not forbidden(page) then
-			footPill(frame, page, spot[2])
+			layoutPage(frame, page, spot[2])
 			-- Pages lay themselves out again when their tab opens.
 			if not page.stoaPillHooked then
 				page.stoaPillHooked = true
-				page:HookScript("OnShow", function() footPill(frame, page, spot[2]) end)
+				page:HookScript("OnShow", function() layoutPage(frame, page, spot[2]) end)
 			end
 		end
 	end
