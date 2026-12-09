@@ -157,9 +157,7 @@ end
 function UI.ornate()
 	-- Matte and Slate have no leather or brass: Matte wears its own
 	-- moulded pieces, Slate only flat panels and fine lines.
-	-- Classic keeps Leather's brass frames for its gold.
-	local material = Stoa.db and Stoa.db.material or "leather"
-	return Stoa.db and Stoa.db.ornament == "painted" and (material == "leather" or material == "classic" or material == "forge")
+	return Stoa.db and Stoa.db.ornament == "painted" and (Stoa.db.material or "leather") == "leather"
 end
 
 -- Draws a texture exactly where it lies rather than on the nearest pixel,
@@ -435,7 +433,7 @@ end
 
 function UI.caption(parent, label)
 	local fs = UI.text(parent, "sans", Stoa.typeSize.caption, "muted")
-	UI.settleText(fs, UI.spaced(label))
+	UI.settleText(fs, label:upper())
 	UI.pressed(fs)
 	return fs
 end
@@ -610,12 +608,18 @@ function UI.roundBar(sb)
 end
 
 -- Health and power glide to a new value rather than jump (the game eases
--- the bar itself, so it works on hidden values too). A bar that has just
--- changed whose health it shows snaps instead.
+-- the bar itself, so it works on hidden values too). A bar snaps instead
+-- when it has just changed whose health it shows, when its maximum moved
+-- or isn't known yet, when it last stood empty (a death, a wipe), or when
+-- the caller asks (the regular redraws): an ease that started from an
+-- empty or unknown bar could leave the fill behind its value, so a raid
+-- after a wipe read 100 over empty bars until the next real change.
 local EASE = Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut
 
-local function ease(sb, unit)
-	if not (EASE and Stoa.db and Stoa.db.smoothBars) then return nil end
+local function ease(sb, unit, max, value, snap)
+	local plainMax, plainValue = Stoa:PlainNumber(max), Stoa:PlainNumber(value)
+	local lastMax, lastValue = sb.stoaMax, sb.stoaValue
+	sb.stoaMax, sb.stoaValue = plainMax, plainValue
 	local guid = UnitGUID(unit)
 	if guid == nil or Stoa:IsSecret(guid) then
 		sb.stoaFor = nil
@@ -623,23 +627,31 @@ local function ease(sb, unit)
 	end
 	local same = sb.stoaFor == guid
 	sb.stoaFor = guid
-	return same and EASE or nil
+	if snap or not same or not (EASE and Stoa.db and Stoa.db.smoothBars) then return nil end
+	-- Hidden numbers can't be compared, so those glide as before.
+	if plainMax == nil or plainValue == nil then return EASE end
+	if plainMax <= 0 or plainMax ~= lastMax or not lastValue or lastValue <= 0 then return nil end
+	return EASE
 end
 
 local function setValue(sb, value, interpolation)
 	if interpolation and pcall(sb.SetValue, sb, value, interpolation) then return end
 	sb:SetValue(value)
+	-- Ends any glide still running from before.
+	if sb.SetToTargetValue then pcall(sb.SetToTargetValue, sb) end
 end
 
-function UI.setUnitBar(sb, unit, kind)
-	local interpolation = ease(sb, unit)
+-- `snap` sets the bar straight to its value, never gliding.
+function UI.setUnitBar(sb, unit, kind, snap)
+	local max, value
 	if kind == "health" then
-		sb:SetMinMaxValues(0, UnitHealthMax(unit))
-		setValue(sb, UnitHealth(unit), interpolation)
+		max, value = UnitHealthMax(unit), UnitHealth(unit)
 	else
-		sb:SetMinMaxValues(0, UnitPowerMax(unit))
-		setValue(sb, UnitPower(unit), interpolation)
+		max, value = UnitPowerMax(unit), UnitPower(unit)
 	end
+	local interpolation = ease(sb, unit, max, value, snap)
+	sb:SetMinMaxValues(0, max)
+	setValue(sb, value, interpolation)
 end
 
 function UI.classColor(unit)
@@ -1505,84 +1517,6 @@ function UI.carbonSurface(frame, fill, square)
 		if (level or -8) <= -8 then fill:SetDrawLayer("BACKGROUND", -7) end
 	end
 	return lip, catch, hatch
-end
-
--- The Classic material: the heritage look of Warcraft's own consoles. It
--- is Leather everywhere but the console, which becomes a carved wall with
--- the portrait under a raised arch (Console:BuildArt), and the headings,
--- which take the game's own font (Tokens.lua; no file of ours).
-function UI.classic()
-	return Stoa.db ~= nil and (Stoa.db.material == "classic" or Stoa.db.material == "forge")
-end
-
--- Forge: Classic's machinery with plaques for you and your target either
--- side of a cast bar over the bars, in one of two looks (Stoa.db.forgeLook):
--- gilded (dark stone, a gold-edged rim rising in wings at the centre) or
--- riveted (slate under an iron rail).
-function UI.forge()
-	return Stoa.db ~= nil and Stoa.db.material == "forge"
-end
-
--- The colour of Classic's painted trim (dull brass on stone, forged iron
--- on timber), for the few drawn lines that join it, such as the chat tabs.
-function UI.classicTrim()
-	if UI.classicWall() == "timber" then return 0.42, 0.40, 0.38, 1 end
-	if UI.classicWall() == "basalt" then return 0.59, 0.69, 0.78, 1 end
-	if UI.classicWall() == "gilded" then return 0.8, 0.62, 0.3, 1 end
-	return 0.66, 0.58, 0.42, 1
-end
-
--- The console's trim colour, for drawn lines that join it (the docked
--- target plaque): the theme's accent, or Classic's painted trim.
-function UI.trimColor()
-	if UI.classic() then return UI.classicTrim() end
-	return Stoa:Color("accent")
-end
-
--- Classic's wall, "stone", "timber" or "basalt", with "faction" settled
--- for this character: timber and iron for the Horde, stone and gold
--- otherwise.
-function UI.classicWall()
-	if UI.forge() then return Stoa.db.forgeLook == "riveted" and "basalt" or "gilded" end
-	local wall = Stoa.db and Stoa.db.classicWall or "faction"
-	if wall == "faction" then
-		wall = UnitFactionGroup and UnitFactionGroup("player") == "Horde" and "timber" or "stone"
-	end
-	return wall
-end
-
--- The wall's sunken panel, where it is painted, else the plain recess;
--- and the wall's own tile.
-function UI.classicPanel()
-	local wall = UI.classicWall()
-	if wall == "gilded" then return "ForgePanel" end
-	return (wall == "stone" or wall == "basalt") and ("Classic" .. wall:gsub("^%l", string.upper) .. "Panel") or "ClassicBay"
-end
-
-function UI.classicTile()
-	if UI.classicWall() == "gilded" then return "ClassicBasalt" end
-	return "Classic" .. (UI.classicWall():gsub("^%l", string.upper))
-end
-
--- Classic in basalt and steel: slabs, chamfered panels and a slanted nav
--- bar along the console's top.
-function UI.basalt()
-	return UI.classic() and UI.classicWall() == "basalt"
-end
-
--- Spaced capitals for Basalt's headings and nav words: a thin space
--- between the letters (FontStrings have no tracking of their own), a
--- wider gap between words. Plain capitals elsewhere.
-function UI.spaced(text)
-	text = tostring(text or ""):upper()
-	if not UI.basalt() then return text end
-	local out = {}
-	for word in text:gmatch("%S+") do
-		local letters = {}
-		for ch in word:gmatch("[%z\1-\127\194-\244][\128-\191]*") do letters[#letters + 1] = ch end
-		out[#out + 1] = table.concat(letters, "\226\128\137")
-	end
-	return table.concat(out, "\226\128\137 \226\128\137")
 end
 
 -- Leather and Matte: controls and window parts drawn as if tooled into
@@ -2947,7 +2881,7 @@ function UI.dockPlate(frame, mirror)
 	local function paint()
 		local r, g, b = Stoa:Color("panel")
 		for _, part in ipairs({ dock.body, dock.join, dock.socket }) do part:SetVertexColor(r, g, b, 1) end
-		local dr, dg, db = UI.trimColor()
+		local dr, dg, db = Stoa:Color("accent")
 		local da = 1
 		if UI.matte() then dr, dg, db, da = 1, 1, 1, DOCK_BEVEL_A end
 		for _, part in ipairs({ dock.top, dock.lines, dock.socketLines }) do part:SetVertexColor(dr, dg, db, da) end
@@ -3007,7 +2941,7 @@ function UI.plaqueStep(frame)
 		if matte then
 			part:SetVertexColor(1, 1, 1, DOCK_BEVEL_A)
 		else
-			local r, g, b = UI.trimColor()
+			local r, g, b = Stoa:Color("accent")
 			part:SetVertexColor(r, g, b, STEP_LINE_A)
 			UI.tint(part, "accent", STEP_LINE_A)
 		end
@@ -3143,7 +3077,7 @@ function UI.plaque(frame, coinSide, opts)
 		end
 		if plaque.dock then
 			-- The console's gold; silver for a rare.
-			local dr, dg, db = UI.trimColor()
+			local dr, dg, db = Stoa:Color("accent")
 			local da = 1
 			if rank == "rare" then dr, dg, db = unpack(SILVER) end
 			if UI.matte() then dr, dg, db, da = 1, 1, 1, DOCK_BEVEL_A end

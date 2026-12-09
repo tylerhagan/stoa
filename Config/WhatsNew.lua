@@ -23,6 +23,14 @@ Stoa.WhatsNew = WhatsNew
 local FOOT = "/stoa news shows this again."
 local NOTES = {
 	{
+		edition = "2.3.1",
+		title = "New in STOA 2.3.1",
+		lines = {
+			{ "Carbon, for Slate", "A second finish under Settings > Look > Style > Finish: every card drawn like the target plaque, a near-solid slab with a fine hatch, a groove inside the edge and a crisp ledge underneath. Soft keeps the look you know." },
+			{ "Raid cards after a wipe", "Raid and party cards no longer read 100 over an empty health bar." },
+		},
+	},
+	{
 		edition = "2.3.0",
 		title = "New in STOA 2.3",
 		lead = "A shelf of cards you arrange, and one key for your mounts",
@@ -75,29 +83,6 @@ local NOTES = {
 			{ "Windows without the rings", "In Leather, the stone and its rings are gone from behind windows. The body now sits a step below the header, like the console's wells. Settings > Look > Depth in windows." },
 			{ "Arc styles you can see", "Settings > Halo > Arc style now draws each style small on its own tile, so you can see one before choosing it." },
 			{ "Loot rolls", "A new roll card opens in its place instead of jumping up from the bottom of the screen, and the list of who chose what is larger." },
-		},
-	},
-	{
-		edition = "2.0.0",
-		title = "STOA 2",
-		-- A big release: a line under the title, and a way to the page that
-		-- shows both looks side by side.
-		lead = "Two looks, a console you arrange, a shorter setup",
-		tour = true,
-		-- A word from the author, in a box of its own above the foot.
-		thanks = {
-			"Thank you to everyone who has stuck with STOA. It means a lot to me. If there is something you would like to see next, leave a comment on the CurseForge page and I will read it.",
-			"curseforge.com/wow/addons/stoa",
-		},
-		lines = {
-			{ "Matte, a second look", "STOA now comes in two looks. Leather is the one you know. Matte black is a plain dark design after moulded matte hardware: sharp corners, flat plates and a fine grain. Settings > Look > Style switches between them, or type /stoa welcome update to see both side by side." },
-			{ "Made for Matte", "A matte console with recesses for chat, the bars and the pages, a Compact or Full target, flat party cards and a Matte nameplate style. Leather keeps everything it had." },
-			{ "A console in slots", "The console's right side is now three slots. Put Ready, Journey or Company in any order, drop in the game's damage meter windows or a Details window, or leave one empty. A Details window in a slot is cut down to its title and rows. Settings > Console." },
-			{ "Menu and bags as words", "The game menu and the bag row now rest behind two small words on the console's edge, MENU and BAGS. Put the mouse on a word and its row opens in its place. A click on BAGS opens your bags." },
-			{ "Leather polish", "A Compact target for Leather, rank as coloured words on the target, and nameplates that never cut a name short, with casts as a thin line." },
-			{ "Halo arc styles", "Tube is the new look of the two arcs, with Gauge, Line, Blade or Visor under Settings > Halo." },
-			{ "A shorter setup", "The welcome page asks two things about how much STOA you want: the console (Full, Slim or None) and everything around it (Standard or Quiet). A new Target and frames step sets the target, party, nameplates and text size. /stoa welcome opens it." },
-			{ "Quiet does more", "Quiet now makes the target and party thin strips that fade out of combat, as well as putting away tooltip details, the quest line and At a glance." },
 		},
 	},
 }
