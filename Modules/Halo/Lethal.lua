@@ -61,6 +61,8 @@ local function paintHatch(marker, edge)
 	edge:SetColorTexture(0, 0, 0, 0.7)
 end
 
+local plateMarks = {} -- nameplate health bar -> its marks
+
 local function api()
 	local did = rawget(_G, "DoesItDie")
 	if type(did) == "table" and type(did.GetRemainingDamage) == "function" then return did end
@@ -152,6 +154,18 @@ function Lethal:Paint()
 	self.slimSkull:SetVertexColor(Stoa:Color("danger"))
 end
 
+-- Whether a DoT stretch is drawn on this health bar now (the plaque's or a
+-- nameplate's). Death draws its reach as a line alone there, so the two
+-- stretches don't stack into a darker block.
+function Lethal:Marks(bar)
+	if not bar then return false end
+	if self.clip and Stoa.modules.Halo and Stoa.modules.Halo.target and Stoa.modules.Halo.target.hp == bar then
+		return self.clip:IsShown()
+	end
+	local marks = plateMarks[bar]
+	return marks ~= nil and marks.unit ~= nil and marks.clip:IsShown()
+end
+
 function Lethal:Hide()
 	if not self.clip then return end
 	self.clip:Hide()
@@ -185,7 +199,6 @@ end
 
 -- Nameplates -------------------------------------------------------------------
 
-local plateMarks = {} -- health bar -> its marks
 
 local function platesWanted()
 	return Lethal.db.plates and Stoa:IsModuleEnabled("Plates") and not Stoa:SharedBy("dotPlates")

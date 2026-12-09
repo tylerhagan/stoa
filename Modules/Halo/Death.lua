@@ -100,7 +100,8 @@ local function buildMarks(hp)
 	local clip = CreateFrame("Frame", nil, hp)
 	clip:SetAllPoints(hp)
 	clip:SetClipsChildren(true)
-	clip:SetFrameLevel(hp:GetFrameLevel() + 1)
+	-- Above the DoT stretch (Lethal.lua), so the line always shows.
+	clip:SetFrameLevel(hp:GetFrameLevel() + 3)
 	local reach = CreateFrame("StatusBar", nil, clip)
 	reach:SetAllPoints(clip)
 	reach:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
@@ -117,11 +118,20 @@ local function buildMarks(hp)
 	return marks
 end
 
-local function drawMarks(marks, unit, hit)
+-- Where STOA's DoT stretch (Lethal.lua) is drawn on the same bar, the
+-- reach keeps only its closing line: the two see-through stretches laid
+-- over each other read as a dark block in the middle of the bar.
+local function drawMarks(marks, unit, hit, bar)
+	local lethal = Stoa.modules.Lethal
+	local alone = not (lethal and lethal.enabled and lethal.Marks and lethal:Marks(bar))
 	local ok = pcall(function()
 		marks.reach:SetMinMaxValues(0, UnitHealthMax(unit))
 		marks.reach:SetValue(hit)
 	end)
+	if marks.alone ~= alone then
+		marks.alone = alone
+		marks.reach:GetStatusBarTexture():SetAlpha(alone and 1 or 0)
+	end
 	marks.clip:SetShown(ok)
 end
 
@@ -208,7 +218,7 @@ function Death:DrawPlaque(hit)
 		return
 	end
 	self.plaque = self.plaque or buildMarks(target.hp)
-	drawMarks(self.plaque, "target", hit)
+	drawMarks(self.plaque, "target", hit, target.hp)
 end
 
 function Death:DrawPlates(hit)
@@ -232,7 +242,7 @@ function Death:DrawPlates(hit)
 					self.plateMarks[bar] = marks
 				end
 				marks.unit = unit
-				drawMarks(marks, unit, hit)
+				drawMarks(marks, unit, hit, bar)
 			elseif marks then
 				marks.clip:Hide()
 				marks.unit = nil
