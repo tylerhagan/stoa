@@ -66,7 +66,7 @@ local function onLoad(cell, styleName)
 	cell:SetScript("OnAttributeChanged", function(self, key, value)
 		if key == "unit" then
 			self.unit = value
-			if value then xpcall(Stoa.modules.Party.UpdateCard, Stoa.catch, Stoa.modules.Party, self) end
+			if value then xpcall(Stoa.modules.Party.UpdateCard, Stoa.catch, Stoa.modules.Party, self, true) end
 		end
 	end)
 	cell:SetScript("OnEnter", function(self)
@@ -233,9 +233,9 @@ function Raid:OnEnable()
 			if cell.unit then party:UpdateCard(cell) end
 		end
 	end)
-	local function updateAll()
+	local function updateAll(snap)
 		for cell in pairs(cells) do
-			if cell.unit and cell:IsVisible() then party:UpdateCard(cell) end
+			if cell.unit and cell:IsVisible() then party:UpdateCard(cell, snap == true) end
 		end
 	end
 	Stoa:On("PLAYER_TARGET_CHANGED", updateAll)
@@ -245,9 +245,11 @@ function Raid:OnEnable()
 			if cell.unit then party:UpdateMark(cell) end
 		end
 	end)
-	-- Buff timers count down.
+	-- Buff timers count down. Each pass also sets every bar straight to its
+	-- value, so a bar can never stay behind its number (after a wipe the
+	-- cards read 100 over empty bars, even past a /reload).
 	Stoa:NewTicker(1, function()
-		if IsInRaid() then updateAll() end
+		if IsInRaid() then updateAll(true) end
 	end)
 	Stoa:On("STOA_ROLE_CHANGED", function()
 		Stoa:AfterCombat(function() self:Place() end)

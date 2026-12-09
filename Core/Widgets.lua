@@ -610,12 +610,18 @@ function UI.roundBar(sb)
 end
 
 -- Health and power glide to a new value rather than jump (the game eases
--- the bar itself, so it works on hidden values too). A bar that has just
--- changed whose health it shows snaps instead.
+-- the bar itself, so it works on hidden values too). A bar snaps instead
+-- when it has just changed whose health it shows, when its maximum moved
+-- or isn't known yet, when it last stood empty (a death, a wipe), or when
+-- the caller asks (the regular redraws): an ease that started from an
+-- empty or unknown bar could leave the fill behind its value, so a raid
+-- after a wipe read 100 over empty bars until the next real change.
 local EASE = Enum and Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut
 
-local function ease(sb, unit)
-	if not (EASE and Stoa.db and Stoa.db.smoothBars) then return nil end
+local function ease(sb, unit, max, value, snap)
+	local plainMax, plainValue = Stoa:PlainNumber(max), Stoa:PlainNumber(value)
+	local lastMax, lastValue = sb.stoaMax, sb.stoaValue
+	sb.stoaMax, sb.stoaValue = plainMax, plainValue
 	local guid = UnitGUID(unit)
 	if guid == nil or Stoa:IsSecret(guid) then
 		sb.stoaFor = nil
@@ -623,23 +629,31 @@ local function ease(sb, unit)
 	end
 	local same = sb.stoaFor == guid
 	sb.stoaFor = guid
-	return same and EASE or nil
+	if snap or not same or not (EASE and Stoa.db and Stoa.db.smoothBars) then return nil end
+	-- Hidden numbers can't be compared, so those glide as before.
+	if plainMax == nil or plainValue == nil then return EASE end
+	if plainMax <= 0 or plainMax ~= lastMax or not lastValue or lastValue <= 0 then return nil end
+	return EASE
 end
 
 local function setValue(sb, value, interpolation)
 	if interpolation and pcall(sb.SetValue, sb, value, interpolation) then return end
 	sb:SetValue(value)
+	-- Ends any glide still running from before.
+	if sb.SetToTargetValue then pcall(sb.SetToTargetValue, sb) end
 end
 
-function UI.setUnitBar(sb, unit, kind)
-	local interpolation = ease(sb, unit)
+-- `snap` sets the bar straight to its value, never gliding.
+function UI.setUnitBar(sb, unit, kind, snap)
+	local max, value
 	if kind == "health" then
-		sb:SetMinMaxValues(0, UnitHealthMax(unit))
-		setValue(sb, UnitHealth(unit), interpolation)
+		max, value = UnitHealthMax(unit), UnitHealth(unit)
 	else
-		sb:SetMinMaxValues(0, UnitPowerMax(unit))
-		setValue(sb, UnitPower(unit), interpolation)
+		max, value = UnitPowerMax(unit), UnitPower(unit)
 	end
+	local interpolation = ease(sb, unit, max, value, snap)
+	sb:SetMinMaxValues(0, max)
+	setValue(sb, value, interpolation)
 end
 
 function UI.classColor(unit)

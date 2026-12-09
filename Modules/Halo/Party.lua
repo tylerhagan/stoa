@@ -511,7 +511,7 @@ end
 -- Slate: the thin mana line under a card's health, in the power's colour
 -- (rage and energy read as text and accent), gone for the dead.
 local CARD_POWER = { [1] = "text", [3] = "accent" }
-function Party:UpdatePower(card)
+function Party:UpdatePower(card, snap)
 	local mp = card.mp
 	if not mp or not (card.style and card.style.slateBar) then return end
 	local unit = card.unit
@@ -522,7 +522,7 @@ function Party:UpdatePower(card)
 		mp:Hide()
 		return
 	end
-	UI.setUnitBar(mp, unit, "power")
+	UI.setUnitBar(mp, unit, "power", snap)
 	local kind = UnitPowerType and Stoa:PlainNumber((UnitPowerType(unit)))
 	mp:SetStatusBarColor(Stoa:Color(kind and CARD_POWER[kind] or "mana"))
 	mp:Show()
@@ -539,17 +539,18 @@ function Party:UpdateRole(card)
 	card.name:SetPoint("RIGHT", entry and chip or card.percent, "LEFT", -6, 0)
 end
 
-function Party:UpdateCard(card)
+-- `snap` (the regular redraws) sets the bars straight to their values.
+function Party:UpdateCard(card, snap)
 	local unit = card.unit
 	-- Cards showing the /stoa test preview keep their sample data.
 	if card.preview or not unit or not UnitExists(unit) then return end
-	self:UpdatePower(card)
+	self:UpdatePower(card, snap)
 	self:UpdateRole(card)
 
 	self:UpdateMark(card)
 	card.name:SetText(UnitName(unit))
 	card.name:SetTextColor(UI.classColor(unit))
-	UI.setUnitBar(card.hp, unit, "health")
+	UI.setUnitBar(card.hp, unit, "health", snap)
 
 	local gone
 	if not flag(UnitIsConnected(unit)) then
@@ -579,6 +580,8 @@ function Party:UpdateCard(card)
 	if gone then
 		card.percent:SetText("-")
 		card.hp:SetValue(0)
+		-- Raised, the bar fills at once rather than gliding up from empty.
+		card.hp.stoaValue = 0
 		pips[1] = { coming or gone, coming and "accent" }
 	else
 		setPercent(card.percent, unit, fraction)
@@ -842,10 +845,10 @@ function Party:UpdateRange(card)
 	end
 end
 
-function Party:UpdateAll()
+function Party:UpdateAll(snap)
 	self.frame:SetAlpha(Stoa:GetState() == Stoa.STATE_COMBAT and 1 or WORLD_ALPHA)
 	for _, card in ipairs(self.cards) do
-		self:UpdateCard(card)
+		self:UpdateCard(card, snap)
 	end
 end
 
@@ -1277,7 +1280,7 @@ function Party:OnEnable()
 		end
 	end)
 	Stoa:NewTicker(1, function()
-		if self.frame:IsVisible() then self:UpdateAll() end
+		if self.frame:IsVisible() then self:UpdateAll(true) end
 		self:UpdateWatch()
 		targetPips()
 	end)
