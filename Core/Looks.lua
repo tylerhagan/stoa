@@ -613,20 +613,6 @@ end)
 -- Bagnon's skin draws Stoa's panel in the theme's colours: a new theme
 -- repaints it through Stoa's own panels, nothing to do here.
 
--- Classic and Forge are still being made: released builds keep them out of
--- the Style pickers unless one is already worn or `/stoa wip` lets them in.
-function Stoa:ShowsUnfinishedStyles()
-	local db = self.db
-	if not db then return false end
-	return db.unfinishedStyles == true or db.material == "classic" or db.material == "forge"
-end
-
-Stoa.commands.wip = function()
-	Stoa.db.unfinishedStyles = not Stoa.db.unfinishedStyles or nil
-	Stoa:Print(Stoa.db.unfinishedStyles and "Classic and Forge are offered under Settings > Look > Style after a /reload."
-		or "Classic and Forge are no longer offered (after a /reload), unless one is worn.")
-end
-
 Stoa.commands.looks = function()
 	local any = false
 	for _, look in ipairs(LOOKS) do

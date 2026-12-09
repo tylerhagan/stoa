@@ -899,10 +899,7 @@ function Halo:BuildTarget(frame)
 	-- Another addon's unit frames were kept (Core/Conflicts.lua): theirs shows
 	-- the target, so the plaque stays away.
 	local theirs = Stoa.Conflicts and Stoa.Conflicts:SteppedAside("Target")
-	-- Forge holds your target in the console's crown, so the card stands down.
-	local console = Stoa.modules.Grimoire
-	local forge = UI.forge() and console and console.Art and console:Art()
-	RegisterStateDriver(target, "visibility", (theirs or forge) and "hide" or "[@target,exists] show; hide")
+	RegisterStateDriver(target, "visibility", theirs and "hide" or "[@target,exists] show; hide")
 	self.target = target
 	-- A friendly target's debuffs you can remove: the game draws their
 	-- marks just above the plaque's top left corner, in a fight too (see
