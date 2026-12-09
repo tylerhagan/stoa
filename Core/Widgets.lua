@@ -311,6 +311,16 @@ function UI.text(parent, kind, size, token, justify)
 	Stoa:SetFont(fs, kind, size)
 	fs:SetJustifyH(justify or "LEFT")
 	UI.paint(fs, token or "text")
+	-- Carbon: the large lines are pressed into the slab.
+	if (size or 0) >= Stoa.typeSize.name then UI.pressed(fs) end
+	return fs
+end
+
+-- Carbon's letterpress: a 1px black shadow under the words.
+function UI.pressed(fs)
+	if not (UI.slateMatte() and fs and fs.SetShadowColor) then return fs end
+	fs:SetShadowColor(0, 0, 0, 1)
+	fs:SetShadowOffset(0, -1)
 	return fs
 end
 
@@ -426,6 +436,7 @@ end
 function UI.caption(parent, label)
 	local fs = UI.text(parent, "sans", Stoa.typeSize.caption, "muted")
 	UI.settleText(fs, UI.spaced(label))
+	UI.pressed(fs)
 	return fs
 end
 
@@ -468,6 +479,13 @@ function UI.topLight(frame, token, alpha, anchor)
 	if not (frame and frame.CreateTexture) then return nil end
 	local tex = frame:CreateTexture(nil, "BACKGROUND", nil, -1)
 	if not tex then return nil end
+	-- The matte finish is unlit: an empty stand-in, so callers that show,
+	-- hide or seat the light still can.
+	if UI.slateMatte() then
+		tex:Hide()
+		tex.stoaUnder = function() end
+		return tex
+	end
 	tex:SetTexture(UI.WHITE)
 	anchor = anchor or frame
 	-- The light meets the card's sides. A square can't follow the round
@@ -538,7 +556,7 @@ function UI.bar(parent, width, height, token)
 	UI.paint(sb, token)
 	local track = sb:CreateTexture(nil, "BACKGROUND")
 	track:SetAllPoints()
-	if UI.matte() then
+	if UI.matte() or UI.slateMatte() then
 		-- Matte: the bar runs in a dark groove, a shade under the shell,
 		-- not a lighter strip that reads as an outline when it is empty.
 		track:SetColorTexture(0, 0, 0, 0.5)
@@ -549,6 +567,46 @@ function UI.bar(parent, width, height, token)
 	sb:SetMinMaxValues(0, 1)
 	sb:SetValue(1)
 	return sb
+end
+
+-- Carbon: a bar with rounded ends, in a rounded dark track. The bar's own
+-- fill is hidden and a rounded piece follows its value and colour (a
+-- status bar's texture can't be sliced). The value jumps, not glides, so
+-- this is for quiet bars, not ones that ease.
+local BAR_SLICE = 2
+function UI.roundBar(sb)
+	if not (UI.slateMatte() and sb and sb.GetStatusBarTexture) then return end
+	local fill = UI.sliced(sb, "ARTWORK", "SlateBar.tga", 0, BAR_SLICE, true)
+	local groove = UI.sliced(sb, "BACKGROUND", "SlateBar.tga", 0, BAR_SLICE, true)
+	if not (fill and groove) then return end
+	if sb.track then sb.track:Hide() end
+	groove:SetVertexColor(0, 0, 0, 0.5)
+	fill:ClearAllPoints()
+	fill:SetPoint("TOPLEFT")
+	fill:SetPoint("BOTTOMLEFT")
+	sb:GetStatusBarTexture():SetAlpha(0)
+	local function fit()
+		local lo, hi = sb:GetMinMaxValues()
+		local v = sb:GetValue()
+		if Stoa:IsSecret(v) or Stoa:IsSecret(hi) then return end
+		local share = (hi or 0) > (lo or 0) and (v - lo) / (hi - lo) or 0
+		share = math.max(0, math.min(1, share))
+		local width = (sb:GetWidth() or 0) * share
+		fill:SetShown(width > 0.5)
+		fill:SetWidth(math.max(width, sb:GetHeight() or 1))
+	end
+	hooksecurefunc(sb, "SetValue", fit)
+	hooksecurefunc(sb, "SetMinMaxValues", fit)
+	sb:HookScript("OnSizeChanged", fit)
+	local set = sb.SetStatusBarColor
+	sb.SetStatusBarColor = function(self, r, g, b, a)
+		set(self, r, g, b, a)
+		if type(r) == "number" and not Stoa:IsSecret(r) then fill:SetVertexColor(r, g, b, a or 1) end
+	end
+	local r, g, b, a = sb:GetStatusBarColor()
+	if r then fill:SetVertexColor(r, g, b, a or 1) end
+	sb.stoaRoundFill = fill
+	fit()
 end
 
 -- Health and power glide to a new value rather than jump (the game eases
@@ -1084,9 +1142,16 @@ for _, name in ipairs({ "WindowFill", "WindowEdge", "WindowTop", "WindowBottom",
 end
 SHARP["MatteBlock.tga"] = "SharpBlock.tga"
 
+-- Slate's matte finish rounds its cards a little more.
+local ROUND = {
+	["CardFill.tga"] = "SlateRoundFill.tga", ["CardEdge.tga"] = "SlateRoundEdge.tga",
+	["PlateFill.tga"] = "SlatePlateFill.tga", ["PlateEdge.tga"] = "SlatePlateEdge.tga",
+}
+
 local function sliced(parent, layer, file, outset, margin, keep)
 	if not parent.CreateTexture then return nil end
 	if not keep and SHARP[file] and UI.matte() then file = SHARP[file] end
+	if not keep and ROUND[file] and UI.slateMatte() then file = ROUND[file] end
 	local tex = parent:CreateTexture(nil, layer)
 	-- (A guarded proxy, such as a game menu, hands back nothing.)
 	if not tex then return nil end
@@ -1224,6 +1289,20 @@ function UI.roundPanel(frame, alpha, kind)
 	end
 	frame.stoaPanelEdge = edge
 	frame.stoaPanelBg = bg
+	-- Carbon: the cards' ledge and hatch on a window. Its lip hangs on a
+	-- frame a level under the window, as the fill takes the bottom sublevel.
+	if kind == "window" and UI.slateMatte() and (alpha or 1) > 0 then
+		local lip = UI.ledge(frame, bg, nil, "WindowFill.tga")
+		local level = lip and frame:GetFrameLevel() or 0
+		if lip and level > 0 then
+			local under = CreateFrame("Frame", nil, frame)
+			under:SetFrameLevel(level - 1)
+			under:SetAllPoints()
+			lip:SetParent(under)
+		elseif lip then
+			lip:Hide()
+		end
+	end
 	-- Slate: a breath of light at the top of a window.
 	if kind == "window" and UI.slate() and (alpha or 1) > 0 then
 		frame.stoaTopLight = UI.topLight(frame, "text", 0.07)
@@ -1294,6 +1373,138 @@ end
 -- no art of its own.
 function UI.slate()
 	return Stoa.db ~= nil and Stoa.db.material == "slate"
+end
+
+-- Slate's matte finish (Stoa.db.slateFinish, reload): every card drawn
+-- like the target plaque (UI.plaque): one flat near-solid panel and its
+-- fine edge, with no soft shadow and no lit top.
+function UI.slateMatte()
+	return Stoa.db ~= nil and Stoa.db.material == "slate" and Stoa.db.slateFinish == "matte"
+end
+
+-- Matte's touches. The ledge: a catch of light along a card's top edge and
+-- a dark lip under its foot, so it reads as a cut slab. `fill` is what the
+-- catch follows; the lip is the card's own shape dropped LEDGE.drop below
+-- it (its stoaDrop, for callers that place the parts themselves). With it
+-- comes a faint 1px diagonal hatch fading down the face, following `fill`.
+UI.LEDGE = { catch = 0.09, lip = 0.65, drop = 2, inset = 6, hatch = 0.06, hatchInset = 4 }
+function UI.ledge(owner, fill, layer, lipFile)
+	if not (UI.slateMatte() and owner and owner.CreateTexture and fill) then return nil end
+	local L = UI.LEDGE
+	-- (`lipFile`: the surface's own shape, where it isn't a card's.)
+	local lip = UI.sliced(owner, layer or "BACKGROUND", lipFile or "CardFill.tga")
+	if lip then
+		lip:SetDrawLayer(layer or "BACKGROUND", -5)
+		lip:SetVertexColor(0, 0, 0, L.lip)
+		lip.stoaDrop = L.drop
+		lip:ClearAllPoints()
+		lip:SetPoint("TOPLEFT", 0, -L.drop)
+		lip:SetPoint("BOTTOMRIGHT", 0, -L.drop)
+	end
+	local catch = owner:CreateTexture(nil, layer or "BACKGROUND", nil, 1)
+	catch:SetTexture(UI.WHITE)
+	UI.pixel(catch, "height")
+	catch:SetPoint("TOPLEFT", fill, "TOPLEFT", L.inset, -1)
+	catch:SetPoint("TOPRIGHT", fill, "TOPRIGHT", -L.inset, -1)
+	UI.tint(catch, "text", L.catch)
+	local hatch = owner:CreateTexture(nil, layer or "BACKGROUND", nil, 0)
+	hatch:SetTexture(UI.MEDIA .. "Textures\\MatteHatch", "REPEAT", "REPEAT")
+	if hatch.SetHorizTile then hatch:SetHorizTile(true) end
+	if hatch.SetVertTile then hatch:SetVertTile(true) end
+	hatch:SetPoint("TOPLEFT", fill, "TOPLEFT", L.hatchInset, -L.hatchInset)
+	hatch:SetPoint("BOTTOMRIGHT", fill, "RIGHT", -L.hatchInset, 0)
+	-- Strongest at the top, gone by the card's middle.
+	UI.gradient(hatch, "text", L.hatch, "VERTICAL", 0, 1)
+	local r, g, b = Stoa:Color("text")
+	UI.setGradient(hatch, { "VERTICAL", 0, 1 }, r, g, b, L.hatch)
+	return lip, catch, hatch
+end
+
+-- The wells: a row of figures sits in a darker rounded well pressed into
+-- the card, with a faint shine along its top. `region` is the row; a font
+-- string's well is drawn on its parent and shows and hides with it.
+UI.WELL = { fill = 0.3, shine = 0.05, pad = 6, slice = 5 }
+-- How far a well reaches above and below its row (rows that move into a
+-- tighter spot take a thinner well).
+function UI.wellPad(well, padY)
+	if not (well and well.stoaRegion) then return end
+	local region, pad = well.stoaRegion, well.stoaPadX or UI.WELL.pad
+	well:ClearAllPoints()
+	well:SetPoint("TOPLEFT", region, "TOPLEFT", -pad, padY)
+	well:SetPoint("BOTTOMRIGHT", region, "BOTTOMRIGHT", pad, -padY)
+end
+function UI.rowWell(region, padY, padX)
+	if not (UI.slateMatte() and region) then return nil end
+	local owner = region.CreateTexture and region or region:GetParent()
+	if not (owner and owner.CreateTexture) then return nil end
+	local W = UI.WELL
+	padY = padY or 0
+	local well = UI.sliced(owner, "BACKGROUND", "SlateWell.tga", nil, W.slice, true)
+	if not well then return nil end
+	well:SetDrawLayer("BACKGROUND", 2)
+	well:SetVertexColor(0, 0, 0, W.fill)
+	well.stoaRegion, well.stoaPadX = region, padX
+	UI.wellPad(well, padY)
+	local shine = owner:CreateTexture(nil, "BACKGROUND", nil, 3)
+	shine:SetTexture(UI.WHITE)
+	UI.pixel(shine, "height")
+	shine:SetPoint("TOPLEFT", well, "TOPLEFT", W.slice, -1)
+	shine:SetPoint("TOPRIGHT", well, "TOPRIGHT", -W.slice, -1)
+	UI.tint(shine, "text", W.shine)
+	if owner ~= region then
+		local function follow()
+			local on = region:IsShown()
+			well:SetShown(on)
+			shine:SetShown(on)
+		end
+		for _, method in ipairs({ "Show", "Hide", "SetShown" }) do hooksecurefunc(region, method, follow) end
+		follow()
+	end
+	return well, shine
+end
+
+
+-- A chip's ledge (chat tabs, the menu words): a 1px catch along its top
+-- and a dark lip under its foot, the cards' ledge at a chip's size.
+function UI.chipLedge(chip)
+	if not (UI.slateMatte() and chip and chip.CreateTexture) then return nil end
+	local L = UI.LEDGE
+	-- The lip is drawn on the chip's parent, under the chip, and shows
+	-- and hides with it.
+	local under = chip:GetParent()
+	local lip = under and under.CreateTexture and sliced(under, "BACKGROUND", "PlateFill.tga", nil, PLATE_SLICE)
+	if lip then
+		lip:SetDrawLayer("BACKGROUND", 7)
+		lip:SetVertexColor(0, 0, 0, L.lip)
+		lip:ClearAllPoints()
+		lip:SetPoint("TOPLEFT", chip, "TOPLEFT", 0, -L.drop)
+		lip:SetPoint("BOTTOMRIGHT", chip, "BOTTOMRIGHT", 0, -L.drop)
+		local function follow() lip:SetShown(chip:IsShown()) end
+		for _, method in ipairs({ "Show", "Hide", "SetShown" }) do hooksecurefunc(chip, method, follow) end
+		follow()
+	end
+	local catch = chip:CreateTexture(nil, "BACKGROUND", nil, -6)
+	catch:SetTexture(UI.WHITE)
+	UI.pixel(catch, "height")
+	catch:SetPoint("TOPLEFT", chip, "TOPLEFT", PLATE_SLICE, -1)
+	catch:SetPoint("TOPRIGHT", chip, "TOPRIGHT", -PLATE_SLICE, -1)
+	UI.tint(catch, "text", L.catch)
+	return lip, catch
+end
+
+-- Carbon on a surface (UI.surface with opts.round): the cards' ledge and
+-- hatch, the lip moved under the surface's fill (both start at the
+-- bottom sublevel, so the fill steps up one).
+-- `square`: the surface keeps the windows' corner (not opts.round).
+function UI.carbonSurface(frame, fill, square)
+	if not (fill and UI.slateMatte()) then return nil end
+	local lip, catch, hatch = UI.ledge(frame, fill, nil, square and "WindowFill.tga" or nil)
+	if lip then
+		lip:SetDrawLayer("BACKGROUND", -8)
+		local _, level = fill:GetDrawLayer()
+		if (level or -8) <= -8 then fill:SetDrawLayer("BACKGROUND", -7) end
+	end
+	return lip, catch, hatch
 end
 
 -- The Classic material: the heritage look of Warcraft's own consoles. It
@@ -1750,7 +1961,10 @@ function UI.surface(frame, kind, opts)
 	opts = opts or {}
 	local spec = UI.SURFACES[kind] or UI.SURFACES.card
 	local outset = opts.outset or 0
-	local fill = sliced(frame, "BACKGROUND", "WindowFill.tga", outset)
+	-- (`opts.round`: the cards' art, which Carbon rounds further.)
+	local fillFile, edgeFile = "WindowFill.tga", "WindowEdge.tga"
+	if opts.round then fillFile, edgeFile = "CardFill.tga", "CardEdge.tga" end
+	local fill = sliced(frame, "BACKGROUND", fillFile, outset)
 	if not fill then
 		fill = frame:CreateTexture(nil, "BACKGROUND")
 		fill:SetTexture(UI.WHITE)
@@ -1764,7 +1978,7 @@ function UI.surface(frame, kind, opts)
 		UI.tint(fill, spec.fill, opts.alpha or spec.alpha)
 	end
 	if spec.edge then
-		local edge = UI.roundBorder(frame, "WindowEdge.tga", 1, outset)
+		local edge = UI.roundBorder(frame, edgeFile, 1, outset)
 		for _, tex in ipairs(edge.edges) do
 			UI.tint(tex, "hairline", UI.edgeAlpha())
 			tex:Show()
@@ -2429,7 +2643,9 @@ function UI.unitCard(card, styleName)
 		}
 		UI.paintNew()
 	else
-		UI.surface(card, "card", { alpha = 0.96 })
+		-- (Carbon keeps the corner its state outline is cut for.)
+		local fill = UI.surface(card, "card", { alpha = 0.96 })
+		UI.carbonSurface(card, fill, true)
 		card.state = UI.roundBorder(card, "CardState.tga", 2)
 	end
 	card.glow = UI.roundBorder(card, "CardGlow.tga", 3, 3)
@@ -2855,6 +3071,12 @@ function UI.plaque(frame, coinSide, opts)
 		edge = sliced(frame, "BORDER", "CardEdge.tga")
 		plaque.lines = { edge }
 		UI.mould(frame)
+		-- Slate's matte finish: the plaque wears the cards' ledge.
+		local lip, catch, hatch = UI.ledge(frame, fill)
+		if catch then plaque.ledge = { catch, hatch, lip } end
+	end
+	local function showLedge(on)
+		for _, part in ipairs(plaque.ledge or {}) do part:SetShown(on) end
 	end
 
 	-- The reaction strip along the top, inside the rounded corners.
@@ -2943,6 +3165,7 @@ function UI.plaque(frame, coinSide, opts)
 		fill:SetShown(not on)
 		if edge then edge:SetShown(not on) end
 		if frame.stoaMould then frame.stoaMould:SetShown(not on) end
+		showLedge(not on)
 		for _, part in ipairs(plaque.medallionParts) do part:SetShown(not on and not plaque.plain) end
 		if dock then
 			for _, part in pairs(dock) do part:SetShown(on) end
@@ -3007,6 +3230,7 @@ function UI.plaque(frame, coinSide, opts)
 		if edge then edge:SetShown(not on) end
 		if on then plaque:SetDocked(false) end
 		if frame.stoaMould then frame.stoaMould:SetShown(not on) end
+		showLedge(not on)
 		if plaque.medallion then
 			plaque.placeCoin(on and 0.75 or 1)
 			plaque:SetReaction(plaque.reaction)

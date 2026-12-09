@@ -28,7 +28,9 @@ end
 -- at 5), not square cells and strips.
 local function pill(parent, layer, token, alpha)
 	if not UI.slate() then return fill(parent, layer, token, alpha) end
-	local tex = UI.sliced(parent, layer or "ARTWORK", "PlateFill.tga", 0, 5, true)
+	-- (Carbon: properly rounded ends.)
+	local carbon = UI.slateMatte()
+	local tex = UI.sliced(parent, layer or "ARTWORK", carbon and "SlateBar.tga" or "PlateFill.tga", 0, carbon and 2 or 5, true)
 	if not tex then return fill(parent, layer, token, alpha) end
 	tex:ClearAllPoints()
 	if token then UI.tint(tex, token, alpha) end
@@ -38,6 +40,15 @@ end
 local function color(tex, token, alpha)
 	local r, g, b = Stoa:Color(token)
 	tex:SetVertexColor(r, g, b, alpha or 1)
+end
+
+-- A bar's empty track: Carbon presses it into the card as a dark groove.
+local function groove(tex, alpha)
+	if UI.slateMatte() then
+		tex:SetVertexColor(0, 0, 0, 0.45)
+	else
+		color(tex, "text", alpha)
+	end
 end
 
 -- The warning colour below a quarter, the accent below a half, else text.
@@ -124,7 +135,7 @@ function Figures.bar(parent, width, height)
 	frame:SetSize(width, height)
 	local track = pill(frame, "BACKGROUND")
 	track:SetAllPoints()
-	color(track, "text", 0.14)
+	groove(track, 0.14)
 	local value = pill(frame)
 	value:SetPoint("TOPLEFT")
 	value:SetPoint("BOTTOMLEFT")
@@ -135,7 +146,7 @@ function Figures.bar(parent, width, height)
 		fraction = math.max(0, math.min(1, fraction or 0))
 		self.value:SetShown(fraction > 0)
 		self.value:SetWidth(math.max(least, width * fraction))
-		color(self.track, "text", 0.14)
+		groove(self.track, 0.14)
 		color(self.value, token or "text")
 	end
 	return frame
@@ -224,8 +235,9 @@ function Figures.xp(parent, width, height)
 	local frame = CreateFrame("Frame", nil, parent)
 	frame:SetSize(width, height)
 	local slate = UI.slate()
-	local track = pill(frame, "BACKGROUND", "text", 0.12)
+	local track = pill(frame, "BACKGROUND", not UI.slateMatte() and "text" or nil, 0.12)
 	track:SetAllPoints()
+	if UI.slateMatte() then groove(track) end
 	local rested = pill(frame, "BORDER", "mana", 0.55)
 	rested:SetPoint("TOPLEFT")
 	rested:SetPoint("BOTTOMLEFT")

@@ -346,6 +346,9 @@ local SLATE_EDGE = 0.045
 -- SLATE_SHADOW out from the card and SLATE_DROP lower.
 local SLATE_SHADOW, SLATE_SHADOW_A, SLATE_DROP, SLATE_SHADOW_SLICE = 22, 0.45, 6, 28
 local SLATE_INSET, SLATE_LIFT = 10, 6
+-- Slate's matte finish (UI.slateMatte): each card is the target plaque's
+-- twin: its fill strength and edge, no shadow and no lit top.
+local SLATE_MATTE = { fill = 0.97, edge = 0.06 }
 
 -- The portrait stands a little higher, clear of the bars' card.
 local SLATE_SEAL_Y = 14
@@ -376,13 +379,22 @@ local function slatePlate(owner, layer)
 	-- A tint waits for the next theme pass, and a card made later (At a
 	-- glance shows once its numbers are in) would stay white till then.
 	fill:SetVertexColor(Stoa:Color("panel"))
+	-- The matte finish: the plaque's fill strength and edge, unlit, with
+	-- no shadow.
+	local matte = UI.slateMatte()
+	if matte then
+		UI.tint(fill, "panel", SLATE_MATTE.fill)
+		local r, g, b = Stoa:Color("panel")
+		fill:SetVertexColor(r, g, b, SLATE_MATTE.fill)
+	end
+	local edgeAlpha = matte and SLATE_MATTE.edge or SLATE_EDGE
 	if edge then
 		edge:SetDrawLayer(layer or "BACKGROUND", -2)
-		UI.tint(edge, "text", SLATE_EDGE)
+		UI.tint(edge, "text", edgeAlpha)
 		local r, g, b = Stoa:Color("text")
-		edge:SetVertexColor(r, g, b, SLATE_EDGE)
+		edge:SetVertexColor(r, g, b, edgeAlpha)
 	end
-	local shadow = UI.sliced(owner, layer or "BACKGROUND", "SlateShadow.tga", SLATE_SHADOW, SLATE_SHADOW_SLICE)
+	local shadow = not matte and UI.sliced(owner, layer or "BACKGROUND", "SlateShadow.tga", SLATE_SHADOW, SLATE_SHADOW_SLICE) or nil
 	if shadow then
 		shadow:SetDrawLayer(layer or "BACKGROUND", -4)
 		shadow:SetVertexColor(1, 1, 1, SLATE_SHADOW_A)
@@ -391,9 +403,25 @@ local function slatePlate(owner, layer)
 		shadow:SetPoint("TOPLEFT", -SLATE_SHADOW, SLATE_SHADOW - SLATE_DROP)
 		shadow:SetPoint("BOTTOMRIGHT", SLATE_SHADOW, -SLATE_SHADOW - SLATE_DROP)
 	end
-	-- Follows the fill wherever the card is placed.
+	-- Follows the fill wherever the card is placed. Matte is unlit: its
+	-- ledge's catch takes the light's place, and the lip is a part placed
+	-- with the card (its stoaDrop).
 	local light = UI.topLight(owner, "text", 0.07, fill)
-	return fill, edge, shadow, light
+	local lip
+	if matte then
+		-- The catch and the hatch show and hide as one light.
+		local catch, hatch
+		lip, catch, hatch = UI.ledge(owner, fill, layer)
+		if catch then
+			light = { catch, hatch }
+			function light:SetShown(on)
+				for _, part in ipairs(self) do part:SetShown(on) end
+			end
+			function light:Show() self:SetShown(true) end
+			function light:Hide() self:SetShown(false) end
+		end
+	end
+	return fill, edge, shadow, light, lip
 end
 
 -- Other modules' cards on the console (the pet's) wear the same plate.
@@ -425,8 +453,9 @@ function Console:BuildSlate(frame, drawn)
 		local holder = CreateFrame("Frame", nil, frame)
 		holder:SetAllPoints(frame)
 		holder:SetFrameLevel(frame:GetFrameLevel())
-		local fill, edge, shadow, light = slatePlate(holder)
-		well = { fill, edge, shadow }
+		local fill, edge, shadow, light, lip = slatePlate(holder)
+		-- (No shadow under Matte: its lip takes the slot.)
+		well = { fill, edge, shadow or lip, shadow and lip or nil }
 		well.light = light
 		for _, part in ipairs(well) do
 			part:ClearAllPoints()
@@ -1560,6 +1589,24 @@ function Console:BuildYou(card)
 	end
 	local health, healthText = meter("health", "text")
 	local mana, manaText = meter("mana", "mana")
+	UI.roundBar(health)
+	UI.roundBar(mana)
+	-- Carbon: each wing (name, number and bar) sits in one long well. The
+	-- well hangs from an empty texture so it draws on the card itself,
+	-- under the words.
+	if UI.slateMatte() then
+		for _, left in ipairs({ true, false }) do
+			local zone = card:CreateTexture(nil, "BACKGROUND")
+			if left then
+				zone:SetPoint("TOPLEFT", card, "LEFT", YOU_PAD, 16)
+				zone:SetPoint("BOTTOMRIGHT", card, "CENTER", -inner, -13)
+			else
+				zone:SetPoint("TOPLEFT", card, "CENTER", inner, 16)
+				zone:SetPoint("BOTTOMRIGHT", card, "RIGHT", -YOU_PAD, -13)
+			end
+			UI.rowWell(zone, 0)
+		end
+	end
 	self.health, self.healthText = health, healthText
 	self.mana, self.manaText = mana, manaText
 	-- The card fades as one, so its parts need no fade of their own.
@@ -2117,6 +2164,13 @@ local function slotHandle(parent, heading)
 					if not dot then
 						dot = UI.circle(own, "ARTWORK", 1, SLOT_DOT)
 						dot:SetTexture("Interface\\Buttons\\WHITE8x8")
+						-- Carbon: a hole has a catch of light on its lower
+						-- lip, so it reads as carved.
+						if UI.slateMatte() then
+							dot.catch = UI.circle(own, "ARTWORK", 0, SLOT_DOT)
+							dot.catch:SetTexture("Interface\\Buttons\\WHITE8x8")
+							dot.catch:SetPoint("CENTER", dot, "CENTER", 0, -1)
+						end
 						dots[n] = dot
 					end
 					dot.stoaKind = entry[1]
@@ -2127,6 +2181,10 @@ local function slotHandle(parent, heading)
 		local ar, ag, ab = Stoa:Color("accent")
 		for i, dot in ipairs(dots) do
 			dot:SetShown(i <= n)
+			if dot.catch then
+				dot.catch:SetShown(i <= n and dot.stoaKind ~= held)
+				dot.catch:SetVertexColor(1, 1, 1, 0.1)
+			end
 			if i <= n then
 				dot:ClearAllPoints()
 				dot:SetPoint("RIGHT", heading, "LEFT", COLUMN_WIDTH - (n - i) * (SLOT_DOT + SLOT_DOT_GAP), 0)
@@ -2310,6 +2368,8 @@ function Console:BuildFellowship(frame, space)
 		Stoa:SetFont(free, "sans", Stoa.typeSize.body)
 		free:ClearAllPoints()
 		free:SetPoint("RIGHT", of, "LEFT", -4, 0)
+		-- Carbon: Bags sits in a well like the job rows above it.
+		UI.rowWell(bags, 4)
 	end
 	-- Hover explains, click opens (the same as At a glance's lines).
 	for button, key in pairs({ [gear] = "durability", [bags] = "bags" }) do
@@ -2424,6 +2484,11 @@ function Console:BuildFellowship(frame, space)
 	trainer:SetWidth(COLUMN_WIDTH)
 	trainer:SetWordWrap(false)
 	self.rateNote, self.questNote, self.trainerNote = rate, quest, trainer
+	-- Matte: the Journey lines sit in wells, like At a glance's rows.
+	if not self.db.slim then
+		self.questWell = UI.rowWell(quest, 4)
+		self.trainerWell = UI.rowWell(trainer, 4)
+	end
 
 	-- Company.
 	local company = column(companyCol, "Company")
@@ -3044,7 +3109,10 @@ function Console:BuildSlateJobs(col, role)
 	for i = 1, SLATE_JOB_ROWS do
 		local row = CreateFrame("Button", nil, col)
 		row:SetSize(COLUMN_WIDTH, SLATE_JOB_H)
-		row:SetPoint("TOPLEFT", role, "BOTTOMLEFT", 0, -6 - (i - 1) * SLATE_JOB_H)
+		-- (Carbon: 2 more between rows, so their wells don't touch.)
+		local pitch = UI.slateMatte() and SLATE_JOB_H + 2 or SLATE_JOB_H
+		row:SetPoint("TOPLEFT", role, "BOTTOMLEFT", 0, -6 - (i - 1) * pitch)
+		UI.rowWell(row)
 		local mark = UI.glyph(row, "DiamondSmall", 8, "accent")
 		mark:SetPoint("LEFT", 0, 0)
 		local words = text(row, "sans", Stoa.typeSize.body, "text")
@@ -3099,7 +3167,7 @@ function Console:ShowSlateJobs(list)
 	-- is last.
 	self.gear:SetShown(not any)
 	self.bags:ClearAllPoints()
-	self.bags:SetPoint("TOPLEFT", any and last or self.gear, "BOTTOMLEFT", 0, any and -4 or -8)
+	self.bags:SetPoint("TOPLEFT", any and last or self.gear, "BOTTOMLEFT", 0, any and (UI.slateMatte() and -6 or -4) or -8)
 	return any and true or false
 end
 
@@ -3313,7 +3381,12 @@ function Console:SettleNext()
 	if quest then
 		-- Slate's card has the room for the cards' 20 pitch, except under
 		-- the pace row, where both lines must still fit.
-		note:SetPoint("TOPLEFT", questNote, "BOTTOMLEFT", 0, (UI.slate() and not self.db.slim and not paced) and -8 or -4)
+		-- (Carbon's taller wells want more air between the two.)
+		local gap = (UI.slate() and not self.db.slim and not paced) and (UI.slateMatte() and -14 or -8) or -4
+		note:SetPoint("TOPLEFT", questNote, "BOTTOMLEFT", 0, gap)
+		-- Under the pace row the two lines sit close: thinner wells.
+		UI.wellPad(self.questWell, paced and 1 or 4)
+		UI.wellPad(self.trainerWell, paced and 1 or 4)
 	else
 		note:SetPoint("TOPLEFT", questNote, "TOPLEFT")
 	end

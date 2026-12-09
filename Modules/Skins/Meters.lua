@@ -141,6 +141,16 @@ local function layoutEntry(entry)
 		font(entry.GetValue and entry:GetValue(), size)
 	end
 	holder:SetAlpha(docked and 0 or 1)
+	-- Carbon: a docked row sits in a well on the card, a pixel in from
+	-- its neighbours so the wells keep apart.
+	if docked and not entry.stoaWell then
+		entry.stoaWell, entry.stoaShine = UI.rowWell(entry, -1, 0)
+		entry.stoaWell = entry.stoaWell or false
+	end
+	if entry.stoaWell then
+		entry.stoaWell:SetShown(docked)
+		entry.stoaShine:SetShown(docked)
+	end
 	if not docked then return end
 	local bar = entry.GetStatusBar and entry:GetStatusBar()
 	if not bar then return end

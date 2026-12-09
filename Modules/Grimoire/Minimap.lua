@@ -22,6 +22,11 @@ local PAINTED = {
 
 -- Slate: how far the minimap's card runs past the map on each side.
 local SLATE_SIDE, SLATE_ABOVE, SLATE_BELOW = 8, 26, 22
+-- Carbon: how far the map's well shows round it, and how dark it is.
+local CARBON_WELL, CARBON_WELL_ALPHA = 3, 0.55
+-- The well's corner: the map mask's (MinimapMask, about 14 on a 200 map)
+-- plus CARBON_WELL, so the two curves run side by side.
+local CARBON_WELL_CORNER = 17
 -- Matte: how far the housing's rim and its black lip stand out from the map.
 local HOUSING_RIM, HOUSING_LIP = 13, 4
 
@@ -77,6 +82,13 @@ function MinimapStyle:Style()
 		outer:SetPoint("CENTER")
 		local plate = UI.circle(frame, "BACKGROUND", 1, size + 10, "panel")
 		plate:SetPoint("CENTER")
+		if UI.slateMatte() then
+			-- Carbon: the map sunk in a dark round well.
+			local well = UI.circle(frame, "BACKGROUND", 2, size + CARBON_WELL * 2)
+			well:SetColorTexture(0, 0, 0, 1)
+			well:SetAlpha(CARBON_WELL_ALPHA)
+			well:SetPoint("CENTER")
+		end
 	elseif UI.matte() then
 		-- The round map: the same housing as two discs.
 		local size = map:GetWidth()
@@ -140,10 +152,30 @@ function MinimapStyle:Square(map, frame, painted)
 		self.slateCard = true
 		card:SetPoint("TOPLEFT", frame, "TOPLEFT", -SLATE_SIDE, SLATE_ABOVE)
 		card:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", SLATE_SIDE, -SLATE_BELOW)
+		local carbon = UI.slateMatte()
 		local fill = UI.sliced(card, "BACKGROUND", "CardFill.tga")
-		if fill then UI.tint(fill, "panel") end
+		if fill then UI.tint(fill, "panel", carbon and 0.97 or nil) end
 		local edge = UI.sliced(card, "BORDER", "CardEdge.tga")
-		if edge then UI.tint(edge, "hairline") end
+		if edge then
+			if carbon then UI.tint(edge, "text", 0.06) else UI.tint(edge, "hairline") end
+		end
+		if carbon and fill then
+			-- Carbon: the card's ledge and hatch, and the map sunk in a
+			-- rounded well with a faint shine along its top.
+			UI.ledge(card, fill)
+			-- (Its corner follows the map's own, CARBON_WELL further out.)
+			local well = UI.sliced(frame, "BACKGROUND", "SlateMapWell.tga", CARBON_WELL, CARBON_WELL_CORNER, true)
+			if well then
+				well:SetDrawLayer("BACKGROUND", 2)
+				well:SetVertexColor(0, 0, 0, CARBON_WELL_ALPHA)
+				local shine = frame:CreateTexture(nil, "BACKGROUND", nil, 3)
+				shine:SetTexture(UI.WHITE)
+				UI.pixel(shine, "height")
+				shine:SetPoint("TOPLEFT", well, "TOPLEFT", CARBON_WELL_CORNER, -1)
+				shine:SetPoint("TOPRIGHT", well, "TOPRIGHT", -CARBON_WELL_CORNER, -1)
+				UI.tint(shine, "text", UI.WELL.shine)
+			end
+		end
 		return
 	end
 	local gap = UI.sliced(frame, "BACKGROUND", "WindowFill.tga", 4)

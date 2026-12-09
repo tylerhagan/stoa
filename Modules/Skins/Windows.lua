@@ -1268,7 +1268,9 @@ local function dressTooltip(tip)
 	if not tip or tip.stoaDressed then return end
 	tip.stoaDressed = true
 	hide(tip.NineSlice)
-	UI.surface(tip, "card", { alpha = 0.96 })
+	local fill = UI.surface(tip, "card", { alpha = 0.96, round = UI.slateMatte() })
+	-- Carbon: the cards' ledge and hatch.
+	UI.carbonSurface(tip, fill)
 	-- Blizzard re-applies its backdrop style each time a tooltip shows.
 	tip:HookScript("OnShow", function(self) hide(self.NineSlice) end)
 	-- A compare tooltip's "Equipped" tab: its gold-edged plate goes and the

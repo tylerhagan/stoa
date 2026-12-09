@@ -83,6 +83,8 @@ function Bars:Skin(button)
 	-- The socket: a dark rounded square with a hairline edge, seen through
 	-- an empty slot and framing a full one.
 	UI.roundPanel(button, 0.9)
+	-- Carbon: the socket is a rounded well pressed into the bars card.
+	UI.rowWell(button, 0, 0)
 
 	local cooldown = button.cooldown or button.Cooldown
 	if cooldown and cooldown.SetSwipeTexture then cooldown:SetSwipeTexture(MASK) end

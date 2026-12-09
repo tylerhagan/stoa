@@ -130,8 +130,15 @@ local function dressAura(button)
 		Stoa:SetFont(mine, "sans", Stoa.typeSize.caption)
 		mine:SetShadowColor(0, 0, 0, 0.9)
 		mine:SetShadowOffset(1, -1)
-		local plate = frame:CreateTexture(nil, "BACKGROUND")
-		plate:SetColorTexture(0, 0, 0, PLATE_ALPHA)
+		-- (Carbon: a rounded well, like the console's.)
+		local plate = UI.slateMatte() and UI.sliced(frame, "BACKGROUND", "SlateWell.tga", nil, UI.WELL.slice, true)
+		if plate then
+			plate:SetVertexColor(0, 0, 0, PLATE_ALPHA)
+			plate:ClearAllPoints()
+		else
+			plate = frame:CreateTexture(nil, "BACKGROUND")
+			plate:SetColorTexture(0, 0, 0, PLATE_ALPHA)
+		end
 		plate:SetPoint("TOPLEFT", button.Icon, "BOTTOMLEFT", -1, -1)
 		plate:SetPoint("TOPRIGHT", button.Icon, "BOTTOMRIGHT", 1, -1)
 		plate:SetHeight(PLATE_H)

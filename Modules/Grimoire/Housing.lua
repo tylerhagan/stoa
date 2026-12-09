@@ -445,6 +445,7 @@ local function makeTab()
 		tab:SetHeight(PILL_H)
 		tab.fill = UI.pillFill(tab, 0)
 		tab.edge = UI.pillEdge(tab, 0)
+		UI.chipLedge(tab)
 	elseif navOn() then
 		tab.slant = true
 		tab:SetHeight(NAV.H)
@@ -1008,6 +1009,7 @@ local function menuWord(row, label)
 		UI.tint(fill, "panel", 0.94)
 		fill:SetVertexColor(Stoa:Color("panel"))
 		word:SetSize(math.max(text:GetStringWidth() or 0, 24) + CHIP_PAD * 2, CHIP_H)
+		UI.chipLedge(word)
 	else
 		text:SetPoint("RIGHT")
 		word:SetSize(math.max(text:GetStringWidth() or 0, 24) + 4, MENU_WORD_ROOM - 4)
