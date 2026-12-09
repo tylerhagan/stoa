@@ -1449,6 +1449,34 @@ function UI.rowWell(region, padY, padX)
 end
 
 
+-- A chip's ledge (chat tabs, the menu words): a 1px catch along its top
+-- and a dark lip under its foot, the cards' ledge at a chip's size.
+function UI.chipLedge(chip)
+	if not (UI.slateMatte() and chip and chip.CreateTexture) then return nil end
+	local L = UI.LEDGE
+	-- The lip is drawn on the chip's parent, under the chip, and shows
+	-- and hides with it.
+	local under = chip:GetParent()
+	local lip = under and under.CreateTexture and sliced(under, "BACKGROUND", "PlateFill.tga", nil, PLATE_SLICE)
+	if lip then
+		lip:SetDrawLayer("BACKGROUND", 7)
+		lip:SetVertexColor(0, 0, 0, L.lip)
+		lip:ClearAllPoints()
+		lip:SetPoint("TOPLEFT", chip, "TOPLEFT", 0, -L.drop)
+		lip:SetPoint("BOTTOMRIGHT", chip, "BOTTOMRIGHT", 0, -L.drop)
+		local function follow() lip:SetShown(chip:IsShown()) end
+		for _, method in ipairs({ "Show", "Hide", "SetShown" }) do hooksecurefunc(chip, method, follow) end
+		follow()
+	end
+	local catch = chip:CreateTexture(nil, "BACKGROUND", nil, -6)
+	catch:SetTexture(UI.WHITE)
+	UI.pixel(catch, "height")
+	catch:SetPoint("TOPLEFT", chip, "TOPLEFT", PLATE_SLICE, -1)
+	catch:SetPoint("TOPRIGHT", chip, "TOPRIGHT", -PLATE_SLICE, -1)
+	UI.tint(catch, "text", L.catch)
+	return lip, catch
+end
+
 -- The Classic material: the heritage look of Warcraft's own consoles. It
 -- is Leather everywhere but the console, which becomes a carved wall with
 -- the portrait under a raised arch (Console:BuildArt), and the headings,
@@ -1903,7 +1931,10 @@ function UI.surface(frame, kind, opts)
 	opts = opts or {}
 	local spec = UI.SURFACES[kind] or UI.SURFACES.card
 	local outset = opts.outset or 0
-	local fill = sliced(frame, "BACKGROUND", "WindowFill.tga", outset)
+	-- (`opts.round`: the cards' art, which Carbon rounds further.)
+	local fillFile, edgeFile = "WindowFill.tga", "WindowEdge.tga"
+	if opts.round then fillFile, edgeFile = "CardFill.tga", "CardEdge.tga" end
+	local fill = sliced(frame, "BACKGROUND", fillFile, outset)
 	if not fill then
 		fill = frame:CreateTexture(nil, "BACKGROUND")
 		fill:SetTexture(UI.WHITE)
@@ -1917,7 +1948,7 @@ function UI.surface(frame, kind, opts)
 		UI.tint(fill, spec.fill, opts.alpha or spec.alpha)
 	end
 	if spec.edge then
-		local edge = UI.roundBorder(frame, "WindowEdge.tga", 1, outset)
+		local edge = UI.roundBorder(frame, edgeFile, 1, outset)
 		for _, tex in ipairs(edge.edges) do
 			UI.tint(tex, "hairline", UI.edgeAlpha())
 			tex:Show()
