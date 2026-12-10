@@ -29,7 +29,7 @@ local WEAVING = 1.10  -- Shadow Weaving at 5 stacks: 10% more shadow damage
 local SHADOW = 6      -- shadow school, for spell power
 local COEFF = 0.429   -- Death's spell power share, for the table below
 local MASK = UI.MEDIA .. "Textures\\ButtonMask"
-local STRETCH_ALPHA = 0.5
+local STRETCH_ALPHA = 0.4
 local EDGE = 2            -- the darker line at the stretch's right end
 local EDGE_ALPHA = 0.9
 
@@ -122,16 +122,10 @@ end
 -- reach keeps only its closing line: the two see-through stretches laid
 -- over each other read as a dark block in the middle of the bar.
 local function drawMarks(marks, unit, hit, bar)
-	local lethal = Stoa.modules.Lethal
-	local alone = not (lethal and lethal.enabled and lethal.Marks and lethal:Marks(bar))
 	local ok = pcall(function()
 		marks.reach:SetMinMaxValues(0, UnitHealthMax(unit))
 		marks.reach:SetValue(hit)
 	end)
-	if marks.alone ~= alone then
-		marks.alone = alone
-		marks.reach:GetStatusBarTexture():SetAlpha(alone and 1 or 0)
-	end
 	marks.clip:SetShown(ok)
 end
 
