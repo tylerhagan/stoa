@@ -7,7 +7,7 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
 ## 2.3.3
 
 - **Fixes**
-  - Shadow Word: Death's reach drew as a solid black block on enemies without DoT marks, instead of its see-through dark stretch (2.3.2).
+  - Shadow Word: Death's reach is a see-through dark stretch again on every bar, a touch lighter than before. 2.3.2 drew it solid black on enemies without DoT marks and hid it under them.
 
 ## 2.3.2
 
