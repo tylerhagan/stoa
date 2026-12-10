@@ -130,7 +130,7 @@ local function drawMarks(marks, unit, hit, bar)
 	end)
 	if marks.alone ~= alone then
 		marks.alone = alone
-		marks.reach:GetStatusBarTexture():SetAlpha(alone and 1 or 0)
+		marks.reach:SetStatusBarColor(0, 0, 0, alone and STRETCH_ALPHA or 0)
 	end
 	marks.clip:SetShown(ok)
 end

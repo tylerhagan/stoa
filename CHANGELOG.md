@@ -4,6 +4,11 @@ Each release has a `## <version>` heading matching the `## Version:` line in `St
 
 Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which builds `Stoa-<version>.zip`, publishes a GitHub Release and uploads the same zip to CurseForge (project 1772375, newest WoW Forever game version) when the `CF_API_KEY` secret is set, and to Wago Addons when the `WAGO_API_TOKEN` secret is set.
 
+## 2.3.3
+
+- **Fixes**
+  - Shadow Word: Death's reach drew as a solid black block on enemies without DoT marks, instead of its see-through dark stretch (2.3.2).
+
 ## 2.3.2
 
 - **Fixes**
