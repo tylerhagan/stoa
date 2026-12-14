@@ -59,13 +59,42 @@ function UI.raidCell(cell, styleName)
 	UI.unitCard(cell, styleName or "raid")
 end
 
+-- Where each look keeps the game's dispel marks (Party:BuildDispelBox):
+-- the box's top right from the cell's top right, in the box's own units,
+-- and its scale. Cards keep them inside the bottom right corner as the
+-- party cards do; the compact cells just left of the percent.
+local DISPEL_SPOT = {
+	raid = { "BOTTOMRIGHT", -2, 19, 1.3 },
+	party = { "BOTTOMRIGHT", -2, 19, 1.5 },
+	cell = { "TOPRIGHT", -26, -4, 1 },
+	tiny = { "TOPRIGHT", -22, -2, 1 },
+}
+
+-- In a fight the game refuses STOA's aura reads, so a cell can't name a
+-- debuff you could remove; the game draws its own mark in the cell's box
+-- instead. The box follows the cell's unit token (raid3 is whoever is
+-- third in the raid), so it is only handed over again when the token
+-- changes.
+local function followDispel(cell, unit)
+	local party = Stoa.modules.Party
+	if not (cell.dispelBox and party) or cell.dispelUnit == unit then return end
+	party:UnanchorDispel(cell)
+	cell.dispelUnit = unit
+	if unit then party:AnchorDispel(cell) end
+end
+
 -- Called from the XML templates for every cell a header makes. A header
 -- may make cells in combat, so this only draws; bindings follow after.
 local function onLoad(cell, styleName)
 	UI.raidCell(cell, styleName)
+	local party, spot = Stoa.modules.Party, DISPEL_SPOT[styleName]
+	if party and party.BuildDispelBox and spot then
+		xpcall(party.BuildDispelBox, Stoa.catch, party, cell, nil, spot[1], spot[2], spot[3], spot[4])
+	end
 	cell:SetScript("OnAttributeChanged", function(self, key, value)
 		if key == "unit" then
 			self.unit = value
+			xpcall(followDispel, Stoa.catch, self, value)
 			if value then xpcall(Stoa.modules.Party.UpdateCard, Stoa.catch, Stoa.modules.Party, self, true) end
 		end
 	end)

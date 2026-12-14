@@ -4,6 +4,11 @@ Each release has a `## <version>` heading matching the `## Version:` line in `St
 
 Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which builds `Stoa-<version>.zip`, publishes a GitHub Release and uploads the same zip to CurseForge (project 1772375, newest WoW Forever game version) when the `CF_API_KEY` secret is set, and to Wago Addons when the `WAGO_API_TOKEN` secret is set.
 
+## 2.3.4
+
+- **Fixes**
+  - Raid frames show the game's dispel marks in a fight, as the party cards do. In a fight the game keeps debuffs from addons, so a raid cell could only name a debuff you can remove out of combat, and in a raid you saw none. Every raid layout gets the marks, for every spec that can dispel.
+
 ## 2.3.3
 
 - **Fixes**
