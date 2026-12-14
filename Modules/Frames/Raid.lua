@@ -294,3 +294,36 @@ function Raid:OnEnable()
 		end
 	end)
 end
+
+-- /stoa raidprobe: what the shown raid cells are drawing, for the case
+-- where a cell keeps its bar but loses its panel and words.
+local function says(fn, ...)
+	local ok, a, b, c, d = pcall(fn, ...)
+	if not ok then return "err" end
+	local out = {}
+	for _, v in ipairs({ a, b, c, d }) do
+		out[#out + 1] = Stoa:IsSecret(v) and "secret" or type(v) == "number" and string.format("%.2f", v) or tostring(v)
+	end
+	return table.concat(out, ",")
+end
+Stoa.commands.raidprobe = function()
+	local n = 0
+	for cell in pairs(cells) do
+		if cell.unit and cell:IsVisible() and n < 3 then
+			n = n + 1
+			local name, fill = cell.name, cell.stoaSurface
+			Stoa:Print(string.format("%s a=%s eff=%s lvl=%s hp=%s gone=%s", cell.unit, says(cell.GetAlpha, cell),
+				says(cell.GetEffectiveAlpha, cell), says(cell.GetFrameLevel, cell), says(cell.hp.GetFrameLevel, cell.hp), tostring(cell.gone)))
+			Stoa:Print(string.format("  name vis=%s a=%s text=%s font=%s", says(name.IsVisible, name), says(name.GetAlpha, name),
+				says(name.GetText, name), says(name.GetFont, name)))
+			if fill then
+				Stoa:Print(string.format("  fill vis=%s a=%s tex=%s col=%s", says(fill.IsVisible, fill), says(fill.GetAlpha, fill),
+					says(fill.GetTexture, fill), says(fill.GetVertexColor, fill)))
+			end
+			if cell.HasSecretAspect and Enum.SecretAspect then
+				Stoa:Print("  secret alpha=" .. says(cell.HasSecretAspect, cell, Enum.SecretAspect.Alpha))
+			end
+		end
+	end
+	if n == 0 then Stoa:Print("No raid cells showing.") end
+end
