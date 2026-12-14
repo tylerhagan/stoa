@@ -96,7 +96,7 @@ function Party:BuildDispelBox(card, unit, corner, x, y, scale)
 	}
 	for key, value in pairs(settings) do box:SetAttribute(key, value) end
 	card.dispelBox, card.dispelUnit = box, unit
-	self:AnchorDispel(card)
+	if unit then self:AnchorDispel(card) end
 end
 
 -- Hands the box to the game, or takes it back. The target's box is only
@@ -105,7 +105,7 @@ end
 -- when one ends and another takes its place.
 function Party:AnchorDispel(card)
 	local box = card.dispelBox
-	if not box or card.dispelAnchor then return end
+	if not box or card.dispelAnchor or not card.dispelUnit then return end
 	local unit = card.dispelUnit
 	local ok, id = pcall(C_UnitAuras.AddPrivateAuraAnchor, {
 		unitToken = unit, auraIndex = 1, parent = box, isContainer = true,
