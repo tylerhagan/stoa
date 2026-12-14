@@ -105,12 +105,11 @@ function Emergency:Place()
 		local line = Stoa.Sign and Stoa.Sign.groundLine()
 		local rail = Stoa.Sign and Stoa.Sign.sideRail()
 		if rail then
-			-- The side rail: under the numbers, clear of the pet's ring.
+			-- The side rail: under the numbers.
 			button:SetPoint("TOPRIGHT", halo, "CENTER", -Stoa.Sign.railLeft(rail), rail.bottom - 8)
 		elseif line then
 			-- The ground line: at its outer end, past the health number.
-			local petRoom = Stoa.modules.Pet and Stoa.modules.Pet.LineRoom and Stoa.modules.Pet:LineRoom() or 0
-			button:SetPoint("RIGHT", halo, "BOTTOM", -(line.gap + line.width + (line.numbers and 14 or 76) + petRoom), line.y)
+			button:SetPoint("RIGHT", halo, "BOTTOM", -(line.gap + line.width + (line.numbers and 14 or 76)), line.y)
 		else
 			button:SetPoint("RIGHT", halo, "LEFT", -60, -40)
 		end
