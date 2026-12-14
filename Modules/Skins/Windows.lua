@@ -1180,14 +1180,17 @@ local function dressTrainer()
 	dressTrainerBar()
 	dressDropdownButton(frame.FilterDropdown)
 	dressTrainerRow(frame.skillStepButton)
+	-- Rows are dressed after Blizzard's own update, by a secure hook only.
+	-- A ScrollBox callback or an OnShow hook would run STOA's code inside
+	-- the update, which builds the table the Train button reads: tainted,
+	-- Train is blocked (BuyTrainerService).
 	local box = frame.ScrollBox
 	local function rows()
 		if box and box.ForEachFrame then box:ForEachFrame(function(row) Stoa.safe.guarded(dressTrainerRow, row) end) end
 	end
-	if box and box.RegisterCallback and ScrollBoxListMixin and ScrollBoxListMixin.Event then
-		box:RegisterCallback(ScrollBoxListMixin.Event.OnDataRangeChanged, rows, Windows)
-	end
-	frame:HookScript("OnShow", rows)
+	if _G.ClassTrainerFrame_Update then hooksecurefunc("ClassTrainerFrame_Update", rows) end
+	-- Scrolling acquires new rows: the box's own Update runs then.
+	if box and box.Update then hooksecurefunc(box, "Update", rows) end
 	rows()
 	-- Blizzard hangs its Settings/Filters dropdown at the top right, over
 	-- the trainer's name (often a long one). It moves down into the footer,
@@ -1584,11 +1587,12 @@ function Windows:OnEnable()
 	-- so its ADDON_LOADED can come before STOA listens and not again when
 	-- the window itself loads. Opening a trainer dresses it as a backstop.
 	if ClassTrainerFrame then guarded(dressTrainer) end
+	-- Never dressed inside the event: the game loads the trainer while it
+	-- opens it, and STOA's code running there taints the list Train reads.
 	Stoa:On("ADDON_LOADED", function(name)
-		if name == "Blizzard_TrainerUI" then guarded(dressTrainer) end
+		if name == "Blizzard_TrainerUI" then C_Timer.After(0, function() guarded(dressTrainer) end) end
 	end)
 	Stoa:On("TRAINER_SHOW", function()
-		guarded(dressTrainer)
 		C_Timer.After(0, function() guarded(dressTrainer) end)
 	end)
 	Stoa:On("STOA_THEME_CHANGED", function() UI.applyTheme() end)

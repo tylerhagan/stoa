@@ -234,6 +234,11 @@ end
 function Trainer:Learn()
 	if InCombatLockdown() or not (GetNumTrainerServices and GetTrainerServiceCost) then return end
 	if not (C_TooltipInfo and C_TooltipInfo.GetTrainerService) then return end
+	-- A pet trainer teaches nothing the Training list holds.
+	if C_Trainer and C_Trainer.GetTrainerType and Enum and Enum.TrainerType and Enum.TrainerType.Pet then
+		local ok, kind = pcall(C_Trainer.GetTrainerType)
+		if ok and kind == Enum.TrainerType.Pet then return end
+	end
 	Stoa.db.trainerCosts = Stoa.db.trainerCosts or {}
 	local _, class = UnitClass("player")
 	Stoa.db.trainerLevels = Stoa.db.trainerLevels or {}
@@ -625,7 +630,18 @@ function Trainer:OnEnable()
 	end)
 	-- The console builds its pages as it enables; hook its line once it has.
 	C_Timer.After(0, function() xpcall(self.HookConsole, Stoa.catch, self) end)
-	Stoa:On("TRAINER_UPDATE", function() xpcall(self.Learn, Stoa.catch, self) end)
+	-- Read a moment after the trainer's own update, never inside it: asking
+	-- for a service the window hasn't read yet can make the game refresh
+	-- the window from STOA's call, and a refresh run from addon code taints
+	-- the list the Train button reads (BuyTrainerService is then blocked).
+	Stoa:On("TRAINER_UPDATE", function()
+		if self.learnPending then return end
+		self.learnPending = true
+		C_Timer.After(0.3, function()
+			self.learnPending = nil
+			xpcall(self.Learn, Stoa.catch, self)
+		end)
+	end)
 	Stoa.commands.trainer = function(rest)
 		if (rest or ""):match("^%s*list") == nil then
 			self:Open()

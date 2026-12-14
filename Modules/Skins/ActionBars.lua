@@ -166,8 +166,11 @@ end
 function Bars:FindTray()
 	local top = consoleTop()
 	local tray = {}
+	local pet = Stoa.Pet
+	local quietPet = pet and pet.QuietsGameBar and pet:QuietsGameBar()
 	for _, name in ipairs(TRAY_BARS) do
 		local bar = _G[name]
+		if quietPet and name == "PetActionBar" then bar = nil end
 		local middle = bar and bar:IsShown() and middleOf(bar)
 		if middle and middle < top then
 			table.insert(tray, bar)
@@ -225,9 +228,13 @@ function Bars:UpdateTray()
 	if state == self.trayLit then return end
 	self.trayLit = state
 	local bars, targets = {}, {}
+	local pet = Stoa.Pet
+	local quietPet = pet and pet.QuietsGameBar and pet:QuietsGameBar()
 	for _, bar in ipairs(self.tray) do
-		table.insert(bars, bar)
-		table.insert(targets, lit and 1 or 0)
+		if not (quietPet and bar == _G.PetActionBar) then
+			table.insert(bars, bar)
+			table.insert(targets, lit and 1 or 0)
+		end
 	end
 	if self.main then
 		table.insert(bars, self.main)

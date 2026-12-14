@@ -1,6 +1,6 @@
 -- Stoa: pets. For Hunters, Warlocks and anyone else with a pet:
---   a pet plaque at the Halo's upper left in a fight, like the target's
---   opposite, with its mood, health, power, stance and what it's on;
+--   in a fight, a ring with the pet's portrait on the Halo's left,
+--   opposite the target, with its health, stance and what it's on;
 --   a thin inner arc on the Halo with its health;
 --   a pet row under the combat bar (the console keeps Blizzard's pet bar,
 --   in Stoa's dress, out of a fight);
@@ -17,6 +17,7 @@ local Pet = Stoa:NewModule("Pet", {
 	plaque = true,
 	arc = true,
 	row = true,
+	rowFight = true,
 	coin = true,
 	words = true,
 	partyPets = true,
@@ -27,11 +28,10 @@ local plain = function(v) return Stoa.safe.plain(v) end
 
 local PLAQUE_WIDTH, PLAQUE_HEIGHT = 294, 112
 local PAD = 12
--- The companion ring: its size, and where on the pet's arc it sits
--- (degrees below the Halo's left).
-local RING, RING_AT = 38, 68
--- Ground line: the gap between the health number and the ring.
-local LINE_CLEAR = 8
+-- The fight plaque: the target's compact card's size, and the ring that
+-- holds the pet's portrait on its outer end.
+local RING = 38
+local PET_PLAQUE_W, PET_PLAQUE_H, PET_PERCENT_W = 244, 50, 46
 local COIN_SPACE = UI.PLAQUE_COIN_SPACE
 local ROW_SIZE, ROW_GAP, ROW_BREAK = 26, 5, 8
 local COIN = 46
@@ -180,7 +180,7 @@ function Pet:BuildPlaque()
 	frame:SetSize(PLAQUE_WIDTH, PLAQUE_HEIGHT)
 	frame:SetAlpha(0)
 	frame:EnableMouse(false)
-	-- No plate: the pet is a ring on the Halo (see below), in every style.
+	-- In a fight, a card like the target's (see below), in every style.
 
 	-- The words sit in a column centred top to bottom, with room between
 	-- each group (caption, name, bars, the line underneath).
@@ -211,41 +211,52 @@ function Pet:BuildPlaque()
 	on:SetWidth(width - 90)
 	on:SetWordWrap(false)
 
-	-- A companion ring at the foot of the pet's arc on the Halo, as if the
-	-- arc grew out of it. The portrait in a ring that carries the pet's
-	-- colour (red when it is low), its name and one line beside it inside
-	-- the Halo, the percent under the ring. No plate at all.
+	-- In a fight: a plaque that mirrors the target's compact card on the
+	-- Halo's other side (see PlacePlaque). The pet's portrait in a ring on
+	-- its outer end, stance and mood beside it, the name toward the Halo,
+	-- and under them the percent and the health bar.
 	do
 		frame.ring = true
-		frame:SetSize(RING, RING)
-		caption:Hide()
+		frame:SetSize(PET_PLAQUE_W, PET_PLAQUE_H)
+		UI.surface(frame, "card")
+		column:Hide()
+		for _, region in ipairs({ caption, word, name, percent, hp, power, foot, on }) do region:SetParent(frame) end
 		word:Hide()
-		hp:Hide()
 		power:Hide()
-		local gap = UI.circle(frame, "BACKGROUND", 0, RING, "panel", 1)
+		on:Hide()
+		local holder = CreateFrame("Frame", nil, frame)
+		holder:SetSize(RING, RING)
+		holder:SetPoint("CENTER", frame, "LEFT", 0, 0)
+		holder:SetFrameLevel(frame:GetFrameLevel() + 3)
+		local gap = UI.circle(holder, "BACKGROUND", 0, RING, "panel", 1)
 		gap:SetPoint("CENTER")
-		local band = UI.circle(frame, "BORDER", 0, RING - 2, "accent", 1)
+		local band = UI.circle(holder, "BORDER", 0, RING - 2, "accent", 1)
 		band:SetPoint("CENTER")
-		local face = CreateFrame("Frame", nil, frame)
-		face:SetAllPoints()
-		face:SetFrameLevel(frame:GetFrameLevel() + 2)
-		local inset = UI.circle(face, "BACKGROUND", 0, RING - 6, "panel", 1)
+		local inset = UI.circle(holder, "ARTWORK", 0, RING - 6, "panel", 1)
 		inset:SetPoint("CENTER")
-		local portrait = UI.circle(face, "ARTWORK", 0, RING - 8)
+		local portrait = UI.circle(holder, "OVERLAY", 0, RING - 8)
 		portrait:SetPoint("CENTER")
 		frame.band, frame.portrait = band, portrait
-		Stoa:SetFont(name, "serif", Stoa.typeSize.label, "OUTLINE")
+		local inner = RING / 2 + 8
+		Stoa:SetFont(name, "serif", Stoa.typeSize.label)
 		name:ClearAllPoints()
-		name:SetPoint("LEFT", frame, "RIGHT", 6, 9)
+		name:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -8)
 		name:SetWidth(0)
-		foot:ClearAllPoints()
-		foot:SetPoint("BOTTOMLEFT", name, "TOPLEFT", 0, 4)
-		on:ClearAllPoints()
-		on:SetPoint("BOTTOMLEFT", name, "TOPLEFT", 0, 4)
-		on:SetWidth(0)
-		Stoa:SetFont(percent, "sans", Stoa.typeSize.caption, "OUTLINE")
+		name:SetJustifyH("RIGHT")
+		caption:ClearAllPoints()
+		caption:SetPoint("TOPLEFT", frame, "TOPLEFT", inner, -11)
+		caption:SetPoint("RIGHT", name, "LEFT", -8, 0)
+		caption:SetJustifyH("LEFT")
+		caption:SetWordWrap(false)
+		foot:Hide()
+		Stoa:SetFont(percent, "sans", Stoa.typeSize.body)
 		percent:ClearAllPoints()
-		percent:SetPoint("TOP", frame, "BOTTOM", 0, -3)
+		percent:SetPoint("LEFT", frame, "TOPLEFT", inner, -33)
+		percent:SetJustifyH("LEFT")
+		hp:ClearAllPoints()
+		hp:SetSize(PET_PLAQUE_W - PAD - inner - PET_PERCENT_W, 8)
+		hp:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -29)
+		hp:Show()
 	end
 	frame.caption, frame.word, frame.name, frame.percent = caption, word, name, percent
 	frame.hp, frame.power, frame.foot, frame.on = hp, power, foot, on
@@ -273,52 +284,25 @@ function Pet:BuildPlaque()
 	Stoa:RegisterClickFrame(clicker)
 end
 
--- Ground line: the room the pet's ring takes in the row left of the health
--- number, for the pieces that stand further out. Nothing without a pet class.
-function Pet:LineRoom()
-	if not (self.plaqueFrame and (self.demo or self:Keeper())) then return 0 end
-	return LINE_CLEAR + RING + 8
-end
+-- Where the target plaque stands in a fight, from the Halo's right edge
+-- (Halo:PlaceTarget): the pet's plaque mirrors it on the left.
+local TARGET_OUT, TARGET_UP = 52, 36
+local STRIP_OUT, STRIP_Y = 38, -6
 
--- Where the tank watch goes, at the Halo's upper left; a healer keeps that
--- spot for the watch, so the pet sits just under it.
 function Pet:PlacePlaque()
 	local frame, halo = self.plaqueFrame, _G.StoaHalo
 	if not frame or Stoa:HasSavedPosition("pet") then return end
 	frame:ClearAllPoints()
+	if not halo then
+		frame:SetPoint("CENTER", UIParent, "CENTER", -300, 120)
+		return
+	end
 	local module = Stoa.modules.Halo
-	if frame.ring and halo and module and module.Rail and module:Rail() then
-		-- Side rail: the ring hangs under the rails, its name beside it.
-		local rail = module.RAIL
-		frame:SetPoint("TOP", halo, "CENTER", -(rail.x + rail.width + rail.gap / 2), rail.bottom - 8)
-		frame.percent:ClearAllPoints()
-		frame.percent:SetPoint("LEFT", frame.name, "RIGHT", 6, 0)
-		return
+	if module and module.db and module.db.targetStrip then
+		frame:SetPoint("RIGHT", halo, "LEFT", -STRIP_OUT, STRIP_Y)
+	else
+		frame:SetPoint("BOTTOMRIGHT", halo, "LEFT", -TARGET_OUT, TARGET_UP)
 	end
-	if frame.ring and halo and module and module.Line and module:Line() then
-		-- Ground line: the ring stands off to the left in the line's own
-		-- row, just past the health number; the emergency button and your
-		-- buffs step further out to make room (LineRoom). Its words stack
-		-- over it and the percent under it, so nothing reaches sideways.
-		local line = module.LINE
-		frame:SetPoint("RIGHT", halo, "BOTTOM", -(line.gap + line.width + (line.numbers and 14 or 76) + LINE_CLEAR), line.y)
-		frame.name:ClearAllPoints()
-		frame.name:SetPoint("BOTTOM", frame, "TOP", 0, 3)
-		frame.name:SetJustifyH("CENTER")
-		for _, fs in ipairs({ frame.foot, frame.on }) do
-			fs:ClearAllPoints()
-			fs:SetPoint("BOTTOM", frame.name, "TOP", 0, 2)
-			fs:SetJustifyH("CENTER")
-		end
-		return
-	end
-	if frame.ring and halo then
-		-- At the foot of the pet's arc (see BuildArc for its size).
-		local radius, at = halo:GetHeight() * 0.44, math.rad(RING_AT)
-		frame:SetPoint("CENTER", halo, "CENTER", -radius * math.cos(at), -radius * math.sin(at))
-		return
-	end
-	frame:SetPoint("CENTER", UIParent, "CENTER", -300, 120)
 end
 
 function Pet:UpdatePlaque()
@@ -378,15 +362,26 @@ function Pet:UpdatePlaque()
 	end
 	if frame.ring then
 		SetPortraitTexture(frame.portrait, unit())
-		local r, g, b = Stoa:Color((dead or word == "LOW") and "danger" or "accent")
+		local low = dead or word == "LOW"
+		local r, g, b = Stoa:Color(low and "danger" or "accent")
 		frame.band:SetVertexColor(r, g, b, 1)
-		frame.percent:SetTextColor(r, g, b)
-		-- One line over the name, the most pressing first.
-		local onName = plain(target) and plain(UnitName("pettarget"))
-		local line = dead and "DEAD" or word == "LOW" and "LOW" or mood == 1 and "FEED IT" or ""
-		frame.on:SetText(line == "" and onName and ("On " .. onName) or "")
-		frame.foot:SetText(line ~= "" and line or onName and "" or stance or "")
-		frame.foot:SetTextColor(Stoa:Color(line ~= "" and "danger" or "muted"))
+		frame.percent:SetTextColor(Stoa:Color(low and "danger" or "text"))
+		-- One line beside the ring: the most pressing first, else the
+		-- stance, what it's on and its mood.
+		local line = dead and "DEAD" or word == "LOW" and "LOW" or mood == 1 and "FEED IT" or nil
+		if line then
+			frame.caption:SetText(line)
+			frame.caption:SetTextColor(Stoa:Color("danger"))
+		else
+			local bits = {}
+			if stance then bits[#bits + 1] = stance end
+			local onName = plain(target) and plain(UnitName("pettarget"))
+			if onName then bits[#bits + 1] = "ON " .. onName:upper()
+			elseif command then bits[#bits + 1] = command end
+			if mood and MOODS[mood] then bits[#bits + 1] = MOODS[mood] end
+			frame.caption:SetText(Stoa.UI.join(bits))
+			frame.caption:SetTextColor(Stoa:Color("muted"))
+		end
 		return
 	end
 	frame.foot:SetText(Stoa.UI.join(foot))
@@ -740,8 +735,8 @@ local DEMO_ICONS = {
 }
 
 -- The pet row -----------------------------------------------------------------
--- Secure buttons that click Blizzard's own pet buttons, so left casts and
--- right toggles autocast just as on the pet bar, and dragging stays theirs.
+-- Secure buttons: left casts the pet action, right clicks Blizzard's own
+-- pet button to toggle autocast, as on the pet bar.
 
 function Pet:BuildRow()
 	local row = CreateFrame("Frame", "StoaPetRow", UIParent)
@@ -756,8 +751,14 @@ function Pet:BuildRow()
 		button:SetSize(ROW_SIZE, ROW_SIZE)
 		button:SetPoint("LEFT", row, "LEFT", x, 0)
 		x = x + ROW_SIZE + ROW_GAP + ((i == 3 or i == 7) and ROW_BREAK or 0)
-		button:RegisterForClicks("AnyUp")
-		button:SetAttribute("type", "click")
+		-- Up and down: the game acts on the down press when "cast on key
+		-- down" is on, so a button that hears only the release never fires.
+		-- Left casts the slot itself; right goes through the game's own pet
+		-- button, which toggles autocast.
+		button:RegisterForClicks("AnyUp", "AnyDown")
+		button:SetAttribute("type1", "pet")
+		button:SetAttribute("action", i)
+		button:SetAttribute("type2", "click")
 		button:SetAttribute("clickbutton", _G["PetActionButton" .. i])
 		local icon = button:CreateTexture(nil, "ARTWORK")
 		icon:SetAllPoints()
@@ -776,6 +777,11 @@ function Pet:BuildRow()
 		cooldown:SetDrawEdge(false)
 		cooldown:SetHideCountdownNumbers(true)
 		button.cooldown = cooldown
+		-- The pet slot's key (Ctrl+1 to 0 by default), as on the game's bar.
+		local key = UI.text(button, "sans", Stoa.typeSize.caption, "text", "RIGHT")
+		key:SetPoint("TOPRIGHT", 2, 4)
+		UI.legible(key)
+		button.key = key
 		button:SetScript("OnEnter", function(b)
 			if not GameTooltip.SetPetAction then return end
 			GameTooltip:SetOwner(b, "ANCHOR_TOP")
@@ -794,7 +800,31 @@ function Pet:BuildRow()
 	self:PlaceRow()
 end
 
+-- Without rowFight the row keeps only its resting spot over the card.
+local ROW_RULE_PEACE = "[nocombat,@pet,exists,nopossessbar] show; hide"
+
+-- The game's own pet bar: Edit Mode's Pet Bar box only shows it while
+-- editing, so with the row on it would stand twice. It steps aside by
+-- alpha and mouse only (allowed on secure bars, out of a fight for the
+-- mouse); its keys still work. The action bar tray leaves it alone.
+function Pet:QuietsGameBar()
+	return self.enabled and self.rowButtons ~= nil and _G.PetActionBar ~= nil
+end
+
+function Pet:QuietGameBar()
+	if not self:QuietsGameBar() or InCombatLockdown() then return end
+	local bar = _G.PetActionBar
+	if not (bar.IsForbidden and bar:IsForbidden()) then bar:SetAlpha(0) end
+	for i = 1, NUM_PET_ACTION_SLOTS or 10 do
+		local button = _G["PetActionButton" .. i]
+		if button and button.EnableMouse and not (button.IsForbidden and button:IsForbidden()) then
+			button:EnableMouse(false)
+		end
+	end
+end
+
 function Pet:RowRule()
+	if not self.db.rowFight then return self.card and ROW_RULE_PEACE or "hide" end
 	return self.card and ROW_RULE_REST or ROW_RULE
 end
 
@@ -833,6 +863,18 @@ function Pet:PlaceRow()
 	end
 	row:ClearAllPoints()
 	row:SetPoint("TOP", halo, "BOTTOM", 0, offset - 4)
+end
+
+local function shortKey(key)
+	if type(key) ~= "string" then return "" end
+	key = key:gsub("SHIFT%-", UI.SHIFT):gsub("CTRL%-", "c-"):gsub("ALT%-", "a-")
+	return (key:gsub("BUTTON", "M"):gsub("MOUSEWHEELUP", "WU"):gsub("MOUSEWHEELDOWN", "WD"))
+end
+
+function Pet:UpdateRowKeys()
+	for i, button in ipairs(self.rowButtons or {}) do
+		button.key:SetText(shortKey(GetBindingKey("BONUSACTIONBUTTON" .. i)))
+	end
 end
 
 function Pet:UpdateRow()
@@ -906,7 +948,7 @@ function Pet:BuildCoin()
 	-- to the console, which folds in a fight.
 	local seal = _G.StoaSealButton or console.seal
 	coin:SetPoint("CENTER", seal, "BOTTOMLEFT", 0, 12)
-	coin:RegisterForClicks("AnyUp")
+	coin:RegisterForClicks("AnyUp", "AnyDown")
 	coin:SetAttribute("type1", "macro")
 	coin:SetAttribute("type2", "target")
 	coin:SetAttribute("unit", "pet")
@@ -1143,6 +1185,7 @@ function Pet:OnEnable()
 	if self.db.coin then self:BuildCoin() end
 	if self.card and self.card.free then self:PlaceFreeCard() end
 	if self.db.partyPets then self:BuildCells() end
+	self:QuietGameBar()
 	UI.applyTheme()
 
 	local function refresh()
@@ -1158,6 +1201,10 @@ function Pet:OnEnable()
 		self:Relayout()
 	end)
 	Stoa:On("PET_BAR_UPDATE", refresh)
+	if self.rowButtons then
+		self:UpdateRowKeys()
+		Stoa:On("UPDATE_BINDINGS", function() self:UpdateRowKeys() end)
+	end
 	Stoa:On("PET_UI_UPDATE", refresh)
 	Stoa:On("PET_BAR_UPDATE_COOLDOWN", function() xpcall(self.UpdateRow, Stoa.catch, self) end)
 	Stoa:On("UNIT_HAPPINESS", refresh)
@@ -1181,6 +1228,9 @@ function Pet:OnEnable()
 	Stoa:On("STOA_COMBAT_LAYOUT", function() Stoa:AfterCombat(function() self:PlaceRow() end) end)
 	Stoa:On("BAG_UPDATE_DELAYED", function() if not InCombatLockdown() then xpcall(self.UpdateCoin, Stoa.catch, self) end end)
 	Stoa:On("PLAYER_REGEN_ENABLED", refresh)
+	-- Edit Mode and riding may light the game's bar again.
+	Stoa:On("EDIT_MODE_LAYOUTS_UPDATED", function() Stoa:AfterCombat(function() self:QuietGameBar() end) end)
+	Stoa:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(1, function() Stoa:AfterCombat(function() self:QuietGameBar() end) end) end)
 	Stoa:OnUnit("UNIT_HEALTH", OWNERS, function(unit)
 		if unit == "pet" then
 			if plain(UnitIsDead("pet")) then self.char().dead = true end
