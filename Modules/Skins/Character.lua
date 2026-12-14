@@ -156,6 +156,20 @@ local function seatLevel()
 	local average = averageText(frame)
 	average:ClearAllPoints()
 	average:SetPoint("LEFT", level, "RIGHT", 12, 0)
+	-- The pet page: its "Level 8 Tallstrider (Content)" line takes the
+	-- level line's place under the name (Blizzard centres it on its own
+	-- strip, which sits under the tab words here). Its experience bar is
+	-- placed in LayOut.
+	local petInfo, petLevel = rawget(_G, "PaperDollPetLevelInfo"), rawget(_G, "PetCharacterLevelText")
+	if petInfo and petLevel then
+		petInfo:ClearAllPoints()
+		petInfo:SetPoint("TOPLEFT", frame.stoaHeader, "TOPLEFT", 18, -(nameTop + nameHeight + GAP))
+		Stoa:SetFont(petLevel, "sans", Stoa.typeSize.body)
+		petLevel:ClearAllPoints()
+		petLevel:SetPoint("LEFT", petInfo, "LEFT", 0, 0)
+		petLevel:SetJustifyH("LEFT")
+		petLevel:SetTextColor(Stoa:Color("muted"))
+	end
 end
 
 -- The average item level of what you're wearing (shirt and tabard aside).
@@ -1655,6 +1669,12 @@ function Character:LayOut(early)
 	local rightW = (not collapsed and right and right:GetWidth()) or 0
 	frame:SetSize(LEFT_W + rightW, SHEET_H)
 	if left then left:SetWidth(LEFT_W) end
+	-- The pet page's experience bar stands on the footer, not under it.
+	local petBar = rawget(_G, "PetPaperDollFrameExpBar")
+	if petBar and not blocked(petBar) then
+		petBar:ClearAllPoints()
+		petBar:SetPoint("BOTTOM", frame, "BOTTOMLEFT", LEFT_W / 2, FOOTER_H + 12)
+	end
 	-- The item level line belongs to the sheet; Blizzard gives other pages
 	-- their own title, in its gold, which STOA sets light again.
 	-- Early (before the sheet first opens) lays the sheet out as well, so

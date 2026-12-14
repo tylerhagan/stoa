@@ -17,6 +17,7 @@ local Pet = Stoa:NewModule("Pet", {
 	plaque = true,
 	arc = true,
 	row = true,
+	rowFight = true,
 	coin = true,
 	words = true,
 	partyPets = true,
@@ -792,7 +793,11 @@ function Pet:BuildRow()
 	self:PlaceRow()
 end
 
+-- Without rowFight the row keeps only its resting spot over the card.
+local ROW_RULE_PEACE = "[nocombat,@pet,exists,nopossessbar] show; hide"
+
 function Pet:RowRule()
+	if not self.db.rowFight then return self.card and ROW_RULE_PEACE or "hide" end
 	return self.card and ROW_RULE_REST or ROW_RULE
 end
 
