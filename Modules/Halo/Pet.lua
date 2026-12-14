@@ -796,6 +796,26 @@ end
 -- Without rowFight the row keeps only its resting spot over the card.
 local ROW_RULE_PEACE = "[nocombat,@pet,exists,nopossessbar] show; hide"
 
+-- The game's own pet bar: Edit Mode's Pet Bar box only shows it while
+-- editing, so with the row on it would stand twice. It steps aside by
+-- alpha and mouse only (allowed on secure bars, out of a fight for the
+-- mouse); its keys still work. The action bar tray leaves it alone.
+function Pet:QuietsGameBar()
+	return self.enabled and self.rowButtons ~= nil and _G.PetActionBar ~= nil
+end
+
+function Pet:QuietGameBar()
+	if not self:QuietsGameBar() or InCombatLockdown() then return end
+	local bar = _G.PetActionBar
+	if not (bar.IsForbidden and bar:IsForbidden()) then bar:SetAlpha(0) end
+	for i = 1, NUM_PET_ACTION_SLOTS or 10 do
+		local button = _G["PetActionButton" .. i]
+		if button and button.EnableMouse and not (button.IsForbidden and button:IsForbidden()) then
+			button:EnableMouse(false)
+		end
+	end
+end
+
 function Pet:RowRule()
 	if not self.db.rowFight then return self.card and ROW_RULE_PEACE or "hide" end
 	return self.card and ROW_RULE_REST or ROW_RULE
@@ -1158,6 +1178,7 @@ function Pet:OnEnable()
 	if self.db.coin then self:BuildCoin() end
 	if self.card and self.card.free then self:PlaceFreeCard() end
 	if self.db.partyPets then self:BuildCells() end
+	self:QuietGameBar()
 	UI.applyTheme()
 
 	local function refresh()
@@ -1200,6 +1221,9 @@ function Pet:OnEnable()
 	Stoa:On("STOA_COMBAT_LAYOUT", function() Stoa:AfterCombat(function() self:PlaceRow() end) end)
 	Stoa:On("BAG_UPDATE_DELAYED", function() if not InCombatLockdown() then xpcall(self.UpdateCoin, Stoa.catch, self) end end)
 	Stoa:On("PLAYER_REGEN_ENABLED", refresh)
+	-- Edit Mode and riding may light the game's bar again.
+	Stoa:On("EDIT_MODE_LAYOUTS_UPDATED", function() Stoa:AfterCombat(function() self:QuietGameBar() end) end)
+	Stoa:On("PLAYER_ENTERING_WORLD", function() C_Timer.After(1, function() Stoa:AfterCombat(function() self:QuietGameBar() end) end) end)
 	Stoa:OnUnit("UNIT_HEALTH", OWNERS, function(unit)
 		if unit == "pet" then
 			if plain(UnitIsDead("pet")) then self.char().dead = true end
