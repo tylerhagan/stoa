@@ -486,7 +486,7 @@ local function build()
 	group = "Your pet"
 	local pet = of("Pet")
 	local petRefresh = function() if Stoa.Pet and Stoa.Pet.enabled then Stoa.Pet:UpdateAll() end end
-	toggle(pet, "plaque", "Pet ring", "In a fight, your pet as a small ring on the Halo: its portrait, red when it's low, with its name, health and what it's attacking beside it.", true, { id = "petPlaque", classes = PETS, reload = true, words = "hunter warlock demon minion" })
+	toggle(pet, "plaque", "Pet plaque in a fight", "In a fight, a card for your pet opposite the target's, left of the Halo: its portrait, name, stance, what it's attacking, its mood and health.", true, { id = "petPlaque", classes = PETS, reload = true, words = "hunter warlock demon minion" })
 	toggle(pet, "arc", "Pet health on the Halo", "A thin arc inside your own health with the pet's.", true, { id = "petArc", classes = PETS, reload = true, words = "hunter warlock" })
 	toggle(pet, "row", "Pet row", "Your pet's buttons, small, with their keys: over the pet's card out of a fight, under the combat bar in one. Right-click one to switch its autocast. While it's on, the game's own pet bar steps aside; its keys still work.", true, { id = "petRow", classes = PETS, reload = true, words = "pet bar autocast stance" })
 	toggle(pet, "rowFight", "Pet row in a fight", "Keep the pet row under the combat bar in a fight. Off, it shows only out of a fight; your pet keys still work.", true, { id = "petRowFight", classes = PETS, reload = true, words = "pet bar combat" })

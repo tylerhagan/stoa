@@ -28,8 +28,10 @@ local plain = function(v) return Stoa.safe.plain(v) end
 
 local PLAQUE_WIDTH, PLAQUE_HEIGHT = 294, 112
 local PAD = 12
--- The companion ring's size.
+-- The fight plaque: the target's compact card's size, and the ring that
+-- holds the pet's portrait on its outer end.
 local RING = 38
+local PET_PLAQUE_W, PET_PLAQUE_H, PET_PERCENT_W = 244, 50, 46
 local COIN_SPACE = UI.PLAQUE_COIN_SPACE
 local ROW_SIZE, ROW_GAP, ROW_BREAK = 26, 5, 8
 local COIN = 46
@@ -178,7 +180,7 @@ function Pet:BuildPlaque()
 	frame:SetSize(PLAQUE_WIDTH, PLAQUE_HEIGHT)
 	frame:SetAlpha(0)
 	frame:EnableMouse(false)
-	-- No plate: the pet is a ring on the Halo (see below), in every style.
+	-- In a fight, a card like the target's (see below), in every style.
 
 	-- The words sit in a column centred top to bottom, with room between
 	-- each group (caption, name, bars, the line underneath).
@@ -209,40 +211,52 @@ function Pet:BuildPlaque()
 	on:SetWidth(width - 90)
 	on:SetWordWrap(false)
 
-	-- A companion ring opposite the target (see PlacePlaque): the portrait
-	-- in a ring that carries the pet's colour (red when it is low), its name
-	-- and one line beside it, the percent under the ring. No plate at all.
+	-- In a fight: a plaque that mirrors the target's compact card on the
+	-- Halo's other side (see PlacePlaque). The pet's portrait in a ring on
+	-- its outer end, stance and mood beside it, the name toward the Halo,
+	-- and under them the percent and the health bar.
 	do
 		frame.ring = true
-		frame:SetSize(RING, RING)
-		caption:Hide()
+		frame:SetSize(PET_PLAQUE_W, PET_PLAQUE_H)
+		UI.surface(frame, "card")
+		column:Hide()
+		for _, region in ipairs({ caption, word, name, percent, hp, power, foot, on }) do region:SetParent(frame) end
 		word:Hide()
-		hp:Hide()
 		power:Hide()
-		local gap = UI.circle(frame, "BACKGROUND", 0, RING, "panel", 1)
+		on:Hide()
+		local holder = CreateFrame("Frame", nil, frame)
+		holder:SetSize(RING, RING)
+		holder:SetPoint("CENTER", frame, "LEFT", 0, 0)
+		holder:SetFrameLevel(frame:GetFrameLevel() + 3)
+		local gap = UI.circle(holder, "BACKGROUND", 0, RING, "panel", 1)
 		gap:SetPoint("CENTER")
-		local band = UI.circle(frame, "BORDER", 0, RING - 2, "accent", 1)
+		local band = UI.circle(holder, "BORDER", 0, RING - 2, "accent", 1)
 		band:SetPoint("CENTER")
-		local face = CreateFrame("Frame", nil, frame)
-		face:SetAllPoints()
-		face:SetFrameLevel(frame:GetFrameLevel() + 2)
-		local inset = UI.circle(face, "BACKGROUND", 0, RING - 6, "panel", 1)
+		local inset = UI.circle(holder, "ARTWORK", 0, RING - 6, "panel", 1)
 		inset:SetPoint("CENTER")
-		local portrait = UI.circle(face, "ARTWORK", 0, RING - 8)
+		local portrait = UI.circle(holder, "OVERLAY", 0, RING - 8)
 		portrait:SetPoint("CENTER")
 		frame.band, frame.portrait = band, portrait
-		Stoa:SetFont(name, "serif", Stoa.typeSize.label, "OUTLINE")
+		local inner = RING / 2 + 8
+		Stoa:SetFont(name, "serif", Stoa.typeSize.label)
 		name:ClearAllPoints()
-		name:SetPoint("LEFT", frame, "RIGHT", 6, 9)
+		name:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -8)
 		name:SetWidth(0)
-		foot:ClearAllPoints()
-		foot:SetPoint("BOTTOMLEFT", name, "TOPLEFT", 0, 4)
-		on:ClearAllPoints()
-		on:SetPoint("BOTTOMLEFT", name, "TOPLEFT", 0, 4)
-		on:SetWidth(0)
-		Stoa:SetFont(percent, "sans", Stoa.typeSize.caption, "OUTLINE")
+		name:SetJustifyH("RIGHT")
+		caption:ClearAllPoints()
+		caption:SetPoint("TOPLEFT", frame, "TOPLEFT", inner, -11)
+		caption:SetPoint("RIGHT", name, "LEFT", -8, 0)
+		caption:SetJustifyH("LEFT")
+		caption:SetWordWrap(false)
+		foot:Hide()
+		Stoa:SetFont(percent, "sans", Stoa.typeSize.body)
 		percent:ClearAllPoints()
-		percent:SetPoint("TOP", frame, "BOTTOM", 0, -3)
+		percent:SetPoint("LEFT", frame, "TOPLEFT", inner, -33)
+		percent:SetJustifyH("LEFT")
+		hp:ClearAllPoints()
+		hp:SetSize(PET_PLAQUE_W - PAD - inner - PET_PERCENT_W, 8)
+		hp:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -PAD, -29)
+		hp:Show()
 	end
 	frame.caption, frame.word, frame.name, frame.percent = caption, word, name, percent
 	frame.hp, frame.power, frame.foot, frame.on = hp, power, foot, on
@@ -271,41 +285,23 @@ function Pet:BuildPlaque()
 end
 
 -- Where the target plaque stands in a fight, from the Halo's right edge
--- (Halo:PlaceTarget): the pet's ring mirrors it on the left, where the
--- target's medallion would be, its name reading in toward the Halo.
-local TARGET_OUT, TARGET_W, TARGET_UP, MEDALLION_IN = 52, 294, 86, 8
+-- (Halo:PlaceTarget): the pet's plaque mirrors it on the left.
+local TARGET_OUT, TARGET_UP = 52, 36
 local STRIP_OUT, STRIP_Y = 38, -6
 
 function Pet:PlacePlaque()
 	local frame, halo = self.plaqueFrame, _G.StoaHalo
 	if not frame or Stoa:HasSavedPosition("pet") then return end
 	frame:ClearAllPoints()
-	if not (frame.ring and halo) then
+	if not halo then
 		frame:SetPoint("CENTER", UIParent, "CENTER", -300, 120)
 		return
 	end
 	local module = Stoa.modules.Halo
-	local strip = module and module.db and module.db.targetStrip
-	frame.name:ClearAllPoints()
-	frame.foot:ClearAllPoints()
-	frame.on:ClearAllPoints()
-	if strip then
-		-- Level with the strip, the ring nearest the Halo, the name beyond.
+	if module and module.db and module.db.targetStrip then
 		frame:SetPoint("RIGHT", halo, "LEFT", -STRIP_OUT, STRIP_Y)
-		frame.name:SetPoint("RIGHT", frame, "LEFT", -6, 9)
-		frame.name:SetJustifyH("RIGHT")
-		for _, fs in ipairs({ frame.foot, frame.on }) do
-			fs:SetPoint("BOTTOMRIGHT", frame.name, "TOPRIGHT", 0, 4)
-			fs:SetJustifyH("RIGHT")
-		end
-		return
-	end
-	frame:SetPoint("CENTER", halo, "LEFT", -(TARGET_OUT + TARGET_W - MEDALLION_IN), TARGET_UP)
-	frame.name:SetPoint("LEFT", frame, "RIGHT", 6, 9)
-	frame.name:SetJustifyH("LEFT")
-	for _, fs in ipairs({ frame.foot, frame.on }) do
-		fs:SetPoint("BOTTOMLEFT", frame.name, "TOPLEFT", 0, 4)
-		fs:SetJustifyH("LEFT")
+	else
+		frame:SetPoint("BOTTOMRIGHT", halo, "LEFT", -TARGET_OUT, TARGET_UP)
 	end
 end
 
@@ -366,15 +362,26 @@ function Pet:UpdatePlaque()
 	end
 	if frame.ring then
 		SetPortraitTexture(frame.portrait, unit())
-		local r, g, b = Stoa:Color((dead or word == "LOW") and "danger" or "accent")
+		local low = dead or word == "LOW"
+		local r, g, b = Stoa:Color(low and "danger" or "accent")
 		frame.band:SetVertexColor(r, g, b, 1)
-		frame.percent:SetTextColor(r, g, b)
-		-- One line over the name, the most pressing first.
-		local onName = plain(target) and plain(UnitName("pettarget"))
-		local line = dead and "DEAD" or word == "LOW" and "LOW" or mood == 1 and "FEED IT" or ""
-		frame.on:SetText(line == "" and onName and ("On " .. onName) or "")
-		frame.foot:SetText(line ~= "" and line or onName and "" or stance or "")
-		frame.foot:SetTextColor(Stoa:Color(line ~= "" and "danger" or "muted"))
+		frame.percent:SetTextColor(Stoa:Color(low and "danger" or "text"))
+		-- One line beside the ring: the most pressing first, else the
+		-- stance, what it's on and its mood.
+		local line = dead and "DEAD" or word == "LOW" and "LOW" or mood == 1 and "FEED IT" or nil
+		if line then
+			frame.caption:SetText(line)
+			frame.caption:SetTextColor(Stoa:Color("danger"))
+		else
+			local bits = {}
+			if stance then bits[#bits + 1] = stance end
+			local onName = plain(target) and plain(UnitName("pettarget"))
+			if onName then bits[#bits + 1] = "ON " .. onName:upper()
+			elseif command then bits[#bits + 1] = command end
+			if mood and MOODS[mood] then bits[#bits + 1] = MOODS[mood] end
+			frame.caption:SetText(Stoa.UI.join(bits))
+			frame.caption:SetTextColor(Stoa:Color("muted"))
+		end
 		return
 	end
 	frame.foot:SetText(Stoa.UI.join(foot))
