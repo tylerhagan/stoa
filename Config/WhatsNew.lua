@@ -23,6 +23,16 @@ Stoa.WhatsNew = WhatsNew
 local FOOT = "/stoa news shows this again."
 local NOTES = {
 	{
+		edition = "2.3.4",
+		title = "New in STOA 2.3.4",
+		lines = {
+			{ "Your pet in a fight", "Your pet gets a card of its own left of the Halo, opposite the target's: its portrait, name, stance, what it's attacking, its mood and health. DEAD, LOW and FEED IT take the line in red.", classes = { "HUNTER", "WARLOCK" } },
+			{ "One pet bar", "STOA's pet row stands over your pet's card out of a fight and under the combat bar in one, with each slot's key. Clicks work now, right-click switches autocast, and the game's own pet bar steps aside. Settings > Combat > Your pet can keep the row out of fights.", classes = { "HUNTER", "WARLOCK" } },
+			{ "Dispels on raid frames", "In a fight raid frames show the game's own dispel marks, as party cards do, for every spec that can dispel." },
+			{ "Smaller things", "Training at a trainer is no longer blocked after the first purchase. The character window's Pet page keeps its level line under the name and its experience bar clear of the footer." },
+		},
+	},
+	{
 		edition = "2.3.1",
 		title = "New in STOA 2.3.1",
 		lines = {
@@ -69,20 +79,6 @@ local NOTES = {
 			{ "Next press, your way", "Settings > Combat > Outline the next press now chooses whose order the combat bar's outline follows: STOA's, the game's own suggestion, or Off for no outline at all." },
 			{ "Up-to-date rotations", "STOA's order now follows the current Forever guides for every damage and tank spec, with Forever's new spells: Banes and Wrack, Heating Up, Arcane Wrath, Shank, Venom, Lava Burst, Spearing Strike and more." },
 			{ "Cooldowns in a fight", "The game hides cooldowns from addons in combat, so the outline now times Mind Blast, Judgement and the rest from your own casts instead of leaving them to the game's pick." },
-		},
-	},
-	{
-		edition = "2.1.1",
-		title = "New in STOA 2.1",
-		lines = {
-			{ "Class colours on names", "A new choice under Settings > Look. Always colours names by class on party and raid cards, the target, nameplates and tooltips in any theme; Never keeps them plain. As the theme sets leaves things as they were." },
-			{ "Chat stays put on a ride", "On a mount or a flight the chat is now your normal chat, standing above the travel line. It no longer goes clear or turns into a short fading feed." },
-			{ "The Halo sits higher", "The ring's default spot is a little higher, so your character stands in the middle of it. A Halo you moved yourself stays where you put it." },
-			{ "Pages for level 60", "Three new pages for the console's right side. Click a page's caption on the console to change it, or pick from the tiles under Settings > Console. Reputation leads with the standing that moved last. Cooldowns lists profession and item cooldowns of an hour or more across your characters, with your on-use trinkets below. This week shows what you're saved to and when it opens." },
-			{ "When your bags are full", "If the game says your inventory is full, a small card names your least valuable stacks. Click one to destroy it and make room; anything that isn't grey asks twice. /stoa fullbags previews it." },
-			{ "Windows without the rings", "In Leather, the stone and its rings are gone from behind windows. The body now sits a step below the header, like the console's wells. Settings > Look > Depth in windows." },
-			{ "Arc styles you can see", "Settings > Halo > Arc style now draws each style small on its own tile, so you can see one before choosing it." },
-			{ "Loot rolls", "A new roll card opens in its place instead of jumping up from the bottom of the screen, and the list of who chose what is larger." },
 		},
 	},
 }

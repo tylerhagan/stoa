@@ -6,7 +6,13 @@ Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which build
 
 ## 2.3.4
 
+- **Pets** (Hunters, Warlocks)
+  - In a fight your pet gets a plaque left of the Halo that mirrors the target's card: portrait, name, stance, what it's attacking, mood and health. It replaces the small ring.
+  - The pet row works when clicked (it heard only the button's release, and the game acts on the press), right-click switches autocast, and each slot shows its key. The pet coin's feed click had the same fault.
+  - While STOA's pet row is on, the game's own pet bar steps aside (Edit Mode's Pet Bar box only shows it while editing). New setting: Pet row in a fight.
 - **Fixes**
+  - Trainers: Train was blocked after the first purchase, and at a pet trainer from the start, by STOA's window dressing running inside the trainer's own update.
+  - The character window's Pet page: its level line sits under the name and its experience bar clears the footer.
   - Raid frames show the game's dispel marks in a fight, as the party cards do. In a fight the game keeps debuffs from addons, so a raid cell could only name a debuff you can remove out of combat, and in a raid you saw none. Every raid layout gets the marks, for every spec that can dispel.
 
 ## 2.3.3
