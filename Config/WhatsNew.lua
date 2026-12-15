@@ -23,6 +23,14 @@ Stoa.WhatsNew = WhatsNew
 local FOOT = "/stoa news shows this again."
 local NOTES = {
 	{
+		edition = "2.3.5",
+		title = "New in STOA 2.3.5",
+		lines = {
+			{ "Rage red, energy yellow", "Rage and energy wear the colours you know them by, on the Halo, the console, the target and party cards. Mana stays blue." },
+			{ "Stance spells in a fight", "The combat bar under the Halo shows the spells on your stance's or form's own bar. Spells placed only there never showed in a fight.", classes = { "WARRIOR", "DRUID", "ROGUE" } },
+		},
+	},
+	{
 		edition = "2.3.4",
 		title = "New in STOA 2.3.4",
 		lines = {
@@ -70,15 +78,6 @@ local NOTES = {
 			{ "Shadowform's own look", "Ash rings and black smoke in Shadowform, and a form chip that shifts you in and out with a click. /stoa bind can put a key on it.", classes = { "PRIEST" } },
 			{ "A clearer character sheet", "Stat tiles for your role, each with a faint mark for its kind, and a hit cap gauge under them that counts your talents, Shadow Focus and the like included." },
 			{ "More windows dressed", "Looking For Group, the profession windows, menus and the character window's other pages now wear STOA's dress." },
-		},
-	},
-	{
-		edition = "2.1.2",
-		title = "New in STOA 2.1.2",
-		lines = {
-			{ "Next press, your way", "Settings > Combat > Outline the next press now chooses whose order the combat bar's outline follows: STOA's, the game's own suggestion, or Off for no outline at all." },
-			{ "Up-to-date rotations", "STOA's order now follows the current Forever guides for every damage and tank spec, with Forever's new spells: Banes and Wrack, Heating Up, Arcane Wrath, Shank, Venom, Lava Burst, Spearing Strike and more." },
-			{ "Cooldowns in a fight", "The game hides cooldowns from addons in combat, so the outline now times Mind Blast, Judgement and the rest from your own casts instead of leaving them to the game's pick." },
 		},
 	},
 }
