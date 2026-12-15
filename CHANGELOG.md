@@ -4,6 +4,12 @@ Each release has a `## <version>` heading matching the `## Version:` line in `St
 
 Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which builds `Stoa-<version>.zip`, publishes a GitHub Release and uploads the same zip to CurseForge (project 1772375, newest WoW Forever game version) when the `CF_API_KEY` secret is set, and to Wago Addons when the `WAGO_API_TOKEN` secret is set.
 
+## 2.3.5
+
+- Rage is red and energy yellow on the Halo, the console, the target's power line, party and watch cards and pet energy (they wore the theme's text and accent colours). Each colour vision mode has its own pair.
+- **Fixes**
+  - The combat bar under the Halo left out spells placed only on a stance's or form's own bar (a warrior's stances, a druid's forms, a rogue's stealth): it picked its buttons from the plain main bar. A stance switched mid-fight now brings its own spells too.
+
 ## 2.3.4
 
 - **Pets** (Hunters, Warlocks)

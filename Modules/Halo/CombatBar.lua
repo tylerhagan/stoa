@@ -89,6 +89,37 @@ function Bar:Page()
 	return tonumber((self.pager:GetAttribute("actionpage"))) or 1
 end
 
+-- The page the main bar rests on once a transform ends: a stance's own page
+-- (a warrior's stances, a druid's forms, a rogue's stealth: bonus bars 1-4,
+-- pages 7-10) or the paged bar.
+local function restingPage()
+	local offset = GetBonusBarOffset and tonumber(plain(GetBonusBarOffset())) or 0
+	if offset >= 1 and offset <= 4 then return 6 + offset end
+	local GetPage = api("GetActionBarPage")
+	return tonumber(plain(GetPage and GetPage())) or 1
+end
+
+-- When slot i of the main row holds a spell on another stance's page than
+-- the one it rests on now, as driver conditions, so a stance swapped in a
+-- fight brings its own spells: "[combat,bonusbar:2]".
+local function otherStances(i, page, has)
+	local GetForms = GetNumShapeshiftForms
+	if not (GetForms and (tonumber(plain(GetForms())) or 0) > 0) then return "" end
+	local when = ""
+	for offset = 1, 4 do
+		if 6 + offset ~= page and has(i, 6 + offset) then
+			when = when .. ("[combat,bonusbar:%d]"):format(offset)
+		end
+	end
+	-- Out of a form (a druid back in caster form) the paged bar returns.
+	if page > 6 then
+		local GetPage = api("GetActionBarPage")
+		local bar = tonumber(plain(GetPage and GetPage())) or 1
+		if has(i, bar) then when = when .. "[combat,nobonusbar]" end
+	end
+	return when
+end
+
 function Bar:MakeButton(name, parent, size)
 	local button = CreateFrame("Button", name, parent, "SecureActionButtonTemplate")
 	button:SetFrameStrata("LOW")
@@ -257,10 +288,12 @@ function Bar:Layout()
 	local halo = _G.StoaHalo
 	if not halo or InCombatLockdown() then return end
 	if not self.anchored and not Stoa:HasSavedPosition("combatbar") then self:PlaceAnchor() end
-	local GetPage = api("GetActionBarPage")
-	local base = tonumber(plain(GetPage and GetPage())) or 1
+	-- At rest the row shows the page the pager holds, a stance's page
+	-- included: reading the paged bar there (page 1 for a warrior in Battle
+	-- Stance) left out every spell only the stance's page held.
 	local page = self:Page()
 	local swapped = page > LAST_BAR_PAGE
+	local base = swapped and restingPage() or page
 	local function has(i, onPage) return plain(HasAction(i + (onPage - 1) * 12)) end
 	local filled, spare = {}, {}
 	for i, button in ipairs(self.buttons) do
@@ -274,7 +307,7 @@ function Bar:Layout()
 			elseif swapped then
 				if other then spare[#spare + 1] = { button, RESTING } end
 			else
-				spare[#spare + 1] = { button, SWAPPED }
+				spare[#spare + 1] = { button, otherStances(i, page, has) .. SWAPPED }
 			end
 		end
 	end

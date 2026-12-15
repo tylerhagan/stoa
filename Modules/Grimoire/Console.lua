@@ -2233,8 +2233,8 @@ function Console:UpdateSeal()
 	if self.groupBuffs then self.groupBuffs:SetText(Stoa.groupBuffLine or "") end
 end
 
--- Power that is not mana: rage bone, energy the accent (the Halo's own choice).
-local POWER_TOKENS = { [1] = "text", [3] = "accent" }
+-- Power that is not mana: rage red, energy yellow (the Halo's own choice).
+local POWER_TOKENS = { [1] = "rage", [3] = "energy" }
 
 function Console:UpdateResources()
 	setUnitBar(self.health, "player", "health")

@@ -396,6 +396,8 @@ Stoa.visions = {
 		disease = rgb("F6F7F7"),
 		shield  = rgb("FAED8D", 0.85),
 		health  = rgb("B1A481"),
+		rage    = rgb("E07E02"),
+		energy  = rgb("FAED8D"),
 	},
 	BlueYellow = {
 		accent  = rgb("FDFDFD"),
@@ -406,6 +408,8 @@ Stoa.visions = {
 		disease = rgb("F37DB9"),
 		shield  = rgb("FDFDFD", 0.85),
 		health  = rgb("A48E78"),
+		rage    = rgb("FF3A51"),
+		energy  = rgb("FDFDFD"),
 	},
 	NoColour = {
 		text    = rgb("CFCFCF"),
@@ -418,6 +422,8 @@ Stoa.visions = {
 		disease = rgb("7E7E7E"),
 		shield  = rgb("FFFFFF", 0.9),
 		health  = rgb("A2A2A2"),
+		rage    = rgb("CFCFCF"),
+		energy  = rgb("FFFFFF"),
 	},
 }
 Stoa.visionOrder = { "Standard", "RedGreen", "BlueYellow", "NoColour" }
@@ -495,6 +501,14 @@ end
 
 local function clamp(v) return math.max(0, math.min(1, v)) end
 
+-- Rage and energy keep the colours every player knows them by, red and
+-- yellow, softened to sit with the themes. A theme or colour vision set
+-- can still carry its own.
+local POWER_COLOURS = {
+	rage   = rgb("D9483B"),
+	energy = rgb("F2D04B"),
+}
+
 function Stoa:Color(token)
 	local theme = self:Theme()
 	if token == "daylit" then
@@ -506,7 +520,7 @@ function Stoa:Color(token)
 		local m = day.mix or 0
 		return r + (day.r - r) * m, g + (day.g - g) * m, b + (day.b - b) * m, a
 	end
-	return unpack(theme[token] or theme.danger)
+	return unpack(theme[token] or POWER_COLOURS[token] or theme.danger)
 end
 
 function Stoa:SetTheme(name)

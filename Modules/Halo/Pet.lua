@@ -329,7 +329,7 @@ function Pet:UpdatePlaque()
 	UI.setHealthPercent(frame.percent, unit(), nil, frame.ring)
 	UI.setUnitBar(frame.power, unit(), "power")
 	local powerType = plain(UnitPowerType(unit()))
-	tint(frame.power, powerType == 0 and "mana" or "accent", powerType == 0 and 1 or 0.75)
+	tint(frame.power, powerType == 0 and "mana" or powerType == 3 and "energy" or "accent", powerType == 0 and 1 or 0.75)
 
 	-- One word at the top right: dead, low, else the mood.
 	local dead = plain(UnitIsDead(unit()))
@@ -620,7 +620,7 @@ function Pet:UpdateCard()
 	UI.setHealthPercent(card.percent, unit(), nil, true)
 	UI.setUnitBar(card.power, unit(), "power")
 	local powerType = plain(UnitPowerType(unit()))
-	tint(card.power, powerType == 0 and "mana" or "accent", powerType == 0 and 1 or 0.75)
+	tint(card.power, powerType == 0 and "mana" or powerType == 3 and "energy" or "accent", powerType == 0 and 1 or 0.75)
 
 	local dead = plain(UnitIsDead(unit()))
 	local fraction = healthFraction(unit())
