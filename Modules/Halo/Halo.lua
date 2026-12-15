@@ -1384,9 +1384,9 @@ function Halo:UpdateHealth()
 	quiet(self, self.health, self.healthText, UnitHealth("player"), UnitHealthMax("player"))
 end
 
--- The right arc is whatever your power is: mana in its own colour, energy
--- pale gold, rage bone, so a druid's form change reads at a glance.
-local POWER_TOKENS = { [1] = "text", [3] = "accent" }
+-- The right arc is whatever your power is: mana blue, rage red, energy
+-- yellow, so a druid's form change reads at a glance.
+local POWER_TOKENS = { [1] = "rage", [3] = "energy" }
 
 function Halo:UpdatePower()
 	UI.setUnitBar(self.mana, "player", "power")

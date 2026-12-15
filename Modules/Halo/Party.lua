@@ -509,8 +509,8 @@ function Party:UpdateMark(card)
 end
 
 -- Slate: the thin mana line under a card's health, in the power's colour
--- (rage and energy read as text and accent), gone for the dead.
-local CARD_POWER = { [1] = "text", [3] = "accent" }
+-- (rage red, energy yellow), gone for the dead.
+local CARD_POWER = { [1] = "rage", [3] = "energy" }
 function Party:UpdatePower(card, snap)
 	local mp = card.mp
 	if not mp or not (card.style and card.style.slateBar) then return end
@@ -867,7 +867,7 @@ local WATCH_PAD = 14
 local WATCH_COIN_SPACE = UI.PLAQUE_MEDALLION_SPACE
 local WATCH_BAR_W = WATCH_WIDTH - WATCH_PAD - WATCH_COIN_SPACE
 local WATCH_BAR_H = 14
-local WATCH_POWER = { [1] = "text", [3] = "accent" }
+local WATCH_POWER = { [1] = "rage", [3] = "energy" }
 -- Matte: the watch is the target slab's twin (Halo.lua SLAB_*): no
 -- portrait, the name and health word on one line over a slim health line
 -- with its numbers at the right end; "WATCHING" stands on top of the
