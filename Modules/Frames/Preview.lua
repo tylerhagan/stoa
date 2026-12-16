@@ -213,7 +213,7 @@ local function showRaid(ten, forty)
 	if not raid.holder then return end
 	local healer = Stoa:GetRole() == "HEALER"
 	if forty and healer then return showForty(raid) end
-	local key = ten and (healer and "card" or "wide") or not healer and forty and "tinyLeft" or "cell"
+	local key = ten and (healer and "card" or "wide") or not healer and forty and "tinyTop" or "cell"
 	local size = Stoa.RAID_STYLES[key]
 	local groups = ten and 2 or forty and 8 or GROUPS
 	raidPreview = raidPreview or {}

@@ -26,6 +26,10 @@ local RAID_STYLES = {
 	cell = { width = 90, height = 26, gap = 3, style = "cell", template = "StoaRaidCellTemplate" },
 	tinyLeft = { width = 78, height = 22, gap = 2, style = "tiny", template = "StoaRaidTinyTemplate", groups = "1,2,3,4" },
 	tinyRight = { width = 78, height = 22, gap = 2, style = "tiny", template = "StoaRaidTinyTemplate", groups = "5,6,7,8" },
+	-- Forty, out of a healer's seat: the same small cells a little wider,
+	-- as the tower has room across, so names keep more of their letters.
+	tinyTop = { width = 90, height = 22, gap = 2, style = "tiny", template = "StoaRaidTinyWideTemplate", groups = "1,2,3,4" },
+	tinyBottom = { width = 90, height = 22, gap = 2, style = "tiny", template = "StoaRaidTinyWideTemplate", groups = "5,6,7,8" },
 }
 -- The space between the two forty-player blocks.
 local BLOCK_GAP = 16
@@ -40,13 +44,17 @@ local VISIBILITY = {
 		cell = "[@raid21,exists] hide; [@raid11,exists] show; hide",
 		tinyLeft = "[@raid21,exists] show; hide",
 		tinyRight = "[@raid21,exists] show; hide",
+		tinyTop = "hide",
+		tinyBottom = "hide",
 	},
 	OTHER = {
 		wide = "[@raid11,exists] hide; [group:raid] show; hide",
 		card = "hide",
 		cell = "[@raid21,exists] hide; [@raid11,exists] show; hide",
-		tinyLeft = "[@raid21,exists] show; hide",
-		tinyRight = "[@raid21,exists] show; hide",
+		tinyLeft = "hide",
+		tinyRight = "hide",
+		tinyTop = "[@raid21,exists] show; hide",
+		tinyBottom = "[@raid21,exists] show; hide",
 	},
 }
 
@@ -206,7 +214,7 @@ function Raid:Place()
 			header:SetAttribute("columnAnchorPoint", "LEFT")
 			-- Forty: groups 5-8 stand under 1-4, a full group's height
 			-- down, so the lower block never moves as the upper fills.
-			local y = key == "tinyRight" and -(5 * header.size.height + 4 * gap + BLOCK_GAP) or 0
+			local y = key == "tinyBottom" and -(5 * header.size.height + 4 * gap + BLOCK_GAP) or 0
 			header:SetPoint("TOPLEFT", self.holder, "TOPLEFT", 0, y)
 		end
 		header:SetScale(self:HeaderScale(key))
