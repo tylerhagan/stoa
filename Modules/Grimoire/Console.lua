@@ -1446,10 +1446,17 @@ function Console:BuildManaPlay(mana, manaCap)
 		end,
 		form = {
 			bar = form,
-			show = function(current) manaCap:SetText(current and ("MANA " .. current) or "MANA") end,
-			hide = function() manaCap:SetText("MANA") end,
+			show = function(current)
+				self.formShown = true
+				manaCap:SetText(current and ("MANA " .. current) or "MANA")
+			end,
+			hide = function()
+				self.formShown = false
+				manaCap:SetText(self.powerWord or "MANA")
+			end,
 		},
 	})
+	self.manaCap = manaCap
 end
 
 function Console:BuildNotes(frame, space)
@@ -2235,6 +2242,9 @@ end
 
 -- Power that is not mana: rage red, energy yellow (the Halo's own choice).
 local POWER_TOKENS = { [1] = "rage", [3] = "energy" }
+-- The caption over the bar names it (a field, as this file is near Lua's
+-- limit on locals).
+Console.POWER_WORDS = { rage = "RAGE", energy = "ENERGY", mana = "MANA" }
 
 function Console:UpdateResources()
 	setUnitBar(self.health, "player", "health")
@@ -2255,6 +2265,12 @@ function Console:UpdateResources()
 		self.powerToken = token
 		self.mana:SetStatusBarColor(Stoa:Color(token))
 		self.manaText:SetTextColor(Stoa:Color(token))
+	end
+	-- A druid's form shows its mana under the bar and says so in the caption.
+	local word = Console.POWER_WORDS[token]
+	if word ~= self.powerWord then
+		self.powerWord = word
+		if self.manaCap and not self.formShown then self.manaCap:SetText(word) end
 	end
 end
 

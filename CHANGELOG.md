@@ -4,6 +4,12 @@ Each release has a `## <version>` heading matching the `## Version:` line in `St
 
 Pushing a tag such as `v1.0.1` runs `.github/workflows/release.yml`, which builds `Stoa-<version>.zip`, publishes a GitHub Release and uploads the same zip to CurseForge (project 1772375, newest WoW Forever game version) when the `CF_API_KEY` secret is set, and to Wago Addons when the `WAGO_API_TOKEN` secret is set.
 
+## 2.3.7
+
+- **Fixes**
+  - The Halo's power arc and its number stayed mana blue for rage and energy: a later theme pass painted them blue again. They now keep red and yellow.
+  - The console's power bar is captioned RAGE or ENERGY when that's what it shows (it always said MANA).
+
 ## 2.3.6
 
 - Raid frames fit a 40-man raid for damage dealers and tanks. Their raid grid now steps with the raid, as a healer's does: the wide cards up to ten, compact cells up to twenty, and past twenty small cells in two blocks, groups 1-4 on top and 5-8 under them, one column per group. Forty players were an 8 by 5 wall of wide cards across the screen. `/stoa test raid40` previews it.

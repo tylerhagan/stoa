@@ -1395,6 +1395,14 @@ function Halo:UpdatePower()
 	local kind = UnitPowerType and Stoa:PlainNumber((UnitPowerType("player")))
 	local token = kind and POWER_TOKENS[kind] or "mana"
 	if token ~= self.powerToken then
+		-- Once the arc wears another colour it leaves the theme's passes,
+		-- which would paint it mana again, and is coloured here only.
+		if token ~= "mana" and not self.powerOwn then
+			self.powerOwn = true
+			UI.unpaint(self.mana)
+			UI.unpaint(self.manaText)
+			if self.rest then UI.unpaint(self.rest.mana) end
+		end
 		self.powerToken = token
 		self.mana:SetStatusBarColor(Stoa:Color(token))
 		if self.rest then self.rest.mana:SetStatusBarColor(Stoa:Color(token)) end
@@ -2201,6 +2209,12 @@ function Halo:BuildRest()
 	rest:SetAlpha(Stoa:GetState() == Stoa.STATE_COMBAT and 0 or REST_ARCS)
 	self.rest = rest
 	UI.applyTheme()
+	-- Built after the power arc left the theme's passes: follow it.
+	if self.powerOwn then
+		UI.unpaint(rest.mana)
+		self.powerToken = nil
+		self:UpdatePower()
+	end
 end
 
 -- Blizzard frames that repeat what the seal and Halo show.
