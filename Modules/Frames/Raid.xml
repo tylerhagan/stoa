@@ -26,4 +26,10 @@
 			<OnLoad function="StoaRaidTiny_OnLoad"/>
 		</Scripts>
 	</Button>
+	<Button name="StoaRaidTinyWideTemplate" inherits="SecureUnitButtonTemplate" virtual="true">
+		<Size x="90" y="22"/>
+		<Scripts>
+			<OnLoad function="StoaRaidTiny_OnLoad"/>
+		</Scripts>
+	</Button>
 </Ui>

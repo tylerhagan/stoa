@@ -2630,6 +2630,7 @@ function UI.unitCard(card, styleName)
 	corner:SetSize(1, 1)
 	corner:SetPoint("CENTER", card, "TOPRIGHT", -3, -3)
 	corner:SetFrameLevel(card:GetFrameLevel() + 6)
+	card.markCorner = corner
 	card.mark = UI.raidMark(corner, 14)
 	card.mark:SetPoint("CENTER")
 
@@ -3374,6 +3375,15 @@ function UI.styleCard(card, styleName)
 			if i > 1 then pip:Hide() end
 		end
 		return
+	end
+	-- A compact cell keeps its mark on the left edge, clear of the percent.
+	if card.markCorner then
+		card.markCorner:ClearAllPoints()
+		if style.cell then
+			card.markCorner:SetPoint("CENTER", card, "LEFT", 0, 0)
+		else
+			card.markCorner:SetPoint("CENTER", card, "TOPRIGHT", -3, -3)
+		end
 	end
 	if style.cell then
 		Stoa:SetFont(card.name, "sans", style.name, "")
