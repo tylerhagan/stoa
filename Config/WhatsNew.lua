@@ -23,6 +23,13 @@ Stoa.WhatsNew = WhatsNew
 local FOOT = "/stoa news shows this again."
 local NOTES = {
 	{
+		edition = "2.3.6",
+		title = "New in STOA 2.3.6",
+		lines = {
+			{ "Raid frames for forty", "Out of a healer's seat, a 40-player raid now shows as small cells in two blocks, groups 1-4 above 5-8, instead of a wall of wide cards across the screen. Twenty players get compact cells. /stoa test raid40 shows it." },
+		},
+	},
+	{
 		edition = "2.3.5",
 		title = "New in STOA 2.3.5",
 		lines = {
@@ -63,21 +70,6 @@ local NOTES = {
 			{ "Cures at hand", "In a fight, wells right of the Halo show what you can cure on yourself, and for a priest a Magic buff on your enemy. Click a well to cast the cure on it.", classes = { "PRIEST", "PALADIN" } },
 			{ "Shield and Weakened Soul", "Beside the Halo's shield gauge: the seconds left on your Power Word: Shield, and WS with the time until you can shield yourself again.", classes = { "PRIEST" } },
 			{ "Smaller things", "Stat tiles can show one school's spell damage, and the upgrade line counts it. With many loot rolls at once, only the nearest card lists everyone and the rest sum up. Using items after the bank, the group finder and menus work as they should again." },
-		},
-	},
-	{
-		edition = "2.2.0",
-		title = "New in STOA 2.2",
-		tour = true,
-		lead = "Slate, a third style, and a fresh coat for Leather and Matte",
-		lines = {
-			{ "Slate", "A third style: flat and modern, with rounded panels, one sans for every word and the console split into separate cards. Settings > Look > Style. Ice and Ember are made for it." },
-			{ "Four shapes for the Halo", "Settings > Halo > Health and power in a fight now offers Ground line, Numbers first and Side rail next to Arcs, in every style. Each one warms to amber and red as your health drops. /stoa combat shows them." },
-			{ "Leather and Matte, refreshed", "Tooled controls, one accent and Inter throughout." },
-			{ "Your pet, at rest and in a fight", "Leather and Matte dock it left of the medallion. Slate, Slim and Minimal give it a card of its own, with its action row above it. In a fight it becomes a ring on the Halo." },
-			{ "Shadowform's own look", "Ash rings and black smoke in Shadowform, and a form chip that shifts you in and out with a click. /stoa bind can put a key on it.", classes = { "PRIEST" } },
-			{ "A clearer character sheet", "Stat tiles for your role, each with a faint mark for its kind, and a hit cap gauge under them that counts your talents, Shadow Focus and the like included." },
-			{ "More windows dressed", "Looking For Group, the profession windows, menus and the character window's other pages now wear STOA's dress." },
 		},
 	},
 }
