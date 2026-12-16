@@ -7,7 +7,10 @@
 -- compact rows of small cells, health filling the cell behind the name;
 -- forty are two blocks of smaller cells side by side, groups 1-4 on the
 -- left and 5-8 on the right, so the raid stays above the console.
--- Everyone else gets a column per group on the left, a size smaller.
+-- Everyone else gets a column per group on the left: the wide cards a
+-- size smaller up to ten, then the healers' cells, and past twenty their
+-- small cells in two blocks, groups 5-8 under 1-4, a narrow tower in the
+-- corner rather than a wall across the screen.
 local _, ns = ...
 local Stoa = ns.Stoa
 local UI = Stoa.UI
@@ -39,11 +42,11 @@ local VISIBILITY = {
 		tinyRight = "[@raid21,exists] show; hide",
 	},
 	OTHER = {
-		wide = "[group:raid] show; hide",
+		wide = "[@raid11,exists] hide; [group:raid] show; hide",
 		card = "hide",
-		cell = "hide",
-		tinyLeft = "hide",
-		tinyRight = "hide",
+		cell = "[@raid21,exists] hide; [@raid11,exists] show; hide",
+		tinyLeft = "[@raid21,exists] show; hide",
+		tinyRight = "[@raid21,exists] show; hide",
 	},
 }
 
@@ -51,6 +54,14 @@ local VISIBILITY = {
 local OTHER_LEFT = 36
 local OTHER_ABOVE_CONSOLE = 64
 local OTHER_SCALE = 0.8
+
+-- The scale a header wears inside the holder. Out of a healer's seat the
+-- holder is a size smaller for the wide cards; the cells are already
+-- small, so they stand at their own size, as a healer sees them.
+function Raid:HeaderScale(key)
+	if Stoa:GetRole() == "HEALER" or key == "wide" or key == "card" then return 1 end
+	return 1 / OTHER_SCALE
+end
 
 local cells = {}
 
@@ -168,7 +179,8 @@ function Raid:RowBottom()
 end
 
 -- Healers: rows centred under the Halo, like the party row. Everyone
--- else: a column per group on the left, a size smaller. Out of combat only.
+-- else: a column per group on the left, the cells sized to the raid as
+-- the visibility rules say. Out of combat only.
 function Raid:Place()
 	local healer = Stoa:GetRole() == "HEALER"
 	local visibility = VISIBILITY[healer and "HEALER" or "OTHER"]
@@ -192,8 +204,12 @@ function Raid:Place()
 			header:SetAttribute("xOffset", 0)
 			header:SetAttribute("yOffset", -gap)
 			header:SetAttribute("columnAnchorPoint", "LEFT")
-			header:SetPoint("TOPLEFT", self.holder, "TOPLEFT")
+			-- Forty: groups 5-8 stand under 1-4, a full group's height
+			-- down, so the lower block never moves as the upper fills.
+			local y = key == "tinyRight" and -(5 * header.size.height + 4 * gap + BLOCK_GAP) or 0
+			header:SetPoint("TOPLEFT", self.holder, "TOPLEFT", 0, y)
 		end
+		header:SetScale(self:HeaderScale(key))
 		UnregisterStateDriver(header, "visibility")
 		RegisterStateDriver(header, "visibility", visibility[key])
 	end

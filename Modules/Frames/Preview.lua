@@ -213,7 +213,7 @@ local function showRaid(ten, forty)
 	if not raid.holder then return end
 	local healer = Stoa:GetRole() == "HEALER"
 	if forty and healer then return showForty(raid) end
-	local key = not healer and "wide" or ten and "card" or "cell"
+	local key = ten and (healer and "card" or "wide") or not healer and forty and "tinyLeft" or "cell"
 	local size = Stoa.RAID_STYLES[key]
 	local groups = ten and 2 or forty and 8 or GROUPS
 	raidPreview = raidPreview or {}
@@ -234,8 +234,12 @@ local function showRaid(ten, forty)
 		raidPreview[key] = frame
 	end
 	local across, down = 5, groups
-	if not healer then across, down = groups, 5 end
+	-- Forty, out of a healer's seat: groups 5-8 in a block under 1-4.
+	local stacked = forty and not healer
+	local blockHeight = 5 * (size.height + size.gap) - size.gap + 16
+	if not healer then across, down = math.min(groups, 4), stacked and 10 or 5 end
 	frame:SetSize(across * (size.width + size.gap) - size.gap, down * (size.height + size.gap) - size.gap)
+	frame:SetScale(raid:HeaderScale(key))
 	frame:ClearAllPoints()
 	if healer then
 		frame:SetPoint("TOP", raid.holder, "TOP")
@@ -245,8 +249,10 @@ local function showRaid(ten, forty)
 	for i, cell in ipairs(frame.cells) do
 		local x, y = cell.slot - 1, cell.group - 1
 		if not healer then x, y = y, x end
+		local drop = 0
+		if stacked and cell.group > 4 then x, drop = x - 4, blockHeight end
 		cell:ClearAllPoints()
-		cell:SetPoint("TOPLEFT", x * (size.width + size.gap), -y * (size.height + size.gap))
+		cell:SetPoint("TOPLEFT", x * (size.width + size.gap), -y * (size.height + size.gap) - drop)
 		cell:SetShown(cell.group <= groups)
 		fill(cell, SAMPLE[(i - 1) % #SAMPLE + 1])
 	end
